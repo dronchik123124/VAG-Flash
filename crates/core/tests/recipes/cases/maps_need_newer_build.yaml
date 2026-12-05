@@ -1,0 +1,3 @@
+# The maps need P0200 and firmware is not a goal.
+unit: { train: MHI2_ER_XXX00_P0100 }
+goals: [maps]

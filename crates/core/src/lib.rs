@@ -1,8 +1,11 @@
 //! Domain types for VAG Flash. No I/O, so everything here is testable in isolation.
 
+pub mod compat;
 pub mod ident;
+pub mod media_plan;
 pub mod pattern;
 pub mod status;
+pub mod template;
 pub mod train;
 
 pub use ident::{

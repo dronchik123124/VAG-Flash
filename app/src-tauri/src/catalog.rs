@@ -287,6 +287,9 @@ mod tests {
                 when: None,
                 sources: vec!["https://example.org".into()],
             }],
+            if_it_fails: None,
+            after_update: None,
+            shares_drive_with: vec![],
             sources: vec![Citation {
                 source: None,
                 url: "https://example.org".into(),

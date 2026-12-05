@@ -1,0 +1,22 @@
+---
+source: crates/core/tests/recipes.rs
+info: expert_only_shown.yaml
+---
+Ok:
+  packages:
+    - id: logos_beta
+      kind: logos
+      version: "0.1"
+      reason: goal
+      files:
+        - name: logos.zip
+          size: 2000000
+      medium:
+        role: extras
+        filesystem: fat32
+        mode: format
+      expert_only: true
+  procedures: []
+  warnings:
+    - id: audi_only
+      severity: info

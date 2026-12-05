@@ -1,0 +1,7 @@
+---
+source: crates/core/tests/recipes.rs
+info: expert_only_hidden.yaml
+---
+Err:
+  code: needs_expert_mode
+  kind: logos

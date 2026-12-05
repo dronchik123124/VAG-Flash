@@ -1,0 +1,31 @@
+/*
+ * "Print or save as PDF" from the OS print dialog. Paper gets the light
+ * palette whatever the theme; the steps page marks what to leave out with
+ * data-print="hide" and what must not split across pages with data-print="keep".
+ */
+@media print {
+  :root,
+  :root[data-theme] {
+    color-scheme: light;
+  }
+
+  html,
+  body {
+    height: auto;
+    background: var(--color-bg);
+  }
+
+  [data-print='hide'] {
+    display: none !important;
+  }
+
+  [data-print='keep'] {
+    break-inside: avoid;
+  }
+
+  h1,
+  h2,
+  h3 {
+    break-after: avoid;
+  }
+}

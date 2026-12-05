@@ -1,0 +1,6 @@
+---
+source: crates/core/tests/recipes.rs
+info: build_unknown.yaml
+---
+Err:
+  code: build_unknown

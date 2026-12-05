@@ -1,0 +1,25 @@
+id: maps/install
+title:
+  en: Install the maps
+  uk: Встановіть карти
+steps:
+  - id: insert
+    type: car_action
+    text:
+      en: Insert the card {maps_label}.
+      uk: Вставте картку {maps_label}.
+    sources: [https://example.org/steps]
+if_it_fails:
+  procedure: find-train/generic
+after_update:
+  steps:
+    - id: check
+      type: check
+      text:
+        en: Check that the maps show version {map_version}.
+        uk: Перевірте, що карти мають версію {map_version}.
+      sources: [https://example.org/steps]
+shares_drive_with: [extras]
+sources:
+  - url: https://example.org/steps
+checked: 2026-11-30

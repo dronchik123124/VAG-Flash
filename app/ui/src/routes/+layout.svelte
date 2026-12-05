@@ -4,6 +4,7 @@
   import '@fontsource/jetbrains-mono/500.css';
   import '#lib/styles/tokens.css';
   import '#lib/styles/base.css';
+  import '#lib/styles/print.css';
   import { catalog } from '#lib/catalog.svelte.ts';
   import { i18n } from '#lib/i18n.svelte.ts';
   import { theme } from '#lib/theme.svelte.ts';

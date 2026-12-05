@@ -1,0 +1,7 @@
+---
+source: crates/core/tests/recipes.rs
+info: needs_mu_version.yaml
+---
+Err:
+  code: needs_mu_version
+  kind: gracenote

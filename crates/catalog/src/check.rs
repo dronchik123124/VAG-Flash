@@ -4,9 +4,10 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::fmt;
 
-use vagflash_core::{Family as CoreFamily, Prefix, pattern};
+use vagflash_core::{Build as CoreBuild, Family as CoreFamily, Prefix, pattern, template};
 
 use crate::bundle::Content;
+use crate::engine;
 use crate::types::*;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -121,6 +122,64 @@ impl<'a> Checker<'a> {
         }
     }
 
+    /// Both languages must parse and use the same variables.
+    fn template(&mut self, at: &str, field: &str, text: &Text) {
+        match (template::variables(&text.en), template::variables(&text.uk)) {
+            (Ok(en), Ok(uk)) => {
+                if en != uk {
+                    self.report(
+                        at,
+                        format!("{field}.en and {field}.uk use different variables"),
+                    );
+                }
+            }
+            (en, uk) => {
+                for (lang, result) in [("en", en), ("uk", uk)] {
+                    if let Err(error) = result {
+                        self.report(at, format!("{field}.{lang}: {error}"));
+                    }
+                }
+            }
+        }
+    }
+
+    fn steps(&mut self, procedure: &str, steps: &'a [Step], ids: &mut BTreeSet<&'a str>) {
+        for step in steps {
+            let at = format!("procedure {procedure} step {}", step.id);
+            if !ids.insert(step.id.as_str()) {
+                self.report(&at, "step id is used twice");
+            }
+            self.text(&at, "text", &step.text);
+            self.template(&at, "text", &step.text);
+            if let Some(detail) = &step.detail {
+                self.text(&at, "detail", detail);
+                self.template(&at, "detail", detail);
+            }
+            if step.sources.is_empty() {
+                self.report(&at, "has no sources");
+            }
+            for url in &step.sources {
+                self.url(&at, url);
+            }
+            if let Some(when) = &step.when {
+                for family in &when.families {
+                    self.family_ref(&at, family);
+                }
+                for package in &when.packages {
+                    self.reference(
+                        &at,
+                        "package",
+                        package,
+                        self.packages.contains(package.as_str()),
+                    );
+                }
+                for train in &when.trains {
+                    self.train_pattern(&at, train);
+                }
+            }
+        }
+    }
+
     fn run(mut self) -> Vec<Problem> {
         let c = self.content;
         self.unique("source", c.sources.iter().map(|s| s.id.clone()));
@@ -216,13 +275,33 @@ impl<'a> Checker<'a> {
                     self.reference(&at, "package", id, self.packages.contains(id.as_str()));
                 }
             }
-            if let Some(procedure) = &package.procedure {
-                self.reference(
+            if package.kind == PackageKind::Firmware && CoreBuild::parse(&package.version).is_none()
+            {
+                self.report(
                     &at,
-                    "procedure",
-                    procedure,
-                    self.procedures.contains(procedure.as_str()),
+                    format!(
+                        "firmware version `{}` is not a build such as P0480T",
+                        package.version
+                    ),
                 );
+            }
+            if let Some(id) = &package.procedure {
+                match c.procedures.iter().find(|p| &p.id == id) {
+                    None => self.reference(&at, "procedure", id, false),
+                    Some(procedure) => {
+                        for (name, missing) in [
+                            ("if_it_fails", procedure.if_it_fails.is_none()),
+                            ("after_update", procedure.after_update.is_none()),
+                        ] {
+                            if missing {
+                                self.report(
+                                    &at,
+                                    format!("procedure {id} installs it but has no {name} section"),
+                                );
+                            }
+                        }
+                    }
+                }
             }
             for warning in &package.warnings {
                 self.reference(
@@ -264,36 +343,22 @@ impl<'a> Checker<'a> {
             self.applies_to(&at, &procedure.applies_to);
             self.citations(&at, &procedure.sources);
             let mut step_ids = BTreeSet::new();
-            for step in &procedure.steps {
-                let at = format!("procedure {} step {}", procedure.id, step.id);
-                if !step_ids.insert(step.id.as_str()) {
-                    self.report(&at, "step id is used twice");
-                }
-                self.text(&at, "text", &step.text);
-                if let Some(detail) = &step.detail {
-                    self.text(&at, "detail", detail);
-                }
-                if step.sources.is_empty() {
-                    self.report(&at, "has no sources");
-                }
-                for url in &step.sources {
-                    self.url(&at, url);
-                }
-                if let Some(when) = &step.when {
-                    for family in &when.families {
-                        self.family_ref(&at, family);
+            self.steps(&procedure.id, &procedure.steps, &mut step_ids);
+            for (name, section) in [
+                ("if_it_fails", &procedure.if_it_fails),
+                ("after_update", &procedure.after_update),
+            ] {
+                match section {
+                    Some(Section::Procedure(id)) if *id == procedure.id => {
+                        self.report(&at, format!("{name} refers to the procedure itself"));
                     }
-                    for package in &when.packages {
-                        self.reference(
-                            &at,
-                            "package",
-                            package,
-                            self.packages.contains(package.as_str()),
-                        );
+                    Some(Section::Procedure(id)) => {
+                        self.reference(&at, "procedure", id, self.procedures.contains(id.as_str()));
                     }
-                    for train in &when.trains {
-                        self.train_pattern(&at, train);
+                    Some(Section::Steps(steps)) => {
+                        self.steps(&procedure.id, steps, &mut step_ids);
                     }
+                    None => {}
                 }
             }
         }
@@ -314,6 +379,10 @@ impl<'a> Checker<'a> {
             self.text(&at, "cause", &issue.cause);
             self.text(&at, "fix", &issue.fix);
             self.citations(&at, &issue.sources);
+        }
+
+        if let Err(error) = engine::engine_catalog(c) {
+            self.report("catalog", error.to_string());
         }
 
         self.problems
@@ -527,6 +596,9 @@ mod tests {
             title: text("Title", "Назва"),
             applies_to: AppliesTo::default(),
             steps: vec![step.clone(), step],
+            if_it_fails: None,
+            after_update: None,
+            shares_drive_with: vec![],
             sources: cite(None),
             checked: date(),
             verified: false,
@@ -540,6 +612,172 @@ mod tests {
         assert!(
             m.iter()
                 .any(|m| m.ends_with("refers to unknown package `missing`"))
+        );
+    }
+
+    fn step(id: &str, en: &str, uk: &str) -> Step {
+        Step {
+            id: id.into(),
+            kind: StepType::CarAction,
+            text: text(en, uk),
+            detail: None,
+            menu: vec![],
+            duration: None,
+            image: None,
+            when: None,
+            sources: vec!["https://example.org/a".into()],
+        }
+    }
+
+    fn procedure(id: &str, steps: Vec<Step>) -> Procedure {
+        Procedure {
+            id: id.into(),
+            title: text("Title", "Назва"),
+            applies_to: AppliesTo::default(),
+            steps,
+            if_it_fails: None,
+            after_update: None,
+            shares_drive_with: vec![],
+            sources: cite(None),
+            checked: date(),
+            verified: false,
+            todo: None,
+        }
+    }
+
+    fn package(kind: PackageKind, version: &str, procedure: Option<&str>) -> Package {
+        Package {
+            id: "pkg".into(),
+            kind,
+            name: text("Package", "Пакет"),
+            version: version.into(),
+            files: vec![PackageFile {
+                name: "pkg.zip".into(),
+                size: None,
+                sha256: None,
+            }],
+            sources: vec![PackageSource {
+                source: "example".into(),
+                url: "https://example.org/pkg".into(),
+            }],
+            compatible: Compatibility {
+                trains: vec!["MHI2_*".into()],
+                mu: vec![],
+                hardware: vec![],
+            },
+            requires: vec![],
+            medium: Medium {
+                role: MediumRole::Firmware,
+                filesystem: Filesystem::Fat32,
+                min_size: None,
+                cluster_size: None,
+                mode: MediumMode::Format,
+            },
+            procedure: procedure.map(str::to_owned),
+            expert_only: false,
+            warnings: vec![],
+            verified: false,
+            citations: cite(None),
+            checked: date(),
+            todo: None,
+        }
+    }
+
+    #[test]
+    fn template_variables() {
+        let mut c = base();
+        c.procedures.push(procedure(
+            "install",
+            vec![
+                step(
+                    "ok",
+                    "Insert {firmware_label}.",
+                    "Вставте {firmware_label}.",
+                ),
+                step("unknown", "Train {trian}.", "Потяг {trian}."),
+                step("differ", "Build {target_build}.", "Збірка."),
+                step("brace", "Open {train", "Відкрийте {train}"),
+            ],
+        ));
+        let m = messages(&c);
+        assert_eq!(
+            m,
+            [
+                "procedure install step unknown: text.en: unknown variable `trian`",
+                "procedure install step unknown: text.uk: unknown variable `trian`",
+                "procedure install step differ: text.en and text.uk use different variables",
+                "procedure install step brace: text.en: `{` at byte 5 is not closed",
+            ]
+        );
+    }
+
+    #[test]
+    fn sections() {
+        let mut c = base();
+        let mut install = procedure("install", vec![step("one", "One.", "Один.")]);
+        install.if_it_fails = Some(Section::Procedure("recovery".into()));
+        install.after_update = Some(Section::Steps(vec![step("one", "Again.", "Знову.")]));
+        c.procedures.push(install.clone());
+        let m = messages(&c);
+        assert!(
+            m.contains(&"procedure install: refers to unknown procedure `recovery`".to_owned()),
+            "{m:?}"
+        );
+        assert!(m.contains(&"procedure install step one: step id is used twice".to_owned()));
+
+        install.if_it_fails = Some(Section::Procedure("install".into()));
+        install.after_update = Some(Section::Steps(vec![step("two", "Two.", "Два.")]));
+        c.procedures = vec![install];
+        assert_eq!(
+            messages(&c),
+            ["procedure install: if_it_fails refers to the procedure itself"]
+        );
+    }
+
+    #[test]
+    fn install_procedures_need_both_sections() {
+        let mut c = base();
+        c.procedures
+            .push(procedure("install", vec![step("one", "One.", "Один.")]));
+        c.packages
+            .push(package(PackageKind::Firmware, "P0001", Some("install")));
+        assert_eq!(
+            messages(&c),
+            [
+                "package pkg: procedure install installs it but has no if_it_fails section",
+                "package pkg: procedure install installs it but has no after_update section",
+            ]
+        );
+        c.procedures[0].if_it_fails = Some(Section::Steps(vec![step("f", "F.", "Ф.")]));
+        c.procedures[0].after_update = Some(Section::Steps(vec![step("a", "A.", "А.")]));
+        assert_eq!(messages(&c), Vec::<String>::new());
+    }
+
+    #[test]
+    fn firmware_version_is_a_build() {
+        let mut c = base();
+        c.packages
+            .push(package(PackageKind::Firmware, "3301", None));
+        assert_eq!(
+            messages(&c),
+            ["package pkg: firmware version `3301` is not a build such as P0480T"]
+        );
+        c.packages[0].kind = PackageKind::Maps;
+        assert_eq!(messages(&c), Vec::<String>::new());
+    }
+
+    #[test]
+    fn engine_conversion_errors_are_reported() {
+        let mut c = base();
+        let mut p = package(PackageKind::Maps, "1", None);
+        p.compatible.mu.push(MuRange {
+            min: Some("MU13".into()),
+            max: None,
+        });
+        c.packages.push(p);
+        assert_eq!(
+            messages(&c),
+            ["catalog: package pkg: `MU13` is not an MU version"]
         );
     }
 }

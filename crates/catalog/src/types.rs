@@ -529,6 +529,16 @@ entity! {
     }
 }
 
+/// A closing part of a procedure: its own steps, or the steps of a shared
+/// procedure such as general recovery.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "specta", derive(specta::Type))]
+#[serde(rename_all = "snake_case", deny_unknown_fields)]
+pub enum Section {
+    Procedure(String),
+    Steps(Vec<Step>),
+}
+
 entity! {
     pub struct Procedure {
         pub id: String,
@@ -536,6 +546,16 @@ entity! {
         #[serde(default)]
         pub applies_to: AppliesTo,
         pub steps: Vec<Step>,
+        /// Required for procedures that install a package.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        pub if_it_fails: Option<Section>,
+        /// Required for procedures that install a package.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        pub after_update: Option<Section>,
+        /// Roles whose files may share a drive with the package this
+        /// procedure installs.
+        #[serde(default, skip_serializing_if = "Vec::is_empty")]
+        pub shares_drive_with: Vec<MediumRole>,
         pub sources: Vec<Citation>,
         pub checked: Date,
         #[serde(default, skip_serializing_if = "is_false")]

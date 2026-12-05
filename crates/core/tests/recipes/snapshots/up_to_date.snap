@@ -1,0 +1,12 @@
+---
+source: crates/core/tests/recipes.rs
+info: up_to_date.yaml
+---
+Ok:
+  packages: []
+  up_to_date:
+    - firmware
+  procedures: []
+  warnings:
+    - id: audi_only
+      severity: info

@@ -1,0 +1,50 @@
+---
+source: crates/core/tests/recipes.rs
+info: chained_update.yaml
+---
+Ok:
+  packages:
+    - id: fw_xxx00_p0100
+      kind: firmware
+      version: P0100
+      reason: intermediate
+      files:
+        - name: fw_p0100.7z
+          size: 3000000000
+      medium:
+        role: firmware
+        filesystem: fat32
+        mode: format
+      procedure: firmware/mhi2
+    - id: fw_xxx00_p0200
+      kind: firmware
+      version: P0200
+      reason: intermediate
+      files:
+        - name: fw_p0200.7z
+          size: 3100000000
+      medium:
+        role: firmware
+        filesystem: fat32
+        mode: format
+      procedure: firmware/mhi2
+    - id: fw_xxx00_p0300
+      kind: firmware
+      version: P0300
+      reason: goal
+      files:
+        - name: fw_p0300.7z
+          size: 3200000000
+      medium:
+        role: firmware
+        filesystem: fat32
+        mode: format
+      procedure: firmware/mhi2
+  target_build: P0300
+  procedures:
+    - firmware/mhi2
+  warnings:
+    - id: toolbox_gone_after_flash
+      severity: danger
+    - id: fw_amplifier
+      severity: warning

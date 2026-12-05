@@ -15,7 +15,7 @@ medium:
   role: maps
   filesystem: fat32
   mode: format
-procedure: find-train/generic
+procedure: maps/install
 warnings: [example_issue]
 citations:
   - url: https://example.org/maps

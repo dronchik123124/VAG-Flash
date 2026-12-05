@@ -4,6 +4,7 @@ pub mod bundle;
 pub mod check;
 #[cfg(feature = "compile")]
 pub mod compile;
+pub mod engine;
 #[cfg(any(test, feature = "schema"))]
 pub mod schema;
 pub mod signature;

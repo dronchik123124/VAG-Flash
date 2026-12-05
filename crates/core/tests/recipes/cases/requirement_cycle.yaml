@@ -1,0 +1,19 @@
+catalog:
+  families: [{ id: mib2_high, supported: true }]
+  packages:
+    - id: poi
+      kind: poi
+      version: "1"
+      files: [{ name: poi.zip }]
+      compatible: { trains: [MHI2_*] }
+      requires: [{ package: logos }]
+      medium: { role: extras, filesystem: fat32, mode: format }
+    - id: logos
+      kind: logos
+      version: "1"
+      files: [{ name: logos.zip }]
+      compatible: { trains: [MHI2_*] }
+      requires: [{ package: poi }]
+      medium: { role: extras, filesystem: fat32, mode: format }
+unit: { train: MHI2_ER_XXX00_P0100 }
+goals: [poi]

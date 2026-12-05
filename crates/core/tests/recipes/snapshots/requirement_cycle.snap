@@ -1,0 +1,7 @@
+---
+source: crates/core/tests/recipes.rs
+info: requirement_cycle.yaml
+---
+Err:
+  code: requirement_cycle
+  package: poi

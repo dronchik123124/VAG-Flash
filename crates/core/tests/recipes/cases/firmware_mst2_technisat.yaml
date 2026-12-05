@@ -1,0 +1,3 @@
+# Only the build with the unit's supplier letter is offered.
+unit: { train: MST2_EU_XX_ZR_P0300T }
+goals: [firmware]

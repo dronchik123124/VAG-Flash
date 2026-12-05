@@ -7,6 +7,10 @@ repository.workspace = true
 publish.workspace = true
 
 [dependencies]
+serde = { version = "1.0.229", features = ["derive"] }
+thiserror = "2.0.21"
+vagflash-catalog = { version = "0.1.0", path = "../catalog" }
+vagflash-core = { version = "0.1.0", path = "../core" }
 
 [lints]
 workspace = true

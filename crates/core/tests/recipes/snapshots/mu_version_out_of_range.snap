@@ -1,0 +1,7 @@
+---
+source: crates/core/tests/recipes.rs
+info: mu_version_out_of_range.yaml
+---
+Err:
+  code: no_package
+  kind: gracenote

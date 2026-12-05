@@ -1,0 +1,7 @@
+---
+source: crates/core/tests/recipes.rs
+info: unsupported_family.yaml
+---
+Err:
+  code: family_not_supported
+  family: mib3_high

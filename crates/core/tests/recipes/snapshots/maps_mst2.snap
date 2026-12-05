@@ -1,0 +1,26 @@
+---
+source: crates/core/tests/recipes.rs
+info: maps_mst2.yaml
+---
+Ok:
+  packages:
+    - id: maps_mst2_eu
+      kind: maps
+      version: "2024.2"
+      reason: goal
+      files:
+        - name: std2_eu.zip
+          size: 9000000000
+      medium:
+        role: maps
+        filesystem: fat32
+        cluster_size: 4096
+        mode: clean
+      procedure: maps/mst2
+  procedures:
+    - maps/mst2
+  warnings:
+    - id: audi_only
+      severity: info
+    - id: mst2_card_check
+      severity: info

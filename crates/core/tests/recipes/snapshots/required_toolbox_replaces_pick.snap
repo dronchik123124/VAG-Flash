@@ -1,0 +1,30 @@
+---
+source: crates/core/tests/recipes.rs
+info: required_toolbox_replaces_pick.yaml
+---
+Ok:
+  packages:
+    - id: tb_old
+      kind: toolbox
+      version: "1.0"
+      reason: goal
+      files:
+        - name: tb1.zip
+          size: 1000
+      medium:
+        role: toolbox
+        filesystem: fat32
+        mode: format
+    - id: maps
+      kind: maps
+      version: "1"
+      reason: goal
+      files:
+        - name: maps.zip
+          size: 1000
+      medium:
+        role: maps
+        filesystem: fat32
+        mode: format
+  procedures: []
+  warnings: []

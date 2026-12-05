@@ -1,0 +1,21 @@
+---
+source: crates/core/tests/recipes.rs
+info: mu_version_in_range.yaml
+---
+Ok:
+  packages:
+    - id: gracenote_mhi2
+      kind: gracenote
+      version: "2023.1"
+      reason: goal
+      files:
+        - name: gracenote.zip
+          size: 300000000
+      medium:
+        role: extras
+        filesystem: fat32
+        mode: format
+  procedures: []
+  warnings:
+    - id: audi_only
+      severity: info

@@ -1,0 +1,25 @@
+---
+source: crates/core/tests/recipes.rs
+info: toolbox_mst2.yaml
+---
+Ok:
+  packages:
+    - id: tb_mst2
+      kind: toolbox
+      version: "3.0"
+      reason: goal
+      files:
+        - name: std2-toolbox.zip
+          size: 5000000
+      medium:
+        role: toolbox
+        filesystem: fat32
+        mode: format
+      procedure: toolbox/mst2
+  procedures:
+    - toolbox/mst2
+  warnings:
+    - id: toolbox_gone_after_flash
+      severity: danger
+    - id: audi_only
+      severity: info

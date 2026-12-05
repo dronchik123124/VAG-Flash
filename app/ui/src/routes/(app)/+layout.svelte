@@ -152,4 +152,21 @@
       padding: var(--space-6);
     }
   }
+
+  /* The shell scrolls inside a fixed-height grid; on paper the page must flow. */
+  @media print {
+    .shell {
+      display: block;
+      height: auto;
+    }
+
+    nav {
+      display: none;
+    }
+
+    main {
+      padding: 0;
+      overflow: visible;
+    }
+  }
 </style>

@@ -1,0 +1,26 @@
+---
+source: crates/core/tests/recipes.rs
+info: firmware_mst2_technisat.yaml
+---
+Ok:
+  packages:
+    - id: fw_mst2_p0400t
+      kind: firmware
+      version: P0400T
+      reason: goal
+      files:
+        - name: fw_p0400t.zip
+          size: 1500000000
+      medium:
+        role: firmware
+        filesystem: fat32
+        mode: format
+      procedure: firmware/mst2
+  target_build: P0400T
+  procedures:
+    - firmware/mst2
+  warnings:
+    - id: toolbox_gone_after_flash
+      severity: danger
+    - id: audi_only
+      severity: info

@@ -1,0 +1,137 @@
+# Synthetic catalog for the engine's golden tests. Trains, builds and
+# versions are made up (XXX00, XX) and say nothing about real firmware.
+families:
+  - id: mib2_high
+    supported: true
+  - id: mib2_standard
+    supported: true
+  - id: mib3_high
+    supported: false
+
+packages:
+  - id: fw_xxx00_p0100
+    kind: firmware
+    version: P0100
+    files: [{ name: fw_p0100.7z, size: 3000000000 }]
+    compatible: { trains: [MHI2_ER_XXX00] }
+    medium: { role: firmware, filesystem: fat32, mode: format }
+    procedure: firmware/mhi2
+
+  - id: fw_xxx00_p0200
+    kind: firmware
+    version: P0200
+    files: [{ name: fw_p0200.7z, size: 3100000000 }]
+    compatible: { trains: [MHI2_ER_XXX00] }
+    requires: [{ min_build: P0100 }]
+    medium: { role: firmware, filesystem: fat32, mode: format }
+    procedure: firmware/mhi2
+
+  - id: fw_xxx00_p0300
+    kind: firmware
+    version: P0300
+    files: [{ name: fw_p0300.7z, size: 3200000000 }]
+    compatible: { trains: [MHI2_ER_XXX00] }
+    requires: [{ min_build: P0200 }]
+    medium: { role: firmware, filesystem: fat32, mode: format }
+    procedure: firmware/mhi2
+    warnings: [fw_amplifier]
+
+  - id: fw_mst2_p0400t
+    kind: firmware
+    version: P0400T
+    files: [{ name: fw_p0400t.zip, size: 1500000000 }]
+    compatible: { trains: [MST2_EU_??_ZR] }
+    medium: { role: firmware, filesystem: fat32, mode: format }
+    procedure: firmware/mst2
+
+  - id: fw_mst2_p0400d
+    kind: firmware
+    version: P0400D
+    files: [{ name: fw_p0400d.zip }]
+    compatible: { trains: [MST2_EU_??_ZR] }
+    medium: { role: firmware, filesystem: fat32, mode: format }
+    procedure: firmware/mst2
+
+  - id: tb_mhi2_old
+    kind: toolbox
+    version: "1.9"
+    files: [{ name: toolbox-1.9.zip, size: 40000000 }]
+    compatible: { trains: [MHI2_*, MHI2Q_*] }
+    medium: { role: toolbox, filesystem: fat32, mode: format }
+    procedure: toolbox/mhi2
+
+  - id: tb_mhi2
+    kind: toolbox
+    version: "1.10"
+    files: [{ name: toolbox-1.10.zip, size: 42000000 }]
+    compatible: { trains: [MHI2_*, MHI2Q_*] }
+    medium: { role: toolbox, filesystem: fat32, mode: format }
+    procedure: toolbox/mhi2
+
+  - id: tb_mst2
+    kind: toolbox
+    version: "3.0"
+    files: [{ name: std2-toolbox.zip, size: 5000000 }]
+    compatible: { trains: [MST2_*] }
+    medium: { role: toolbox, filesystem: fat32, mode: format }
+    procedure: toolbox/mst2
+
+  - id: maps_mhi2_eu
+    kind: maps
+    version: "2025.1"
+    files:
+      - { name: maps_eu.7z.001, size: 40000000000 }
+      - { name: maps_eu.7z.002, size: 12000000000 }
+    compatible: { trains: [MHI2_ER_*] }
+    requires: [{ package: tb_mhi2 }, { min_build: P0200 }]
+    medium: { role: maps, filesystem: fat32, min_size: 64000000000, mode: format }
+    procedure: maps/mhi2
+
+  - id: maps_mst2_eu
+    kind: maps
+    version: "2024.2"
+    files: [{ name: std2_eu.zip, size: 9000000000 }]
+    compatible: { trains: [MST2_EU_*] }
+    medium: { role: maps, filesystem: fat32, cluster_size: 4096, mode: clean }
+    procedure: maps/mst2
+
+  - id: logos_beta
+    kind: logos
+    version: "0.1"
+    files: [{ name: logos.zip, size: 2000000 }]
+    compatible: { trains: [MHI2_*] }
+    medium: { role: extras, filesystem: fat32, mode: format }
+    expert_only: true
+
+  - id: gracenote_mhi2
+    kind: gracenote
+    version: "2023.1"
+    files: [{ name: gracenote.zip, size: 300000000 }]
+    compatible:
+      trains: [MHI2_*]
+      mu: [{ min: MU1300 }]
+    medium: { role: extras, filesystem: fat32, mode: format }
+
+known_issues:
+  - id: fw_amplifier
+    severity: warning
+  - id: toolbox_gone_after_flash
+    applies_to: { package_kinds: [firmware, toolbox] }
+    severity: danger
+  - id: mst2_card_check
+    applies_to: { families: [mib2_standard], package_kinds: [maps] }
+    severity: info
+  - id: audi_only
+    applies_to: { brands: [audi] }
+    severity: info
+  - id: mhi2q_only
+    applies_to: { trains: [MHI2Q_*] }
+    severity: warning
+
+procedures:
+  - id: firmware/mhi2
+  - id: firmware/mst2
+  - id: toolbox/mhi2
+  - id: toolbox/mst2
+  - id: maps/mhi2
+  - id: maps/mst2

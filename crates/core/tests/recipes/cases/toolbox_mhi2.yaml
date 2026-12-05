@@ -1,0 +1,3 @@
+# Two toolbox versions fit; 1.10 is newer than 1.9.
+unit: { train: MHI2_ER_XXX00_P0300 }
+goals: [toolbox]

@@ -1,0 +1,7 @@
+---
+source: crates/core/tests/recipes.rs
+info: no_package_for_train.yaml
+---
+Err:
+  code: no_package
+  kind: maps

@@ -1,0 +1,25 @@
+---
+source: crates/core/tests/recipes.rs
+info: toolbox_mhi2.yaml
+---
+Ok:
+  packages:
+    - id: tb_mhi2
+      kind: toolbox
+      version: "1.10"
+      reason: goal
+      files:
+        - name: toolbox-1.10.zip
+          size: 42000000
+      medium:
+        role: toolbox
+        filesystem: fat32
+        mode: format
+      procedure: toolbox/mhi2
+  procedures:
+    - toolbox/mhi2
+  warnings:
+    - id: toolbox_gone_after_flash
+      severity: danger
+    - id: audi_only
+      severity: info

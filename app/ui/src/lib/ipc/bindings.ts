@@ -469,6 +469,8 @@ export type MediaRules_Serialize = {
 	min_size?: number | null,
 };
 
+export type MediumRole = "toolbox" | "firmware" | "maps" | "extras";
+
 export type MismatchProblem = "expected_file" | "expected_dir" | "size" | "hash";
 
 export type MismatchView = {
@@ -495,6 +497,15 @@ export type Procedure_Deserialize = {
 	title: Text,
 	applies_to?: AppliesTo_Deserialize,
 	steps: Step_Deserialize[],
+	/**  Required for procedures that install a package. */
+	if_it_fails?: Section_Deserialize | null,
+	/**  Required for procedures that install a package. */
+	after_update?: Section_Deserialize | null,
+	/**
+	 *  Roles whose files may share a drive with the package this
+	 *  procedure installs.
+	 */
+	shares_drive_with?: MediumRole[],
 	sources: Citation_Deserialize[],
 	checked: CatalogDate,
 	verified?: boolean,
@@ -506,6 +517,15 @@ export type Procedure_Serialize = {
 	title: Text,
 	applies_to: AppliesTo_Serialize,
 	steps: Step_Serialize[],
+	/**  Required for procedures that install a package. */
+	if_it_fails?: Section_Serialize,
+	/**  Required for procedures that install a package. */
+	after_update?: Section_Serialize,
+	/**
+	 *  Roles whose files may share a drive with the package this
+	 *  procedure installs.
+	 */
+	shares_drive_with?: MediumRole[],
 	sources: Citation_Serialize[],
 	checked: CatalogDate,
 	verified?: boolean,
@@ -513,6 +533,24 @@ export type Procedure_Serialize = {
 };
 
 export type RejectionView = { kind: "wrong_size"; expected: number; actual: number } | { kind: "wrong_hash" } | { kind: "empty" } | { kind: "declined" };
+
+/**
+ *  A closing part of a procedure: its own steps, or the steps of a shared
+ *  procedure such as general recovery.
+ */
+export type Section = Section_Serialize | Section_Deserialize;
+
+/**
+ *  A closing part of a procedure: its own steps, or the steps of a shared
+ *  procedure such as general recovery.
+ */
+export type Section_Deserialize = ({ procedure: string }) & { steps?: never } | ({ steps: Step_Deserialize[] }) & { procedure?: never };
+
+/**
+ *  A closing part of a procedure: its own steps, or the steps of a shared
+ *  procedure such as general recovery.
+ */
+export type Section_Serialize = ({ procedure: string }) & { steps?: never } | ({ steps: Step_Serialize[] }) & { procedure?: never };
 
 export type Step = Step_Serialize | Step_Deserialize;
 

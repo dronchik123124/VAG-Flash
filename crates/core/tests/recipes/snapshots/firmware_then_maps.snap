@@ -1,0 +1,70 @@
+---
+source: crates/core/tests/recipes.rs
+info: firmware_then_maps.yaml
+---
+Ok:
+  packages:
+    - id: fw_xxx00_p0200
+      kind: firmware
+      version: P0200
+      reason: intermediate
+      files:
+        - name: fw_p0200.7z
+          size: 3100000000
+      medium:
+        role: firmware
+        filesystem: fat32
+        mode: format
+      procedure: firmware/mhi2
+    - id: fw_xxx00_p0300
+      kind: firmware
+      version: P0300
+      reason: goal
+      files:
+        - name: fw_p0300.7z
+          size: 3200000000
+      medium:
+        role: firmware
+        filesystem: fat32
+        mode: format
+      procedure: firmware/mhi2
+    - id: tb_mhi2
+      kind: toolbox
+      version: "1.10"
+      reason:
+        required_by: maps_mhi2_eu
+      files:
+        - name: toolbox-1.10.zip
+          size: 42000000
+      medium:
+        role: toolbox
+        filesystem: fat32
+        mode: format
+      procedure: toolbox/mhi2
+    - id: maps_mhi2_eu
+      kind: maps
+      version: "2025.1"
+      reason: goal
+      files:
+        - name: maps_eu.7z.001
+          size: 40000000000
+        - name: maps_eu.7z.002
+          size: 12000000000
+      medium:
+        role: maps
+        filesystem: fat32
+        min_size: 64000000000
+        mode: format
+      procedure: maps/mhi2
+  target_build: P0300
+  procedures:
+    - firmware/mhi2
+    - toolbox/mhi2
+    - maps/mhi2
+  warnings:
+    - id: toolbox_gone_after_flash
+      severity: danger
+    - id: fw_amplifier
+      severity: warning
+    - id: audi_only
+      severity: info

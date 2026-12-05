@@ -1,0 +1,8 @@
+---
+source: crates/core/tests/recipes.rs
+info: maps_need_newer_build.yaml
+---
+Err:
+  code: needs_build
+  package: maps_mhi2_eu
+  min_build: P0200

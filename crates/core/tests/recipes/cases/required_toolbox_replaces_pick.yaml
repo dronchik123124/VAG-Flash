@@ -1,0 +1,25 @@
+# The maps need the older toolbox; the toolbox goal takes it instead of the newest.
+catalog:
+  families: [{ id: mib2_high, supported: true }]
+  packages:
+    - id: tb_new
+      kind: toolbox
+      version: "2.0"
+      files: [{ name: tb2.zip, size: 1000 }]
+      compatible: { trains: [MHI2_*] }
+      medium: { role: toolbox, filesystem: fat32, mode: format }
+    - id: tb_old
+      kind: toolbox
+      version: "1.0"
+      files: [{ name: tb1.zip, size: 1000 }]
+      compatible: { trains: [MHI2_*] }
+      medium: { role: toolbox, filesystem: fat32, mode: format }
+    - id: maps
+      kind: maps
+      version: "1"
+      files: [{ name: maps.zip, size: 1000 }]
+      compatible: { trains: [MHI2_*] }
+      requires: [{ package: tb_old }]
+      medium: { role: maps, filesystem: fat32, mode: format }
+unit: { train: MHI2_ER_XXX00_P0100 }
+goals: [toolbox, maps]

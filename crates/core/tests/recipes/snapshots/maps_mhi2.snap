@@ -1,0 +1,42 @@
+---
+source: crates/core/tests/recipes.rs
+info: maps_mhi2.yaml
+---
+Ok:
+  packages:
+    - id: tb_mhi2
+      kind: toolbox
+      version: "1.10"
+      reason:
+        required_by: maps_mhi2_eu
+      files:
+        - name: toolbox-1.10.zip
+          size: 42000000
+      medium:
+        role: toolbox
+        filesystem: fat32
+        mode: format
+      procedure: toolbox/mhi2
+    - id: maps_mhi2_eu
+      kind: maps
+      version: "2025.1"
+      reason: goal
+      files:
+        - name: maps_eu.7z.001
+          size: 40000000000
+        - name: maps_eu.7z.002
+          size: 12000000000
+      medium:
+        role: maps
+        filesystem: fat32
+        min_size: 64000000000
+        mode: format
+      procedure: maps/mhi2
+  procedures:
+    - toolbox/mhi2
+    - maps/mhi2
+  warnings:
+    - id: toolbox_gone_after_flash
+      severity: danger
+    - id: audi_only
+      severity: info
