@@ -292,6 +292,10 @@ entity! {
         pub size: Option<u64>,
         #[serde(default, skip_serializing_if = "Option::is_none")]
         pub sha256: Option<String>,
+        /// Folder inside the archive whose contents go to the drive root;
+        /// `*` is the only top-level folder.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        pub unpack_root: Option<String>,
     }
 }
 
@@ -545,6 +549,13 @@ entity! {
         pub title: Text,
         #[serde(default)]
         pub applies_to: AppliesTo,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        pub goal: Option<ProcedureGoal>,
+        #[serde(default, skip_serializing_if = "is_false")]
+        pub expert_only: bool,
+        /// Procedures whose main steps come first.
+        #[serde(default, skip_serializing_if = "Vec::is_empty")]
+        pub before: Vec<String>,
         pub steps: Vec<Step>,
         /// Required for procedures that install a package.
         #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -562,6 +573,13 @@ entity! {
         pub verified: bool,
         #[serde(default, skip_serializing_if = "Option::is_none")]
         pub todo: Option<String>,
+    }
+}
+
+keyword! {
+    /// Goals that are procedures rather than packages.
+    pub enum ProcedureGoal {
+        RegionConversion,
     }
 }
 

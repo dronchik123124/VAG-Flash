@@ -77,10 +77,13 @@ Map releases come out twice a year, around June and November. The best release t
 | [SEAT](https://www.seat.co.uk/owners/about-my-car/map-updates/how-to-update-navi-system) / [CUPRA](https://www.cupra.com/en/owners/navigation-map-updates/how-to-update) owner pages | Navi System, Navi System Plus | Free |
 | myAudi | Audi | Login + VIN |
 
+Direct hosts as checked on 2026-12-05 (HEAD requests, no listing on any of them, no published checksums): `navigation-maps.volkswagen.com` serves `P470_N60S5MIBH3_EU.7z` (15,343,840,520 bytes) and `DiscoverMedia2_EU-AS_2710_V24.7z` (17,893,328,354 bytes) under `/vw-maps/Update_25_26/`; the Lighthouse Labs CDN returns the same length, date and ETag under the same `/vw-maps/` path. The Škoda Azure container still holds only the previous releases (`STD2_2610_EU_AS_2026.zip`, `HIGH2_P450_EU_202625.zip`). `infotainment-cdn.skoda-auto.com` did not answer. The catalog map entries use these two VW files.
+
 Official install guides that VAG Flash instructions are based on:
 
-- [Discover Pro, January 2023](https://app-connect.volkswagen.com/mapupdates/manuals/Discover_Pro_Januar_2023.pdf): card of at least 64 GB, up to 4 hours with the ignition on, resumes after interruption, warns about hidden macOS files.
-- [Discover Media Gen.2, November 2020](https://app-connect.volkswagen.com/mapupdates/manuals/Discover_Media_Gen.2_November_2020.pdf): FAT32 with 4096-byte clusters, only approved SD cards, macOS hidden files break recognition.
+- [Discover Pro, January 2023](https://app-connect.volkswagen.com/mapupdates/manuals/Discover_Pro_Januar_2023.pdf) (German): card of at least 64 GB, exFAT or NTFS, no other files on it, up to 4 hours with the ignition on, resumes after interruption, warns about hidden macOS files.
+- [Discover Pro, November 2020](https://app-connect.volkswagen.com/mapupdates/manuals/Discover_Pro_November_2020.pdf) (English, checked 2026-12-05): card of at least 32 GB, exFAT or NTFS, MENU > Setup > Version information > Update software, up to 4 hours, resumes after interruption.
+- [Discover Media Gen.2, November 2020](https://app-connect.volkswagen.com/mapupdates/manuals/Discover_Media_Gen.2_November_2020.pdf) (checked 2026-12-05): approved SD-CDA card in slot 2, delete all files or reformat as FAT32 with 4096-byte clusters, macOS hidden files break recognition.
 - [Discover Pro Gen.3](https://www.myvolkswagen.net/weatweb/feature-apps/nmu/assets/installationGuides/en/discoverProGen3-en-202045.pdf): USB-C stick of at least 32 GB, exFAT or NTFS, installs in the background.
 
 No Ukrainian or OpenStreetMap-based map product exists for MIB units. MIB3 map data is signed. Phone projection is the practical alternative.

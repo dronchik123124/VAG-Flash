@@ -1,0 +1,47 @@
+id: after-update/mhi2
+title:
+  en: After an MIB2 High firmware update
+  uk: Після оновлення прошивки MIB2 High
+applies_to:
+  families: [mib2_high, mib25_high]
+steps:
+  - id: svm
+    type: decision
+    text:
+      en: Any firmware update leaves a software version management (SVM) fault in 5F. Clear it with the M.I.B. "SVM fix" function, or with official SVM if you have ODIS access.
+      uk: Будь-яке оновлення прошивки залишає в блоці 5F помилку керування версіями ПЗ (SVM). Приберіть її функцією M.I.B. "SVM fix" або офіційним SVM, якщо маєте доступ до ODIS.
+    menu: ["=>m.i.b.<=", "advanced_settings", "svm_fix", "Fix SVM error"]
+    sources:
+      - https://github.com/Mr-MIBonk/M.I.B._More-Incredible-Bash/wiki/M.I.B-functions
+      - https://driver.top/exp/470587/
+      - https://github.com/LateAlways/mibwiki-mirror/blob/main/docs/MHI2%20MHI2Q%20Harman%20Aisin/Recovery/Conversion%20%26%20Cross-flashing/Custom%20FW%20Updates/MHI2_ER_AU57x_K3663_1%20MU1425%20AIO/index.md
+  - id: toolbox_check
+    type: check
+    text:
+      en: Open the green engineering menu. If the toolbox entry is gone, install the toolbox again from its card.
+      uk: Відкрийте зелене інженерне меню. Якщо пункту тулбокса немає, встановіть тулбокс ще раз зі своєї карти.
+    sources:
+      - https://driver.top/exp/470587/
+  - id: logos
+    type: car_action
+    text:
+      en: If station logos are missing, press and hold each radio preset to save it again; the logo is then taken from the database.
+      uk: Якщо логотипи радіостанцій зникли, натисніть і утримуйте кожну збережену станцію, щоб зберегти її знову; логотип тоді підтягнеться з бази.
+    sources:
+      - https://github.com/LateAlways/mibwiki-mirror/blob/main/docs/General%20information/RadioStationLogo%20%20RSDB/index.md
+  - id: gracenote
+    type: decision
+    text:
+      en: The Gracenote music database comes as a separate package and installs like a normal software update.
+      uk: Музична база Gracenote постачається окремим пакетом і встановлюється як звичайне оновлення ПЗ.
+    sources:
+      - https://github.com/LateAlways/mibwiki-mirror/blob/main/docs/General%20information/Parameterization%20Study/Gracenote%20DB/index.md
+sources:
+  - source: mib_toolbox_wiki
+    url: https://github.com/Mr-MIBonk/M.I.B._More-Incredible-Bash/wiki/M.I.B-functions
+  - source: driver_top
+    url: https://driver.top/exp/470587/
+  - source: mibwiki_mirror
+    url: https://github.com/LateAlways/mibwiki-mirror/blob/main/docs/General%20information/RadioStationLogo%20%20RSDB/index.md
+checked: 2026-12-05
+todo: "No source we have says that personal POI must be reinstalled after a map update on MIB2 High; SOURCES.md states it without a link. Add a step once a citable source is found."

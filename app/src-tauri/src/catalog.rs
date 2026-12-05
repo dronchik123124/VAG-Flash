@@ -276,6 +276,9 @@ mod tests {
             id: id.into(),
             title: text.clone(),
             applies_to: AppliesTo::default(),
+            goal: None,
+            expert_only: false,
+            before: vec![],
             steps: vec![Step {
                 id: "s".into(),
                 kind: StepType::Check,

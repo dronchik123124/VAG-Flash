@@ -51,6 +51,12 @@
             "type": "string",
             "minLength": 1,
             "pattern": "^[0-9a-f]{64}$"
+          },
+          "unpack_root": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "^(\\*|[^/\\\\*?]+(/[^/\\\\*?]+)*)$",
+            "description": "For archives: the folder inside the archive whose contents go to the drive root. * stands for the only top-level folder, as in GitHub source archives. Default: the archive root."
           }
         }
       },
@@ -235,7 +241,8 @@
         {
           "name": "example.7z",
           "size": 1,
-          "sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+          "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+          "unpack_root": "*"
         }
       ],
       "sources": [

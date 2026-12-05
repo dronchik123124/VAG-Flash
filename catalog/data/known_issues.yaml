@@ -1,0 +1,150 @@
+# Known issues drafted in M4.4 from docs/SOURCES.md sources. All unverified.
+
+- id: amplifier_packages_user_defined
+  applies_to:
+    families: [mib2_high, mib25_high]
+    package_kinds: [firmware]
+  symptom:
+    en: After a user-defined firmware update the sound system is reset to factory settings and loses its parameters.
+    uk: Після оновлення прошивки в режимі користувача аудіосистема скидається до заводських налаштувань і втрачає параметри.
+  cause:
+    en: The amplifier packages (AMP16*APN, AMP_BAO_P3, Bose6416*) were left set to Y.
+    uk: Пакети підсилювача (AMP16*APN, AMP_BAO_P3, Bose6416*) залишилися зі значенням Y.
+  fix:
+    en: Set the amplifier packages to N in a user-defined update. If it already happened, the parameters have to be written again with ODIS or VCP.
+    uk: В оновленні в режимі користувача встановлюйте для пакетів підсилювача N. Якщо це вже сталося, параметри доведеться записати знову через ODIS або VCP.
+  severity: danger
+  sources:
+    - source: mibwiki_mirror
+      url: https://github.com/LateAlways/mibwiki-mirror/blob/main/docs/MHI2%20MHI2Q%20Harman%20Aisin/Recovery/Conversion%20%26%20Cross-flashing/Conversion%20of%20CN%20JP%20KR%20TW%20US%20to%20EU/index.md
+    - source: mibwiki_mirror
+      url: https://github.com/LateAlways/mibwiki-mirror/blob/main/docs/MHI2%20MHI2Q%20Harman%20Aisin/Recovery/Conversion%20%26%20Cross-flashing/unsorted%20-%20testing%20only/Metainfo2.txt%20custom/index.md
+    - source: driver_top
+      url: https://driver.top/exp/470587/
+  checked: 2026-12-05
+
+- id: maps_refused_ukrainian_language
+  applies_to:
+    families: [mib2_high, mib25_high]
+    package_kinds: [maps]
+  symptom:
+    en: The map install stops with a "Speech_Check" error and a countdown.
+    uk: Встановлення карт зупиняється з помилкою "Speech_Check" і відліком.
+  cause:
+    en: The unit language is set to Ukrainian, and the firmware has no Ukrainian voice package. Reported by users of an Audi MHI2Q unit.
+    uk: Мова магнітоли українська, а в прошивці немає українського голосового пакета. Про це повідомляли користувачі магнітоли Audi MHI2Q.
+  fix:
+    en: Switch the unit language to English, install the maps, then switch back to Ukrainian.
+    uk: Перемкніть мову магнітоли на англійську, встановіть карти, а потім поверніть українську.
+  severity: warning
+  sources:
+    - source: driver_top
+      url: https://driver.top/exp/470587/
+  checked: 2026-12-05
+
+- id: maps_need_navigation_fec
+  applies_to:
+    families: [mib2_high, mib25_high]
+    package_kinds: [maps]
+  symptom:
+    en: The unit refuses the new maps or navigation stops working after the map update.
+    uk: Магнітола не приймає нові карти або після оновлення карт навігація перестає працювати.
+  cause:
+    en: The map release carries its own activation codes (FECs). Forum users say it needs the lifelong navigation activation, and that some brands' codes were dropped from earlier releases.
+    uk: Реліз карт має власні коди активації (FEC). Користувачі форуму пишуть, що потрібна довічна активація навігації і що коди деяких марок вилучали з попередніх релізів.
+  fix:
+    en: Check that your unit has a navigation activation that covers this release before you download it. VAG FIX does not create activation codes.
+    uk: Перш ніж завантажувати реліз, перевірте, що в магнітолі є активація навігації, яка його охоплює. VAG FIX не створює коди активації.
+  severity: warning
+  sources:
+    - source: seatcupra
+      url: https://www.seatcupra.net/forums/threads/updating-the-inbuilt-mib2-satnav-mib2-tricks-and-mib1.388586/page-165#post-5106370
+    - source: seatcupra
+      url: https://www.seatcupra.net/forums/resources/updating-the-inbuilt-mib2-satnav-mib2-tricks-and-mib1.60/
+  checked: 2026-12-05
+
+- id: toolbox_removed_by_firmware
+  applies_to:
+    families: [mib2_high, mib25_high, mib2_standard]
+    package_kinds: [firmware]
+  symptom:
+    en: After a firmware update the toolbox no longer appears in the green engineering menu.
+    uk: Після оновлення прошивки тулбокс більше не з'являється в зеленому інженерному меню.
+  cause:
+    en: The firmware update overwrites the place where the toolbox was installed. On MIB2 Standard this happens when the esd_sec module stays ticked.
+    uk: Оновлення прошивки перезаписує місце, куди було встановлено тулбокс. На MIB2 Standard це стається, якщо модуль esd_sec лишається позначеним.
+  fix:
+    en: Install the toolbox again after the firmware update. VAG FIX puts firmware before the toolbox in a recipe for this reason.
+    uk: Встановіть тулбокс знову після оновлення прошивки. Саме тому VAG FIX ставить прошивку перед тулбоксом у рецепті.
+  severity: warning
+  sources:
+    - source: olli991_toolbox
+      url: https://github.com/olli991/mib-std2-pq-zr-toolbox/blob/master/README.md
+    - source: driver_top
+      url: https://driver.top/exp/470587/
+  checked: 2026-12-05
+
+- id: cluster_language_firmware
+  applies_to:
+    families: [mib2_high, mib25_high]
+    package_kinds: [firmware]
+  symptom:
+    en: The unit shows the new language, but the instrument cluster does not.
+    uk: Магнітола показує нову мову, а приладова панель — ні.
+  cause:
+    en: The instrument cluster has its own firmware with its own languages. Reported for an Audi virtual cockpit.
+    uk: Приладова панель має власну прошивку з власним набором мов. Про це повідомляли для Audi virtual cockpit.
+  fix:
+    en: The cluster needs a separate firmware update. VAG FIX does not flash instrument clusters.
+    uk: Для панелі потрібне окреме оновлення прошивки. VAG FIX не прошиває приладові панелі.
+  severity: info
+  sources:
+    - source: driver_top
+      url: https://driver.top/exp/470587/
+  checked: 2026-12-05
+
+- id: card_not_recognised
+  applies_to:
+    families: [mib2_high, mib25_high, mib2_standard]
+    package_kinds: [toolbox, firmware]
+  symptom:
+    en: The unit does not see the card or the update stops with a read error.
+    uk: Магнітола не бачить карту або оновлення зупиняється з помилкою читання.
+  cause:
+    en: Bad or fake SD cards are the most common cause. Other causes are a microSD card in an adapter, a filesystem other than FAT32, a write-protected card and hidden files that macOS adds.
+    uk: Найчастіша причина — неякісні або підроблені SD-карти. Серед інших причин — microSD в адаптері, файлова система не FAT32, захист від запису і приховані файли, які додає macOS.
+  fix:
+    en: Use a full-size card from a known brand, turn on the capacity check when VAG FIX formats it, and prepare the files again on a second card if the first one fails.
+    uk: Використовуйте повнорозмірну карту відомого виробника, увімкніть перевірку ємності, коли VAG FIX її форматує, і якщо перша карта не спрацювала, підготуйте файли ще раз на іншій.
+  severity: warning
+  sources:
+    - source: mib_toolbox_wiki
+      url: https://github.com/Mr-MIBonk/M.I.B._More-Incredible-Bash/wiki/Prepare-M.I.B-SD-card-&-install-M.I.B
+    - source: harman_f_aio_template
+      url: https://github.com/harman-f/MHI2_MIB2_AIO_FW_Update_Template/wiki/Trouble-shooting
+    - source: mibwiki_mirror
+      url: https://github.com/LateAlways/mibwiki-mirror/blob/main/docs/General%20information/Bench%20Setup%20%26%20Tools/SD%20card%20testing/index.md
+    - source: seatcupra
+      url: https://www.seatcupra.net/forums/threads/updating-the-inbuilt-mib2-satnav-mib2-tricks-and-mib1.388586/page-163#post-5097406
+  checked: 2026-12-05
+
+- id: mst2_map_card_approved_only
+  applies_to:
+    families: [mib2_standard]
+    package_kinds: [maps]
+  symptom:
+    en: The unit does not accept a new or reformatted map card.
+    uk: Магнітола не приймає нову або переформатовану карту з картами.
+  cause:
+    en: MIB2 Standard accepts only VW-approved SD-CDA map cards, and reformatting can change the cluster size the unit expects.
+    uk: MIB2 Standard приймає лише схвалені VW SD-CDA карти, а переформатування може змінити розмір кластера, який очікує магнітола.
+  fix:
+    en: Keep the original card. VAG FIX deletes the old map files and writes the new ones without formatting. If the card was reformatted, use FAT32 with 4096-byte clusters.
+    uk: Залиште оригінальну карту. VAG FIX видаляє старі файли карт і записує нові без форматування. Якщо карту вже переформатували, використовуйте FAT32 з кластером 4096 байт.
+  severity: info
+  sources:
+    - source: vw_guide_discover_media_gen2
+      url: https://app-connect.volkswagen.com/mapupdates/manuals/Discover_Media_Gen.2_November_2020.pdf
+    - source: seatcupra
+      url: https://www.seatcupra.net/forums/threads/updating-the-inbuilt-mib2-satnav-mib2-tricks-and-mib1.388586/page-164#post-5103328
+  checked: 2026-12-05

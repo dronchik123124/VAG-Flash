@@ -1,0 +1,35 @@
+id: after-update/mst2
+title:
+  en: After an MIB2 Standard update
+  uk: Після оновлення MIB2 Standard
+applies_to:
+  families: [mib2_standard]
+steps:
+  - id: fault_1556
+    type: menu_path
+    text:
+      en: If 5F shows fault 1556, open the toolbox in the green engineering menu, run "Clean SWDL history and keep only non-duplicated FW updates", restart the unit and clear the fault.
+      uk: Якщо блок 5F показує помилку 1556, відкрийте тулбокс у зеленому інженерному меню, запустіть "Clean SWDL history and keep only non-duplicated FW updates", перезапустіть магнітолу й видаліть помилку.
+    menu: ["Tools", "Clean SWDL history and keep only non-duplicated FW updates"]
+    sources:
+      - https://github.com/olli991/mib-std2-pq-zr-toolbox/blob/master/README.md
+  - id: toolbox_check
+    type: check
+    text:
+      en: Open the green engineering menu. If the toolbox entry is gone, the firmware update removed it; install the toolbox again.
+      uk: Відкрийте зелене інженерне меню. Якщо пункту тулбокса немає, його видалило оновлення прошивки; встановіть тулбокс ще раз.
+    sources:
+      - https://github.com/olli991/mib-std2-pq-zr-toolbox/blob/master/README.md
+  - id: logos
+    type: car_action
+    text:
+      en: If station logos are missing, press and hold each radio preset to save it again; the logo is then taken from the database.
+      uk: Якщо логотипи радіостанцій зникли, натисніть і утримуйте кожну збережену станцію, щоб зберегти її знову; логотип тоді підтягнеться з бази.
+    sources:
+      - https://github.com/LateAlways/mibwiki-mirror/blob/main/docs/General%20information/RadioStationLogo%20%20RSDB/index.md
+sources:
+  - source: olli991_toolbox
+    url: https://github.com/olli991/mib-std2-pq-zr-toolbox/blob/master/README.md
+  - source: mibwiki_mirror
+    url: https://github.com/LateAlways/mibwiki-mirror/blob/main/docs/General%20information/RadioStationLogo%20%20RSDB/index.md
+checked: 2026-12-05

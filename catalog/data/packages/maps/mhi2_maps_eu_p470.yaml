@@ -1,0 +1,32 @@
+id: mhi2_maps_eu_p470
+kind: maps
+name:
+  en: HERE maps Europe for MIB2 High (P470, "2027")
+  uk: Карти HERE Європа для MIB2 High (P470, «2027»)
+version: P470
+files:
+  - name: P470_N60S5MIBH3_EU.7z
+    size: 15343840520
+sources:
+  - source: vw_maps_files
+    url: https://navigation-maps.volkswagen.com/vw-maps/Update_25_26/P470_N60S5MIBH3_EU.7z
+  - source: vw_maps_cdn
+    url: https://vw-maps-cdn.lighthouselabs.eu/vw-maps/Update_25_26/P470_N60S5MIBH3_EU.7z
+compatible:
+  trains: ["MHI2_ER_*", "MHI2Q_ER_*"]
+medium:
+  role: maps
+  # The VW guide asks for exFAT or NTFS; the app cannot write exFAT yet, so
+  # the wizard stages the files and the user copies them.
+  filesystem: exfat
+  mode: format
+procedure: maps/mhi2-install
+citations:
+  - source: seatcupra
+    url: https://www.seatcupra.net/forums/threads/updating-the-inbuilt-mib2-satnav-mib2-tricks-and-mib1.388586/page-165#post-5106370
+  - source: vw_maps_files
+    url: https://navigation-maps.volkswagen.com/vw-maps/Update_25_26/P470_N60S5MIBH3_EU.7z
+  - source: vw_guide_discover_pro_2023
+    url: https://app-connect.volkswagen.com/mapupdates/manuals/Discover_Pro_Januar_2023.pdf
+checked: 2026-12-05
+todo: "Size is the Content-Length from a HEAD request on 2026-12-05 (Last-Modified 2026-08-19); no checksum is published. The train patterns assume ER is the European region code; owner to confirm. The guide asks for a card of at least 64 GB (2023) or 32 GB (2020); no byte value is set because card capacities vary. The unpacked size is unknown."

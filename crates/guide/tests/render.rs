@@ -43,6 +43,9 @@ fn procedure(
         id: id.into(),
         title: text(&format!("Title {id}"), &format!("Назва {id}")),
         applies_to: AppliesTo::default(),
+        goal: None,
+        expert_only: false,
+        before: vec![],
         steps,
         if_it_fails,
         after_update,
@@ -75,6 +78,7 @@ fn catalog() -> Content {
                 name: "tb.zip".into(),
                 size: Some(10),
                 sha256: None,
+                unpack_root: None,
             }],
             sources: vec![],
             compatible: Compatibility {
@@ -420,6 +424,62 @@ fn unknown_procedure_is_an_error() {
     let s = setup();
     assert_eq!(
         s.render(&["missing"], false, Language::En),
+        Err(RenderError::UnknownProcedure("missing".into()))
+    );
+}
+
+#[test]
+fn before_procedures_come_first_and_once() {
+    let mut s = setup();
+    s.catalog.procedures.push(procedure(
+        "shared/prepare",
+        vec![step(
+            "charger",
+            "Connect a charger.",
+            "Підключіть зарядний пристрій.",
+            None,
+        )],
+        None,
+        None,
+    ));
+    for p in &mut s.catalog.procedures {
+        match p.id.as_str() {
+            "firmware/install" | "toolbox/install" => p.before = vec!["shared/prepare".into()],
+            // A cycle back to a procedure being expanded must not recurse.
+            "shared/prepare" => p.before = vec!["toolbox/install".into()],
+            _ => {}
+        }
+    }
+    let steps = s
+        .render(
+            &["firmware/install", "toolbox/install"],
+            false,
+            Language::En,
+        )
+        .unwrap();
+    let main: Vec<(&str, &str)> = steps
+        .iter()
+        .filter(|r| r.part == Part::Steps)
+        .map(|r| (r.procedure.as_str(), r.id.as_str()))
+        .collect();
+    assert_eq!(
+        main,
+        [
+            ("toolbox/install", "install"),
+            ("shared/prepare", "charger"),
+            ("firmware/install", "insert"),
+            ("firmware/install", "choose"),
+            ("firmware/install", "train"),
+        ]
+    );
+}
+
+#[test]
+fn unknown_before_procedure_is_an_error() {
+    let mut s = setup();
+    s.catalog.procedures[1].before = vec!["missing".into()];
+    assert_eq!(
+        s.render(&["toolbox/install"], false, Language::En),
         Err(RenderError::UnknownProcedure("missing".into()))
     );
 }

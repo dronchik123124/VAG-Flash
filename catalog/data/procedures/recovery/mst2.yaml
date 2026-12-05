@@ -1,0 +1,41 @@
+id: recovery/mst2
+title:
+  en: If an MIB2 Standard update fails
+  uk: Якщо оновлення MIB2 Standard не вдалося
+applies_to:
+  families: [mib2_standard]
+steps:
+  - id: bad_card
+    type: decision
+    text:
+      en: If the unit does not read the card, prepare it again on another card. Bad and fake SD cards are the most common cause of failures.
+      uk: Якщо магнітола не читає карту, підготуйте її ще раз на іншій карті. Неякісні та підроблені SD-карти — найчастіша причина збоїв.
+    sources:
+      - https://github.com/LateAlways/mibwiki-mirror/blob/main/docs/General%20information/Bench%20Setup%20%26%20Tools/SD%20card%20testing/index.md
+  - id: skin_boot_loop
+    type: warning
+    text:
+      en: If the unit restarts over and over after a firmware update, the coding may select a skin the new firmware does not have. Get help before changing the coding.
+      uk: Якщо після оновлення прошивки магнітола постійно перезапускається, кодування може вибирати скін, якого немає в новій прошивці. Зверніться по допомогу, перш ніж змінювати кодування.
+    sources:
+      - https://github.com/LateAlways/mibwiki-mirror/blob/main/docs/MST2%20TechniSat%20Preh/02xx%20to%2004xx%20firmware%20update/index.md
+  - id: restore
+    type: decision
+    text:
+      en: Changes made with the toolbox can be undone with its restore functions, which use the backup/ folder on the toolbox card.
+      uk: Зміни, зроблені тулбоксом, можна скасувати його функціями відновлення, які використовують папку backup/ на карті тулбокса.
+    sources:
+      - https://github.com/olli991/mib-std2-pq-zr-toolbox/blob/master/README.md
+  - id: emergency
+    type: warning
+    text:
+      en: A unit that no longer starts at all needs an emergency download through a serial adapter with the unit opened. This is bench work; get help from the toolbox community.
+      uk: Магнітолі, яка зовсім не запускається, потрібне аварійне завантаження через послідовний адаптер із розкриттям корпусу. Це робота на стенді; зверніться по допомогу до спільноти тулбокса.
+    sources:
+      - https://github.com/LateAlways/mibwiki-mirror/blob/main/docs/MST2%20TechniSat%20Preh/MIB%20STD2%20Network%20and%20Logging/Recovery%20via%20Emergency%20Download/index.md
+sources:
+  - source: mibwiki_mirror
+    url: https://github.com/LateAlways/mibwiki-mirror/blob/main/docs/MST2%20TechniSat%20Preh/02xx%20to%2004xx%20firmware%20update/index.md
+  - source: olli991_toolbox
+    url: https://github.com/olli991/mib-std2-pq-zr-toolbox/blob/master/README.md
+checked: 2026-12-05

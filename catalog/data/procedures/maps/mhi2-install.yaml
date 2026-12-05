@@ -1,0 +1,81 @@
+id: maps/mhi2-install
+title:
+  en: Install maps on MIB2 High
+  uk: Встановлення карт на MIB2 High
+applies_to:
+  families: [mib2_high, mib25_high]
+steps:
+  - id: language
+    type: warning
+    text:
+      en: If the unit language is Ukrainian, switch it to English before you start and back afterwards. Units without a Ukrainian voice package can refuse the map install.
+      uk: Якщо мова магнітоли українська, перед початком перемкніть її на англійську, а після встановлення — назад. Магнітоли без українського голосового пакета можуть відмовитися встановлювати карти.
+    sources:
+      - https://driver.top/exp/470587/
+  - id: insert
+    type: prepare
+    text:
+      en: Insert the {maps_label} card into an SD slot. Nothing else may be on the card.
+      uk: Вставте карту {maps_label} у слот для SD. На карті не має бути нічого іншого.
+    sources:
+      - https://app-connect.volkswagen.com/mapupdates/manuals/Discover_Pro_November_2020.pdf
+  - id: ignition
+    type: car_action
+    text:
+      en: Switch the ignition on and keep it on during the update.
+      uk: Увімкніть запалювання і не вимикайте його під час оновлення.
+    sources:
+      - https://app-connect.volkswagen.com/mapupdates/manuals/Discover_Pro_November_2020.pdf
+  - id: menu
+    type: menu_path
+    text:
+      en: Press MENU, open Setup and, under Version information, press "Update software". Follow the instructions on the screen.
+      uk: Натисніть MENU, відкрийте Setup і в розділі Version information натисніть "Update software". Далі виконуйте вказівки на екрані.
+    menu: ["MENU", "Setup", "Version information", "Update software"]
+    sources:
+      - https://app-connect.volkswagen.com/mapupdates/manuals/Discover_Pro_November_2020.pdf
+      - https://app-connect.volkswagen.com/mapupdates/manuals/Discover_Pro_Januar_2023.pdf
+  - id: wait
+    type: wait
+    text:
+      en: The update can take up to 4 hours. If it is interrupted, copying continues where it stopped the next time the ignition is switched on.
+      uk: Оновлення може тривати до 4 годин. Якщо його перервати, копіювання продовжиться з того самого місця, щойно ви знову ввімкнете запалювання.
+    duration: 240
+    sources:
+      - https://app-connect.volkswagen.com/mapupdates/manuals/Discover_Pro_November_2020.pdf
+if_it_fails:
+  steps:
+    - id: resume
+      type: decision
+      text:
+        en: If the update stopped, switch the ignition on again with the card inserted; the copy resumes. If the unit does not accept the card, check that it holds only the map files.
+        uk: Якщо оновлення зупинилося, знову ввімкніть запалювання зі вставленою картою; копіювання продовжиться. Якщо магнітола не приймає карту, перевірте, що на ній є лише файли карт.
+      sources:
+        - https://app-connect.volkswagen.com/mapupdates/manuals/Discover_Pro_November_2020.pdf
+    - id: speech_check
+      type: decision
+      text:
+        en: A "Speech_Check" error with a countdown means the unit language has no voice package. Switch the language to English, install the maps, then switch back.
+        uk: Помилка "Speech_Check" із відліком означає, що для мови магнітоли немає голосового пакета. Перемкніть мову на англійську, встановіть карти, а потім поверніть українську.
+      sources:
+        - https://driver.top/exp/470587/
+after_update:
+  steps:
+    - id: check_version
+      type: check
+      text:
+        en: Check the map version under MENU, Setup, System information, Navigation database.
+        uk: Перевірте версію карт у MENU, Setup, System information, Navigation database.
+      menu: ["MENU", "Setup", "System information", "Navigation database"]
+      sources:
+        - https://app-connect.volkswagen.com/mapupdates/manuals/Discover_Media_Gen.2_November_2020.pdf
+        - https://app-connect.volkswagen.com/mapupdates/manuals/Discover_Pro_Januar_2023.pdf
+sources:
+  - source: vw_guide_discover_pro_2020
+    url: https://app-connect.volkswagen.com/mapupdates/manuals/Discover_Pro_November_2020.pdf
+  - source: vw_guide_discover_pro_2023
+    url: https://app-connect.volkswagen.com/mapupdates/manuals/Discover_Pro_Januar_2023.pdf
+  - source: driver_top
+    url: https://driver.top/exp/470587/
+checked: 2026-12-05
+todo: "The Navigation database path is from the German 2023 guide (Systeminformationen, Datenbasis Navigation) and the Discover Media guide; the English names on Discover Pro are assumed to match. The Audi menu path is not in our sources."

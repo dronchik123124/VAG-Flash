@@ -1,0 +1,27 @@
+id: olli991_toolbox_v1_5_1
+kind: toolbox
+name:
+  en: MIB STD2 PQ/ZR Toolbox (olli991)
+  uk: MIB STD2 PQ/ZR Toolbox (olli991)
+version: v1.5.1
+files:
+  - name: MIBSTD2_Toolbox-v1.5.1.zip
+    size: 598911
+    sha256: cf74a774f4ba1842abb1b5fb3db71a2deba6d6691844de0ab1d32178750ee9a6
+sources:
+  - source: olli991_toolbox
+    url: https://github.com/olli991/mib-std2-pq-zr-toolbox/releases/download/v1.5.1/MIBSTD2_Toolbox-v1.5.1.zip
+compatible:
+  trains: ["MST2_*T"]
+medium:
+  role: toolbox
+  filesystem: fat32
+  mode: format
+procedure: toolbox/olli991-install
+citations:
+  - source: olli991_toolbox
+    url: https://github.com/olli991/mib-std2-pq-zr-toolbox/releases/tag/v1.5.1
+  - source: olli991_toolbox
+    url: https://github.com/olli991/mib-std2-pq-zr-toolbox/blob/master/README.md
+checked: 2026-12-05
+todo: "Size and SHA-256 are the asset digest from the GitHub API on 2026-12-05. The zip holds the card files at its root."

@@ -198,37 +198,37 @@
   url: "https://navigation-maps.volkswagen.com/vw-maps/"
   kind: official
   access: auto
-  status: unchecked
-  checked: 2026-11-30
-  robots_allowed: false
-  notes: "Direct public files for VW MIB2 STD and High. SOURCES.md gives host and path without a scheme; https is assumed. robots.txt not checked."
+  status: up
+  checked: 2026-12-05
+  robots_allowed: true
+  notes: "Akamai NetStorage. No directory listing (/vw-maps/ returns 404), no robots.txt (404). Files under /vw-maps/Update_25_26/ confirmed by HEAD on 2026-12-05: P470_N60S5MIBH3_EU.7z and DiscoverMedia2_*_2710_V24.7z. No checksums published."
 - id: vw_maps_cdn
   name: "Volkswagen map CDN (Lighthouse Labs)"
   url: "https://vw-maps-cdn.lighthouselabs.eu"
   kind: official
   access: auto
-  status: unchecked
-  checked: 2026-11-30
-  robots_allowed: false
-  notes: "Direct public files for VW MIB2 STD and High. SOURCES.md gives the host without a scheme; https is assumed. robots.txt not checked."
+  status: up
+  checked: 2026-12-05
+  robots_allowed: true
+  notes: "Lighthouse Labs mirror of the VW host; paths need the /vw-maps/ prefix. Same length, date and ETag as the VW host for P470 and EU-AS 2710 (HEAD, 2026-12-05)."
 - id: skoda_maps_blob
   name: "Skoda map files (Azure blob)"
   url: "https://updateportalmaps.blob.core.windows.net/maps/"
   kind: official
   access: auto
-  status: unchecked
-  checked: 2026-11-30
+  status: up
+  checked: 2026-12-05
   robots_allowed: false
-  notes: "Direct public files for Skoda. SOURCES.md gives host and path without a scheme; https is assumed."
+  notes: "Azure container, not listable. Holds the previous releases STD2_2610_EU_AS_2026.zip and HIGH2_P450_EU_202625.zip (HEAD, 2026-12-05); no 2710 or P470 file found."
 - id: skoda_maps_cdn
   name: "Skoda infotainment CDN"
   url: "https://infotainment-cdn.skoda-auto.com/base/maps/"
   kind: official
   access: auto
-  status: unchecked
-  checked: 2026-11-30
+  status: down
+  checked: 2026-12-05
   robots_allowed: false
-  notes: "Direct public files for Skoda. SOURCES.md gives host and path without a scheme; https is assumed."
+  notes: "No response to a request on 2026-12-05."
 - id: seat_maps
   name: "SEAT map updates"
   url: "https://www.seat.co.uk/owners/about-my-car/map-updates/how-to-update-navi-system"
@@ -252,19 +252,28 @@
   url: "https://app-connect.volkswagen.com/mapupdates/manuals/Discover_Pro_Januar_2023.pdf"
   kind: official
   access: auto
-  status: unchecked
-  checked: 2026-11-30
-  robots_allowed: false
-  notes: "Official map install guide: card of at least 64 GB, up to 4 hours with the ignition on, resumes after interruption, warns about hidden macOS files."
+  status: up
+  checked: 2026-12-05
+  robots_allowed: true
+  notes: "German. Discover Pro Gen.1&2: SD card of at least 64 GB, exFAT or NTFS, no other files on it, MENU > Setup > Versionsinformationen > Software aktualisieren, ignition on, up to 4 hours, resumes after an interruption. No robots.txt (404)."
 - id: vw_guide_discover_media_gen2
   name: "VW guide: Discover Media Gen.2, November 2020"
   url: "https://app-connect.volkswagen.com/mapupdates/manuals/Discover_Media_Gen.2_November_2020.pdf"
   kind: official
   access: auto
-  status: unchecked
-  checked: 2026-11-30
-  robots_allowed: false
-  notes: "Official map install guide: FAT32 with 4096-byte clusters, only approved SD cards, macOS hidden files break recognition."
+  status: up
+  checked: 2026-12-05
+  robots_allowed: true
+  notes: "English. VW-approved SD-CDA card in slot 2, delete all files or reformat as FAT32 with 4096-byte clusters, the unit picks the maps up when the card is inserted. No robots.txt (404)."
+- id: vw_guide_discover_pro_2020
+  name: "VW guide: Discover Pro, November 2020"
+  url: "https://app-connect.volkswagen.com/mapupdates/manuals/Discover_Pro_November_2020.pdf"
+  kind: official
+  access: auto
+  status: up
+  checked: 2026-12-05
+  robots_allowed: true
+  notes: "English version of the Discover Pro guide: card of at least 32 GB, exFAT or NTFS, MENU > Setup > Version information > Update software, ignition on, up to 4 hours, resumes after an interruption."
 - id: vw_guide_discover_pro_gen3
   name: "VW guide: Discover Pro Gen.3"
   url: "https://www.myvolkswagen.net/weatweb/feature-apps/nmu/assets/installationGuides/en/discoverProGen3-en-202045.pdf"

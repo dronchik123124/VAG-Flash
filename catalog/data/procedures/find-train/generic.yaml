@@ -1,0 +1,53 @@
+id: find-train/generic
+title:
+  en: Find the train on a Volkswagen, Škoda or SEAT unit
+  uk: Як знайти трейн на магнітолі Volkswagen, Škoda або SEAT
+steps:
+  - id: service_menu
+    type: menu_path
+    text:
+      en: With the unit on, hold the MENU button for about 3 seconds until the service mode menu opens.
+      uk: Коли магнітола увімкнена, утримуйте кнопку MENU приблизно 3 секунди, доки не відкриється сервісне меню.
+    detail:
+      en: One source gives 5 seconds. Holding MENU for 10 seconds opens the test mode menu instead, which needs developer mode.
+      uk: В одному джерелі вказано 5 секунд. Якщо утримувати MENU 10 секунд, відкриється меню тестового режиму, для якого потрібен режим розробника.
+    sources:
+      - https://github.com/LateAlways/mibwiki-mirror/blob/main/docs/General%20information/Useful%20documents/Key%20combinations%20and%20shortcuts/index.md
+      - https://github.com/Mr-MIBonk/M.I.B._More-Incredible-Bash/wiki/%22hidden-menus%22---key-combinations
+  - id: versions_high
+    type: menu_path
+    text:
+      en: Open the software version screen. The train starts with MHI2 or MHI2Q.
+      uk: Відкрийте екран версій програмного забезпечення. Трейн починається з MHI2 або MHI2Q.
+    menu: ["Software update/version"]
+    when:
+      families: [mib2_high, mib25_high]
+    sources:
+      - https://github.com/LateAlways/mibwiki-mirror/blob/main/docs/MHI2%20MHI2Q%20Harman%20Aisin/Recovery/Conversion%20%26%20Cross-flashing/FW%20Update%20-%20SWDL/MHI2%20Q%20%20screens/index.md
+  - id: versions_standard
+    type: menu_path
+    text:
+      en: Open the versions screen and select the current firmware version. The train starts with MST2; a T at the end means a Technisat/Preh unit, a D means Delphi.
+      uk: Відкрийте екран версій і виберіть поточну версію прошивки. Трейн починається з MST2; літера T у кінці означає магнітолу Technisat/Preh, D — Delphi.
+    menu: ["Software update/versions", "Versions"]
+    when:
+      families: [mib2_standard]
+    sources:
+      - https://github.com/LateAlways/mibwiki-mirror/blob/main/docs/MST2%20TechniSat%20Preh/02xx%20to%2004xx%20firmware%20update/index.md
+      - https://github.com/olli991/mib-std2-pq-zr-toolbox/blob/master/README.md
+  - id: write_down
+    type: check
+    text:
+      en: Write down the full train exactly as shown, and the MU version if the screen shows it.
+      uk: Запишіть повний трейн точно так, як він показаний, і версію MU, якщо екран її показує.
+    sources:
+      - https://github.com/LateAlways/mibwiki-mirror/blob/main/docs/General%20information/Train%20version/index.md
+sources:
+  - source: mibwiki_mirror
+    url: https://github.com/LateAlways/mibwiki-mirror/blob/main/docs/General%20information/Useful%20documents/Key%20combinations%20and%20shortcuts/index.md
+  - source: mib_toolbox_wiki
+    url: https://github.com/Mr-MIBonk/M.I.B._More-Incredible-Bash/wiki/%22hidden-menus%22---key-combinations
+  - source: olli991_toolbox
+    url: https://github.com/olli991/mib-std2-pq-zr-toolbox/blob/master/README.md
+checked: 2026-12-05
+todo: "Where the unit shows the MU version is not stated in any source we have."

@@ -1,0 +1,78 @@
+id: toolbox/olli991-install
+title:
+  en: Install the MIB STD2 Toolbox
+  uk: Встановлення MIB STD2 Toolbox
+applies_to:
+  families: [mib2_standard]
+before: [developer-mode/5f]
+steps:
+  - id: unsupported_variants
+    type: warning
+    text:
+      en: Units 5C0035684F, 5F003587* and 5QA035874*, SEAT units with firmware 05xx and Volkswagen units above 06xx cannot install the toolbox from an SD card. They need the USB, eMMC or console method from the toolbox documentation.
+      uk: Магнітоли 5C0035684F, 5F003587* і 5QA035874*, магнітоли SEAT із прошивкою 05xx і Volkswagen із прошивкою вище 06xx не можуть встановити тулбокс з SD-карти. Їм потрібен спосіб через USB, eMMC або консоль із документації тулбокса.
+    sources:
+      - https://github.com/olli991/mib-std2-pq-zr-toolbox/blob/master/README.md
+      - https://github.com/olli991/mib-std2-pq-zr-toolbox/wiki/How-to-install-the-toolbox
+  - id: old_gem
+    type: warning
+    text:
+      en: On firmware 01xx or 02xx with GEM 3.x this card does not work; the toolbox README describes a special edition for those units. GEM 3.5 and lower cannot run scripts.
+      uk: На прошивці 01xx або 02xx із GEM 3.x ця карта не працює; для таких магнітол README тулбокса описує спеціальну версію. GEM 3.5 і нижче не можуть запускати скрипти.
+    sources:
+      - https://github.com/olli991/mib-std2-pq-zr-toolbox/blob/master/README.md
+  - id: insert
+    type: prepare
+    text:
+      en: Insert the {toolbox_label} card into slot SD1.
+      uk: Вставте карту {toolbox_label} у слот SD1.
+    sources:
+      - https://github.com/olli991/mib-std2-pq-zr-toolbox/blob/master/README.md
+  - id: service_menu
+    type: menu_path
+    text:
+      en: Hold MENU to open the service mode, open the software update, press Update, choose the SD card, select "MIBStd2_Online_Approval" and press Start.
+      uk: Утримуйте MENU, щоб відкрити сервісний режим, відкрийте оновлення ПЗ, натисніть Update, виберіть SD-карту, пункт "MIBStd2_Online_Approval" і натисніть Start.
+    menu: ["Software update/versions", "Update", "SD card", "MIBStd2_Online_Approval", "Start"]
+    sources:
+      - https://github.com/olli991/mib-std2-pq-zr-toolbox/wiki/How-to-install-the-toolbox
+  - id: reboots
+    type: wait
+    text:
+      en: The unit restarts several times.
+      uk: Магнітола кілька разів перезапуститься.
+    sources:
+      - https://github.com/olli991/mib-std2-pq-zr-toolbox/wiki/How-to-install-the-toolbox
+  - id: open_gem
+    type: check
+    text:
+      en: Open the service menu, then Testmode and the green engineering menu, and choose "mibstd2_toolbox".
+      uk: Відкрийте сервісне меню, потім Testmode і зелене інженерне меню та виберіть "mibstd2_toolbox".
+    menu: ["Testmode", "Green Engineering Menu", "mibstd2_toolbox"]
+    sources:
+      - https://github.com/olli991/mib-std2-pq-zr-toolbox/wiki/How-to-install-the-toolbox
+if_it_fails:
+  procedure: recovery/mst2
+after_update:
+  steps:
+    - id: fault_1556_install
+      type: menu_path
+      text:
+        en: If 5F shows fault 1556 after the install, run "Clean SWDL history and keep only non-duplicated FW updates" in the toolbox, restart the unit and clear the fault.
+        uk: Якщо після встановлення блок 5F показує помилку 1556, запустіть у тулбоксі "Clean SWDL history and keep only non-duplicated FW updates", перезапустіть магнітолу й видаліть помилку.
+      menu: ["Tools", "Clean SWDL history and keep only non-duplicated FW updates"]
+      sources:
+        - https://github.com/olli991/mib-std2-pq-zr-toolbox/blob/master/README.md
+    - id: keep_card
+      type: warning
+      text:
+        en: The toolbox copies original unit files to the backup folder on this card before changing them. Do not touch that folder, and save it to your computer before you format the card.
+        uk: Перш ніж щось змінити, тулбокс копіює оригінальні файли магнітоли в папку backup на цій карті. Не чіпайте цю папку і збережіть її на комп'ютер, перш ніж форматувати карту.
+      sources:
+        - https://github.com/olli991/mib-std2-pq-zr-toolbox/blob/master/README.md
+sources:
+  - source: olli991_toolbox
+    url: https://github.com/olli991/mib-std2-pq-zr-toolbox/blob/master/README.md
+  - source: olli991_toolbox
+    url: https://github.com/olli991/mib-std2-pq-zr-toolbox/wiki/How-to-install-the-toolbox
+checked: 2026-12-05

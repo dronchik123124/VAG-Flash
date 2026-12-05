@@ -1,0 +1,39 @@
+id: region-conversion/mhi2
+title:
+  en: Convert an MIB2 High unit to the EU region
+  uk: Конвертація магнітоли MIB2 High у регіон EU
+applies_to:
+  families: [mib2_high, mib25_high]
+goal: region_conversion
+expert_only: true
+steps:
+  - id: risk
+    type: warning
+    text:
+      en: The conversion changes the train, variant, coding, adaptations and language of the unit. VAG FIX does not perform it; the M.I.B. toolbox does. Read the toolbox documentation before you start.
+      uk: Конвертація змінює трейн, варіант, кодування, адаптації та мову магнітоли. VAG FIX її не виконує; це робить тулбокс M.I.B. Перед початком прочитайте документацію тулбокса.
+    sources:
+      - https://github.com/Mr-MIBonk/M.I.B._More-Incredible-Bash/blob/main/esd/Launcher-sda0.esd
+      - https://github.com/LateAlways/mibwiki-mirror/blob/main/docs/MHI2%20MHI2Q%20Harman%20Aisin/Recovery/Conversion%20%26%20Cross-flashing/Conversion%20of%20CN%20JP%20KR%20TW%20US%20to%20EU/index.md
+  - id: toolbox
+    type: prepare
+    text:
+      en: Install M.I.B. and run its full system backup first.
+      uk: Спершу встановіть M.I.B. і зробіть повну резервну копію системи.
+    sources:
+      - https://github.com/Mr-MIBonk/M.I.B._More-Incredible-Bash/blob/main/esd/Launcher-sda0.esd
+  - id: convert
+    type: menu_path
+    text:
+      en: In the green engineering menu, open the M.I.B. conversion function and follow its instructions.
+      uk: У зеленому інженерному меню відкрийте функцію конвертації M.I.B. і виконуйте її вказівки.
+    menu: ["=>m.i.b.<=", "advanced_settings", "eu_conversion_train", "Convert unit to EU"]
+    sources:
+      - https://github.com/LateAlways/mibwiki-mirror/blob/main/docs/MHI2%20MHI2Q%20Harman%20Aisin/Recovery/Conversion%20%26%20Cross-flashing/Conversion%20of%20CN%20JP%20KR%20TW%20US%20to%20EU/index.md
+sources:
+  - source: mibwiki_mirror
+    url: https://github.com/LateAlways/mibwiki-mirror/blob/main/docs/MHI2%20MHI2Q%20Harman%20Aisin/Recovery/Conversion%20%26%20Cross-flashing/Conversion%20of%20CN%20JP%20KR%20TW%20US%20to%20EU/index.md
+  - source: mib_toolbox
+    url: https://github.com/Mr-MIBonk/M.I.B._More-Incredible-Bash/blob/main/esd/Launcher-sda0.esd
+checked: 2026-12-05
+todo: "The menu names come from the mirror page for older M.I.B. versions; the V3.8.0 pre-release shows Advanced Settings > EU Conversion. No conversion function exists for MST2 in the olli991 toolbox."

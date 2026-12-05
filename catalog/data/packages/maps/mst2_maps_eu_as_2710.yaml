@@ -1,0 +1,32 @@
+id: mst2_maps_eu_as_2710
+kind: maps
+name:
+  en: TomTom maps all Europe for MIB2 Standard (2710 V24, "2027")
+  uk: Карти TomTom уся Європа для MIB2 Standard (2710 V24, «2027»)
+version: "2710"
+files:
+  - name: DiscoverMedia2_EU-AS_2710_V24.7z
+    size: 17893328354
+sources:
+  - source: vw_maps_files
+    url: https://navigation-maps.volkswagen.com/vw-maps/Update_25_26/DiscoverMedia2_EU-AS_2710_V24.7z
+  - source: vw_maps_cdn
+    url: https://vw-maps-cdn.lighthouselabs.eu/vw-maps/Update_25_26/DiscoverMedia2_EU-AS_2710_V24.7z
+compatible:
+  trains: ["MST2_EU_*"]
+medium:
+  role: maps
+  filesystem: fat32
+  cluster_size: 4096
+  # Only VW-approved SD-CDA cards are accepted, so the card is cleaned, never reformatted.
+  mode: clean
+procedure: maps/mst2-install
+citations:
+  - source: seatcupra
+    url: https://www.seatcupra.net/forums/threads/updating-the-inbuilt-mib2-satnav-mib2-tricks-and-mib1.388586/page-165#post-5103710
+  - source: vw_maps_files
+    url: https://navigation-maps.volkswagen.com/vw-maps/Update_25_26/DiscoverMedia2_EU-AS_2710_V24.7z
+  - source: vw_guide_discover_media_gen2
+    url: https://app-connect.volkswagen.com/mapupdates/manuals/Discover_Media_Gen.2_November_2020.pdf
+checked: 2026-12-05
+todo: "Size is the Content-Length from a HEAD request on 2026-12-05 (Last-Modified 2026-06-05); no checksum is published. The forum says the all-Europe package needs the 32 GB VW card. ECE 2 (DiscoverMedia2_EU2_2710_V24.7z, 7272501851 bytes) and ECE 7 (DiscoverMedia2_EU-DL4_2710_V24.7z, 8010835976 bytes) also contain Ukraine and fit the 16 GB card, but the engine cannot let the user choose between packages of the same version yet, so they are not entries. The train pattern assumes EU is the European region code for MST2; owner to confirm."

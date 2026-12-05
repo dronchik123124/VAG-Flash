@@ -1,0 +1,39 @@
+id: find-train/audi
+title:
+  en: Find the train on an Audi unit
+  uk: Як знайти трейн на магнітолі Audi
+applies_to:
+  brands: [audi]
+steps:
+  - id: home
+    type: car_action
+    text:
+      en: Switch the unit on and go to the HOME screen.
+      uk: Увімкніть магнітолу та перейдіть на екран HOME.
+    sources:
+      - https://github.com/Mr-MIBonk/M.I.B._More-Incredible-Bash/wiki/%22hidden-menus%22---key-combinations
+  - id: red_menu
+    type: menu_path
+    text:
+      en: Hold NAV and MEDIA together for about 5 seconds to open the red engineering menu.
+      uk: Утримуйте NAV і MEDIA одночасно приблизно 5 секунд, щоб відкрити червоне інженерне меню.
+    detail:
+      en: The key combination differs between models. If it does not work, check the pictures for your model in the M.I.B. wiki.
+      uk: Комбінація кнопок відрізняється залежно від моделі. Якщо вона не спрацювала, подивіться зображення для вашої моделі у вікі M.I.B.
+    sources:
+      - https://github.com/LateAlways/mibwiki-mirror/blob/main/docs/General%20information/Useful%20documents/Key%20combinations%20and%20shortcuts/index.md
+      - https://github.com/Mr-MIBonk/M.I.B._More-Incredible-Bash/wiki/%22hidden-menus%22---key-combinations
+  - id: write_down
+    type: check
+    text:
+      en: Open the software version information and write down the full train exactly as shown. It starts with MHI2 or MHI2Q.
+      uk: Відкрийте інформацію про версію програмного забезпечення і запишіть повний трейн точно так, як він показаний. Він починається з MHI2 або MHI2Q.
+    sources:
+      - https://github.com/LateAlways/mibwiki-mirror/blob/main/docs/General%20information/Train%20version/index.md
+sources:
+  - source: mibwiki_mirror
+    url: https://github.com/LateAlways/mibwiki-mirror/blob/main/docs/General%20information/Useful%20documents/Key%20combinations%20and%20shortcuts/index.md
+  - source: mib_toolbox_wiki
+    url: https://github.com/Mr-MIBonk/M.I.B._More-Incredible-Bash/wiki/%22hidden-menus%22---key-combinations
+checked: 2026-12-05
+todo: "Our sources show the Audi menu path to the version screen only in screenshots, so the menu item names are not given yet."

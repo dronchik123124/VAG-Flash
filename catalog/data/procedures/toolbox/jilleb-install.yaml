@@ -1,0 +1,68 @@
+id: toolbox/jilleb-install
+title:
+  en: Install the MIB2 High Toolbox
+  uk: Встановлення MIB2 High Toolbox
+applies_to:
+  families: [mib2_high, mib25_high]
+steps:
+  - id: old_version
+    type: warning
+    text:
+      en: If an older version of this toolbox is installed, do not use the update function in the green menu. Install this version fresh through the software update.
+      uk: Якщо встановлено старішу версію цього тулбокса, не користуйтеся функцією оновлення в зеленому меню. Встановіть цю версію наново через оновлення ПЗ.
+    sources:
+      - https://github.com/jilleb/mib2-toolbox/releases/tag/v4.1
+  - id: insert
+    type: prepare
+    text:
+      en: Insert the {toolbox_label} card into slot SD1. Make sure it is the only SD card in the unit.
+      uk: Вставте карту {toolbox_label} у слот SD1. Переконайтеся, що це єдина SD-карта в магнітолі.
+    sources:
+      - https://github.com/jilleb/mib2-toolbox/blob/master/README.md
+  - id: service_menu
+    type: menu_path
+    text:
+      en: Hold MENU until the service screen appears, open the software versions, press Update at the top right, select the SD card and choose "MQB Coding MIB2 Toolbox".
+      uk: Утримуйте MENU, доки не з'явиться сервісний екран, відкрийте версії ПЗ, натисніть Update угорі праворуч, виберіть SD-карту і пункт "MQB Coding MIB2 Toolbox".
+    menu: ["Software updates/versions", "Update", "MQB Coding MIB2 Toolbox"]
+    sources:
+      - https://github.com/jilleb/mib2-toolbox/blob/master/README.md
+  - id: reboots
+    type: wait
+    text:
+      en: The unit restarts several times and then lists the modules. The Toolbox line should show Y.
+      uk: Магнітола кілька разів перезапуститься, а потім покаже список модулів. У рядку Toolbox має бути Y.
+    sources:
+      - https://github.com/jilleb/mib2-toolbox/blob/master/README.md
+  - id: clear_errors
+    type: car_action
+    text:
+      en: When asked whether to clear error codes, you can press Cancel.
+      uk: Коли магнітола запитає, чи очистити коди помилок, можна натиснути Cancel.
+    sources:
+      - https://github.com/jilleb/mib2-toolbox/blob/master/README.md
+  - id: open_gem
+    type: check
+    text:
+      en: Hold MENU, open Testmode and the green developer menu, and look for the "mqbcoding" menu. On older units, hold MENU for about 10 seconds instead.
+      uk: Утримуйте MENU, відкрийте Testmode і зелене меню розробника та знайдіть меню "mqbcoding". На старіших магнітолах натомість утримуйте MENU приблизно 10 секунд.
+    menu: ["Testmode", "mqbcoding"]
+    sources:
+      - https://github.com/jilleb/mib2-toolbox/blob/master/README.md
+if_it_fails:
+  procedure: recovery/mhi2
+after_update:
+  steps:
+    - id: keep_card
+      type: warning
+      text:
+        en: The toolbox writes backups and dumps to the Backup and Dump folders on this card. Save them to your computer before you format the card.
+        uk: Тулбокс записує резервні копії та дампи в папки Backup і Dump на цій карті. Збережіть їх на комп'ютер, перш ніж форматувати карту.
+      sources:
+        - https://github.com/jilleb/mib2-toolbox/blob/master/Toolbox/scripts/util_backup.sh
+sources:
+  - source: jilleb_mib2_toolbox
+    url: https://github.com/jilleb/mib2-toolbox/blob/master/README.md
+  - source: jilleb_mib2_toolbox
+    url: https://github.com/jilleb/mib2-toolbox/releases/tag/v4.1
+checked: 2026-12-05

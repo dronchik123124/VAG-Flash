@@ -106,6 +106,15 @@ fn pick(text: &Text, language: Language) -> Option<&str> {
     (!value.trim().is_empty()).then_some(value.as_str())
 }
 
+#[derive(Default)]
+struct Output<'a> {
+    main: Vec<RenderedStep>,
+    if_it_fails: Vec<RenderedStep>,
+    after_update: Vec<RenderedStep>,
+    seen_procedures: BTreeSet<&'a str>,
+    seen_sections: BTreeSet<(Part, &'a str)>,
+}
+
 struct Renderer<'c, 'a> {
     context: &'c Context<'a>,
     language: Language,
@@ -113,40 +122,56 @@ struct Renderer<'c, 'a> {
 
 impl<'a> Renderer<'_, 'a> {
     fn render(&self, ids: &[String]) -> Result<Vec<RenderedStep>, RenderError> {
-        let mut main = Vec::new();
-        let mut if_it_fails = Vec::new();
-        let mut after_update = Vec::new();
-        let mut seen_procedures = BTreeSet::new();
-        let mut seen_sections = BTreeSet::new();
+        let mut out = Output::default();
         for id in ids {
-            if !seen_procedures.insert(id.as_str()) {
-                continue;
-            }
-            let procedure = self.find(id)?;
-            main.extend(self.steps(procedure, &procedure.steps, Part::Steps)?);
-            for (part, section, out) in [
-                (Part::IfItFails, &procedure.if_it_fails, &mut if_it_fails),
-                (
-                    Part::AfterUpdate,
-                    &procedure.after_update,
-                    &mut after_update,
-                ),
-            ] {
-                match section {
-                    Some(Section::Steps(steps)) => out.extend(self.steps(procedure, steps, part)?),
-                    Some(Section::Procedure(shared))
-                        if seen_sections.insert((part, shared.as_str())) =>
-                    {
-                        let shared = self.find(shared)?;
-                        out.extend(self.steps(shared, &shared.steps, part)?);
-                    }
-                    Some(Section::Procedure(_)) | None => {}
+            self.visit(id, &mut out, &mut Vec::new())?;
+        }
+        let mut main = out.main;
+        main.extend(out.if_it_fails);
+        main.extend(out.after_update);
+        Ok(main)
+    }
+
+    /// Renders `id` after the procedures it lists in `before`. `path` holds
+    /// the procedures being expanded, so a cycle stops instead of recursing.
+    fn visit(
+        &self,
+        id: &'a str,
+        out: &mut Output<'a>,
+        path: &mut Vec<&'a str>,
+    ) -> Result<(), RenderError> {
+        if out.seen_procedures.contains(id) || path.contains(&id) {
+            return Ok(());
+        }
+        let procedure = self.find(id)?;
+        path.push(id);
+        for before in &procedure.before {
+            self.visit(before, out, path)?;
+        }
+        path.pop();
+        if !out.seen_procedures.insert(id) {
+            return Ok(());
+        }
+        out.main
+            .extend(self.steps(procedure, &procedure.steps, Part::Steps)?);
+        for (part, section) in [
+            (Part::IfItFails, &procedure.if_it_fails),
+            (Part::AfterUpdate, &procedure.after_update),
+        ] {
+            let steps = match section {
+                Some(Section::Steps(steps)) => self.steps(procedure, steps, part)?,
+                Some(Section::Procedure(shared)) if out.seen_sections.insert((part, shared)) => {
+                    let shared = self.find(shared)?;
+                    self.steps(shared, &shared.steps, part)?
                 }
+                Some(Section::Procedure(_)) | None => continue,
+            };
+            match part {
+                Part::IfItFails => out.if_it_fails.extend(steps),
+                _ => out.after_update.extend(steps),
             }
         }
-        main.extend(if_it_fails);
-        main.extend(after_update);
-        Ok(main)
+        Ok(())
     }
 
     fn find(&self, id: &str) -> Result<&'a Procedure, RenderError> {

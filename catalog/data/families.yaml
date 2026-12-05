@@ -1,5 +1,6 @@
 # Unit families. Ids match vagflash-core Family ids; prefixes and suppliers follow
-# the MIB wiki train version page. Nothing is supported until M4 and M7 enable it.
+# the MIB wiki train version page. M4 enables MIB2 High, MIB2.5 High and MIB2 Standard (Technisat/Preh
+# only: the app refuses Delphi trains before the engine runs); M7 adds more.
 
 - id: mib1_entry
   name:
@@ -52,7 +53,7 @@
     uk: "MIB2 Standard"
   prefixes: ["MST2", "CNS2"]
   suppliers: ["technisat_preh", "delphi"]
-  supported: false
+  supported: true
   sources:
     - source: mibwiki_mirror
       url: "https://github.com/LateAlways/mibwiki-mirror/blob/main/docs/General%20information/Train%20version/index.md"
@@ -63,7 +64,7 @@
     uk: "MIB2 High"
   prefixes: ["MHI2", "MHI2Q"]
   suppliers: ["harman_aisin"]
-  supported: false
+  supported: true
   sources:
     - source: mibwiki_mirror
       url: "https://github.com/LateAlways/mibwiki-mirror/blob/main/docs/General%20information/Train%20version/index.md"
@@ -74,7 +75,7 @@
     uk: "MIB2.5 High"
   prefixes: []
   suppliers: ["harman_aisin"]
-  supported: false
+  supported: true
   sources:
     - source: mibwiki_mirror
       url: "https://github.com/LateAlways/mibwiki-mirror/blob/main/docs/General%20information/Train%20version/index.md"

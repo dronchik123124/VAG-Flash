@@ -1,0 +1,29 @@
+id: jilleb_mib2_toolbox_v4_1
+kind: toolbox
+name:
+  en: MIB2 High Toolbox (jilleb)
+  uk: MIB2 High Toolbox (jilleb)
+version: v4.1
+files:
+  - name: MIB2.Toolbox.V4.1.zip
+    size: 15303644
+sources:
+  - source: jilleb_mib2_toolbox
+    url: https://github.com/jilleb/mib2-toolbox/releases/download/v4.1/MIB2.Toolbox.V4.1.zip
+compatible:
+  trains: ["MHI2_*", "MHI2Q_*"]
+medium:
+  role: toolbox
+  filesystem: fat32
+  mode: format
+procedure: toolbox/jilleb-install
+# M.I.B. is the default toolbox for MHI2 (PLAN 5.8). The engine picks the
+# newest version among fitting packages, so this one is offered in expert mode.
+expert_only: true
+citations:
+  - source: jilleb_mib2_toolbox
+    url: https://github.com/jilleb/mib2-toolbox/releases/tag/v4.1
+  - source: jilleb_mib2_toolbox
+    url: https://github.com/jilleb/mib2-toolbox/blob/master/README.md
+checked: 2026-12-05
+todo: "Size from the GitHub API on 2026-12-05; the asset has no digest. The zip holds the card files at its root."

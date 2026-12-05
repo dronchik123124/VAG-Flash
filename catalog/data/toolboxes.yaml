@@ -1,59 +1,100 @@
-# Toolboxes from docs/SOURCES.md. Versions are pinned per train range in M4.4.
-# Size limits stay in the note text until a source gives exact values.
+# Toolboxes from docs/SOURCES.md. Size limits stay in the note text: card sizes
+# are marketed in decimal gigabytes and real capacities vary, so no byte value.
 
 - id: mib_toolbox
   name: M.I.B. - More Incredible Bash
   repo: https://github.com/Mr-MIBonk/M.I.B._More-Incredible-Bash
   license: GPL-2.0 with a non-commercial clause
   families: [mib1_high, mib2_high, mib25_high]
+  pinned:
+    - trains: ["MHI2_*", "MHI2Q_*"]
+      version: V3.6.0
+  asset: source_archive
   install_medium:
     media: [sd]
     filesystem: fat32
     note:
-      en: Full-size SD card, FAT32, in slot SD1.
-      uk: Повнорозмірна SD-карта, FAT32, у слоті SD1.
+      en: Full-size SD card of at least 4 GB (no microSD), freshly formatted as FAT32, not write-protected, in slot SD1 (the left one). M.I.B. runs from the card, so it stays in the unit.
+      uk: Повнорозмірна SD-карта від 4 ГБ (не microSD), щойно відформатована у FAT32, без захисту від запису, у слоті SD1 (лівому). M.I.B. працює з карти, тож вона лишається в магнітолі.
+  # M.I.B. writes backup/<MU>-<train>-<FAZIT>; the release itself ships backup/
+  # with a placeholder file, so a fresh card also matches and needs one save.
+  backup_markers: [backup]
   docs:
     - https://github.com/Mr-MIBonk/M.I.B._More-Incredible-Bash/wiki
+    - https://github.com/Mr-MIBonk/M.I.B._More-Incredible-Bash/wiki/Prepare-M.I.B-SD-card-&-install-M.I.B
   sources:
     - source: mib_toolbox
-      url: https://github.com/Mr-MIBonk/M.I.B._More-Incredible-Bash
-  checked: 2026-11-30
-  todo: SOURCES.md lists MHIG, MHI2 and MHI2Q; mib25_high is included because vagflash-core files MHI2 VWG13 trains there.
-
+      url: https://github.com/Mr-MIBonk/M.I.B._More-Incredible-Bash/releases/tag/V3.6.0
+    - source: mib_toolbox_wiki
+      url: https://github.com/Mr-MIBonk/M.I.B._More-Incredible-Bash/wiki/Prepare-M.I.B-SD-card-&-install-M.I.B
+    - source: mib_toolbox_wiki
+      url: https://github.com/Mr-MIBonk/M.I.B._More-Incredible-Bash/wiki/Which-MIB2-units-are-supported%3F
+    - source: mib_toolbox
+      url: https://github.com/Mr-MIBonk/M.I.B._More-Incredible-Bash/blob/main/config/GLOBALS
+  checked: 2026-12-05
+  todo: "V3.6.0 is the latest release not marked pre-release (2023-06-08); V3.8.0 (2026-10-07) is a pre-release. No source pins a version per train, so every MHI2/MHI2Q train gets V3.6.0 until tested. The backup path comes from config/GLOBALS (BACKUPFOLDER=$VOLUME/backup/...), not from the docs. MHIG (mib1_high) has no pin because M1 families are not supported yet."
 - id: jilleb_mib2_toolbox
   name: jilleb/mib2-toolbox
   repo: https://github.com/jilleb/mib2-toolbox
   license: MIT
   families: [mib2_high, mib25_high]
+  pinned:
+    - trains: ["MHI2_*", "MHI2Q_*"]
+      version: v4.1
+  asset:
+    release_asset: "MIB2.Toolbox.V*.zip"
   install_medium:
     media: [sd]
     filesystem: fat32
     note:
-      en: SD card, FAT32, larger than 1 GB.
-      uk: SD-карта, FAT32, понад 1 ГБ.
+      en: Empty SD card, FAT32, larger than 1 GB. Only one SD card in the unit while the toolbox runs.
+      uk: Порожня SD-карта, FAT32, понад 1 ГБ. Поки працює тулбокс, у магнітолі має бути лише одна SD-карта.
+  # From Toolbox/scripts/util_backup.sh (Backup/<train>/<FAZIT>/...) and the
+  # dump scripts (Dump/...); the docs give no path.
+  backup_markers: [Backup, Dump]
+  docs:
+    - https://github.com/jilleb/mib2-toolbox/blob/master/README.md
+    - https://github.com/jilleb/mib2-toolbox/blob/master/FAQ.md
   sources:
     - source: jilleb_mib2_toolbox
-      url: https://github.com/jilleb/mib2-toolbox
-  checked: 2026-11-30
-
+      url: https://github.com/jilleb/mib2-toolbox/releases/tag/v4.1
+    - source: jilleb_mib2_toolbox
+      url: https://github.com/jilleb/mib2-toolbox/blob/master/README.md
+    - source: jilleb_mib2_toolbox
+      url: https://github.com/jilleb/mib2-toolbox/blob/master/Toolbox/scripts/util_backup.sh
+  checked: 2026-12-05
+  todo: "v4.1 (2021-02-27) is the latest release; master has moved on since. The README names no trains, only MIB2 High and MIB2.5 High units."
 - id: olli991_toolbox
   name: olli991/mib-std2-pq-zr-toolbox
   repo: https://github.com/olli991/mib-std2-pq-zr-toolbox
   license: MIT
   families: [mib2_standard]
+  pinned:
+    - trains: ["MST2_*T"]
+      version: v1.5.1
+  asset:
+    release_asset: "MIBSTD2_Toolbox-v*.zip"
   install_medium:
     media: [sd, usb]
     filesystem: fat32
     note:
-      en: SD card, FAT32, larger than 1 GB. Some methods use a USB drive. Technisat/Preh units only, not Delphi.
-      uk: SD-карта, FAT32, понад 1 ГБ. Для деяких способів потрібен USB-накопичувач. Лише для магнітол Technisat/Preh, не Delphi.
+      en: Empty FAT32 SD card larger than 1 GB in slot SD1. Units that cannot install from SD need a USB drive and soldering. Technisat/Preh units only, not Delphi.
+      uk: Порожня SD-карта FAT32 понад 1 ГБ у слоті SD1. Магнітолам, які не встановлюють з SD, потрібен USB-накопичувач і паяння. Лише для магнітол Technisat/Preh, не Delphi.
+  # README: scripts back up original files to backup/ and dumps go to dump/;
+  # the release ships backup/ with a placeholder file.
+  backup_markers: [backup, dump]
   docs:
-    - https://github.com/olli991/mib-std2-pq-zr-toolbox/wiki
+    - https://github.com/olli991/mib-std2-pq-zr-toolbox/blob/master/README.md
+    - https://github.com/olli991/mib-std2-pq-zr-toolbox/wiki/How-to-install-the-toolbox
   sources:
     - source: olli991_toolbox
-      url: https://github.com/olli991/mib-std2-pq-zr-toolbox
-  checked: 2026-11-30
-
+      url: https://github.com/olli991/mib-std2-pq-zr-toolbox/releases/tag/v1.5.1
+    - source: olli991_toolbox
+      url: https://github.com/olli991/mib-std2-pq-zr-toolbox/blob/master/README.md
+    - source: olli991_toolbox
+      url: https://github.com/olli991/mib-std2-pq-zr-toolbox/wiki/How-to-install-the-toolbox
+  checked: 2026-12-05
+  todo: "The README asks for train MST2_XX_XX_XX_X0XXXT; the pin uses MST2_*T until the owner confirms the pattern."
 - id: jilleb_mib1_toolbox
   name: jilleb/mib1-toolbox
   repo: https://github.com/jilleb/mib1-toolbox

@@ -210,6 +210,7 @@ mod tests {
                     name: "maps.7z".into(),
                     size: Some(10),
                     sha256: None,
+                    unpack_root: None,
                 }],
                 sources: vec![],
                 compatible: Compatibility {

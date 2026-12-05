@@ -1,0 +1,59 @@
+id: recovery/mhi2
+title:
+  en: If an MIB2 High update fails
+  uk: Якщо оновлення MIB2 High не вдалося
+applies_to:
+  families: [mib2_high, mib25_high]
+steps:
+  - id: never_cancel
+    type: warning
+    text:
+      en: Do not cancel an update that shows an error and do not switch the unit off. A cancelled update can leave the unit unusable.
+      uk: Не скасовуйте оновлення, яке показує помилку, і не вимикайте магнітолу. Скасоване оновлення може зробити магнітолу непрацездатною.
+    sources:
+      - https://github.com/harman-f/MHI2_MIB2_AIO_FW_Update_Template/wiki/Trouble-shooting
+      - https://github.com/LateAlways/mibwiki-mirror/blob/main/docs/MHI2%20MHI2Q%20Harman%20Aisin/Recovery/Conversion%20%26%20Cross-flashing/FW%20Update%20-%20SWDL/MHI2%20Q%20%20screens/index.md
+  - id: read_error
+    type: decision
+    text:
+      en: On a read error, leave the unit in update mode, take the card out, prepare the same files on another card, insert it and press Retry.
+      uk: Якщо сталася помилка читання, залиште магнітолу в режимі оновлення, вийміть карту, підготуйте ті самі файли на іншій карті, вставте її та натисніть Retry.
+    detail:
+      en: Bad SD cards are the most common cause of failed updates.
+      uk: Неякісні SD-карти — найчастіша причина невдалих оновлень.
+    sources:
+      - https://github.com/LateAlways/mibwiki-mirror/blob/main/docs/MHI2%20MHI2Q%20Harman%20Aisin/Recovery/Conversion%20%26%20Cross-flashing/FW%20Update%20-%20SWDL/MHI2%20Q%20%20screens/index.md
+      - https://github.com/harman-f/MHI2_MIB2_AIO_FW_Update_Template/wiki/Trouble-shooting
+      - https://github.com/Mr-MIBonk/M.I.B._More-Incredible-Bash/wiki/Prepare-M.I.B-SD-card-&-install-M.I.B
+  - id: welcome_screen
+    type: wait
+    text:
+      en: If the unit stays on the welcome screen, wait 5 minutes with the card still inserted, then restart it by holding the power button for 10 seconds.
+      uk: Якщо магнітола зависла на вітальному екрані, зачекайте 5 хвилин, не виймаючи карту, а потім перезапустіть її, утримуючи кнопку живлення 10 секунд.
+    duration: 5
+    sources:
+      - https://github.com/harman-f/MHI2_MIB2_AIO_FW_Update_Template/wiki/Trouble-shooting
+  - id: black_screen
+    type: car_action
+    text:
+      en: If the screen stays black, the power button does not help. Pull the fuse of the unit (5F) or disconnect the car battery, then reconnect.
+      uk: Якщо екран лишається чорним, кнопка живлення не допоможе. Вийміть запобіжник магнітоли (5F) або відключіть акумулятор автомобіля, потім підключіть знову.
+    sources:
+      - https://github.com/harman-f/MHI2_MIB2_AIO_FW_Update_Template/wiki/Trouble-shooting
+      - https://github.com/Mr-MIBonk/M.I.B._More-Incredible-Bash/wiki/Prepare-M.I.B-SD-card-&-install-M.I.B
+  - id: power_lost
+    type: warning
+    text:
+      en: If the unit lost power during a flash, it can usually be recovered, but get help from the toolbox community before trying anything else. Note any error code the unit shows.
+      uk: Якщо магнітола втратила живлення під час прошивання, її зазвичай можна відновити, але перед будь-якими діями зверніться по допомогу до спільноти тулбокса. Запишіть код помилки, який показує магнітола.
+    sources:
+      - https://github.com/Mr-MIBonk/M.I.B._More-Incredible-Bash/wiki/Prepare-M.I.B-SD-card-&-install-M.I.B
+      - https://github.com/Mr-MIBonk/M.I.B._More-Incredible-Bash/wiki/SWDLClient---Error-Code-tables
+sources:
+  - source: harman_f_aio_template
+    url: https://github.com/harman-f/MHI2_MIB2_AIO_FW_Update_Template/wiki/Trouble-shooting
+  - source: mibwiki_mirror
+    url: https://github.com/LateAlways/mibwiki-mirror/blob/main/docs/MHI2%20MHI2Q%20Harman%20Aisin/Recovery/Conversion%20%26%20Cross-flashing/FW%20Update%20-%20SWDL/MHI2%20Q%20%20screens/index.md
+  - source: mib_toolbox_wiki
+    url: https://github.com/Mr-MIBonk/M.I.B._More-Incredible-Bash/wiki/Prepare-M.I.B-SD-card-&-install-M.I.B
+checked: 2026-12-05

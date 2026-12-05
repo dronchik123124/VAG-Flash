@@ -22,6 +22,26 @@
     "applies_to": {
       "$ref": "common.schema.json#/$defs/applies_to"
     },
+    "goal": {
+      "type": "string",
+      "enum": [
+        "region_conversion"
+      ],
+      "description": "A goal the user can pick that is not a package. The app adds every procedure for the goal whose applies_to matches the unit."
+    },
+    "expert_only": {
+      "type": "boolean",
+      "default": false,
+      "description": "Offered only in expert mode."
+    },
+    "before": {
+      "type": "array",
+      "description": "Procedures whose main steps come first, such as enabling developer mode. Each is shown once per recipe.",
+      "items": {
+        "$ref": "common.schema.json#/$defs/procedure_id"
+      },
+      "uniqueItems": true
+    },
     "steps": {
       "type": "array",
       "items": {
@@ -87,6 +107,11 @@
           "firmware"
         ]
       },
+      "goal": "region_conversion",
+      "expert_only": true,
+      "before": [
+        "example/prepare"
+      ],
       "steps": [
         {
           "id": "open",

@@ -1,0 +1,57 @@
+id: developer-mode/5f
+title:
+  en: Enable developer mode in control unit 5F
+  uk: Увімкнення режиму розробника в блоці 5F
+steps:
+  - id: tool
+    type: prepare
+    text:
+      en: Connect a diagnostic tool (OBDeleven, VCDS or VCP) and open control unit 5F (Information Electronics).
+      uk: Підключіть діагностичний засіб (OBDeleven, VCDS або VCP) і відкрийте блок 5F (Information Electronics).
+    sources:
+      - https://github.com/LateAlways/mibwiki-mirror/blob/main/docs/MQB%20CODING/5F%20-%20Enabling%20Developer%20Mode%20and%20Hidden%20Menu/index.md
+  - id: session
+    type: decision
+    text:
+      en: "Open a development session: OBDeleven: Change Service, Development mode. VCDS: Security Access with code S12345. VCP: Engineer mode, Security Access with code 20103."
+      uk: "Відкрийте сеанс розробки: OBDeleven: Change Service, Development mode. VCDS: Security Access з кодом S12345. VCP: Engineer mode, Security Access з кодом 20103."
+    detail:
+      en: Old VCDS versions do not accept S12345.
+      uk: Старі версії VCDS не приймають S12345.
+    sources:
+      - https://github.com/LateAlways/mibwiki-mirror/blob/main/docs/MQB%20CODING/5F%20-%20Enabling%20Developer%20Mode%20and%20Hidden%20Menu/index.md
+      - https://github.com/olli991/mib-std2-pq-zr-toolbox/wiki/How-to-install-the-toolbox
+  - id: adaptation
+    type: menu_path
+    text:
+      en: In Adaptation, find the channel "Developer mode" and set it to active.
+      uk: В адаптаціях знайдіть канал "Developer mode" і встановіть значення active.
+    menu: ["Adaptation", "Developer mode"]
+    sources:
+      - https://github.com/LateAlways/mibwiki-mirror/blob/main/docs/MQB%20CODING/5F%20-%20Enabling%20Developer%20Mode%20and%20Hidden%20Menu/index.md
+      - https://github.com/olli991/mib-std2-pq-zr-toolbox/wiki/How-to-install-the-toolbox
+  - id: reboot
+    type: car_action
+    text:
+      en: Restart the unit by holding the volume knob for about 10 seconds.
+      uk: Перезапустіть магнітолу, утримуючи регулятор гучності приблизно 10 секунд.
+    detail:
+      en: The SEAT MST2 key table names the power button instead.
+      uk: У таблиці кнопок для SEAT MST2 натомість указано кнопку живлення.
+    sources:
+      - https://github.com/LateAlways/mibwiki-mirror/blob/main/docs/General%20information/Useful%20documents/Key%20combinations%20and%20shortcuts/index.md
+  - id: check
+    type: check
+    text:
+      en: Hold MENU to open the service menu. It now has an extra entry called "Testmode".
+      uk: Утримуйте MENU, щоб відкрити сервісне меню. Тепер у ньому є додатковий пункт "Testmode".
+    menu: ["Testmode"]
+    sources:
+      - https://github.com/olli991/mib-std2-pq-zr-toolbox/wiki/How-to-install-the-toolbox
+sources:
+  - source: mibwiki_mirror
+    url: https://github.com/LateAlways/mibwiki-mirror/blob/main/docs/MQB%20CODING/5F%20-%20Enabling%20Developer%20Mode%20and%20Hidden%20Menu/index.md
+  - source: olli991_toolbox
+    url: https://github.com/olli991/mib-std2-pq-zr-toolbox/wiki/How-to-install-the-toolbox
+checked: 2026-12-05
+todo: "No source gives the ODIS steps for this channel."

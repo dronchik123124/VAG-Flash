@@ -1,0 +1,70 @@
+id: maps/mst2-install
+title:
+  en: Install maps on MIB2 Standard
+  uk: Встановлення карт на MIB2 Standard
+applies_to:
+  families: [mib2_standard]
+steps:
+  - id: approved_card
+    type: warning
+    text:
+      en: The unit accepts only the VW-approved SD map card, so VAG FIX updates that card in place instead of formatting it. Use the card that came with the car.
+      uk: Магнітола приймає лише схвалену VW SD-карту з картами, тож VAG FIX оновлює цю карту на місці, а не форматує її. Використовуйте карту, яка була в автомобілі.
+    sources:
+      - https://app-connect.volkswagen.com/mapupdates/manuals/Discover_Media_Gen.2_November_2020.pdf
+      - https://www.seatcupra.net/forums/threads/updating-the-inbuilt-mib2-satnav-mib2-tricks-and-mib1.388586/page-164#post-5103328
+  - id: remove
+    type: menu_path
+    text:
+      en: Before taking the card out of the car, remove it safely, then take it out of slot 2.
+      uk: Перш ніж вийняти карту з автомобіля, безпечно від'єднайте її, а потім вийміть зі слота 2.
+    menu: ["MENU", "Setup", "Securely remove", "SD card"]
+    sources:
+      - https://app-connect.volkswagen.com/mapupdates/manuals/Discover_Media_Gen.2_November_2020.pdf
+  - id: insert
+    type: car_action
+    text:
+      en: After VAG FIX has updated the card, insert it into slot 2. The unit recognises it and the new maps become available.
+      uk: Коли VAG FIX оновить карту, вставте її у слот 2. Магнітола розпізнає її, і нові карти стануть доступні.
+    sources:
+      - https://app-connect.volkswagen.com/mapupdates/manuals/Discover_Media_Gen.2_November_2020.pdf
+  - id: first_start
+    type: wait
+    text:
+      en: The first start of the navigation with the new maps takes a little longer than usual.
+      uk: Перший запуск навігації з новими картами триває трохи довше, ніж зазвичай.
+    sources:
+      - https://www.seatcupra.net/forums/threads/updating-the-inbuilt-mib2-satnav-mib2-tricks-and-mib1.388586/page-165#post-5103710
+if_it_fails:
+  steps:
+    - id: not_recognised
+      type: decision
+      text:
+        en: If the unit does not recognise the card, check that it is the VW-approved card, formatted as FAT32 with 4096-byte clusters, and that only map files are on it.
+        uk: Якщо магнітола не розпізнає карту, перевірте, що це схвалена VW карта, відформатована у FAT32 з кластером 4096 байт, і що на ній лише файли карт.
+      sources:
+        - https://app-connect.volkswagen.com/mapupdates/manuals/Discover_Media_Gen.2_November_2020.pdf
+    - id: seat_pairing
+      type: decision
+      text:
+        en: Forum users report that some SEAT units only accept the updated card after the file maps/EEC/EEC_WLD/OVERALL.NDS from the original card is copied back. Keep a copy of the original card's files.
+        uk: Користувачі форуму повідомляють, що деякі магнітоли SEAT приймають оновлену карту лише після того, як на неї повернуть файл maps/EEC/EEC_WLD/OVERALL.NDS з оригінальної карти. Збережіть копію файлів оригінальної карти.
+      sources:
+        - https://www.seatcupra.net/forums/threads/updating-the-inbuilt-mib2-satnav-mib2-tricks-and-mib1.388586/page-165#post-5103710
+after_update:
+  steps:
+    - id: check_version
+      type: check
+      text:
+        en: Check the map version under MENU, Setup, System information, Navigation database.
+        uk: Перевірте версію карт у MENU, Setup, System information, Navigation database.
+      menu: ["MENU", "Setup", "System information", "Navigation database"]
+      sources:
+        - https://app-connect.volkswagen.com/mapupdates/manuals/Discover_Media_Gen.2_November_2020.pdf
+sources:
+  - source: vw_guide_discover_media_gen2
+    url: https://app-connect.volkswagen.com/mapupdates/manuals/Discover_Media_Gen.2_November_2020.pdf
+  - source: seatcupra
+    url: https://www.seatcupra.net/forums/threads/updating-the-inbuilt-mib2-satnav-mib2-tricks-and-mib1.388586/page-165#post-5103710
+checked: 2026-12-05
+todo: "Clean mode deletes the top-level folders the map package replaces, which includes the original OVERALL.NDS. Owner to decide whether the app should keep that file for SEAT units."

@@ -1,0 +1,116 @@
+id: toolbox/mib-install
+title:
+  en: Install M.I.B.
+  uk: Встановлення M.I.B.
+applies_to:
+  families: [mib2_high, mib25_high]
+steps:
+  - id: insert
+    type: prepare
+    text:
+      en: Insert the {toolbox_label} card into slot SD1, the left slot. M.I.B. needs a full-size SD card, not a microSD card in an adapter.
+      uk: Вставте карту {toolbox_label} у слот SD1, лівий. M.I.B. потрібна повнорозмірна SD-карта, а не microSD в адаптері.
+    sources:
+      - https://github.com/Mr-MIBonk/M.I.B._More-Incredible-Bash/wiki/Prepare-M.I.B-SD-card-&-install-M.I.B
+  - id: power
+    type: car_action
+    text:
+      en: Switch the unit on. The ignition does not have to be on.
+      uk: Увімкніть магнітолу. Запалювання вмикати не обов'язково.
+    sources:
+      - https://github.com/Mr-MIBonk/M.I.B._More-Incredible-Bash/wiki/Prepare-M.I.B-SD-card-&-install-M.I.B
+  - id: service_menu
+    type: menu_path
+    text:
+      en: Hold MENU for about 3 seconds to open the service mode menu, open the software update and choose the card in SD1.
+      uk: Утримуйте MENU приблизно 3 секунди, щоб відкрити сервісне меню, відкрийте оновлення ПЗ і виберіть карту в SD1.
+    menu: ["Software Update", "SD card (SD1)"]
+    when:
+      trains: ["MHI2_*_VW*", "MHI2_*_SK*", "MHI2_*_SE*", "MHI2Q_*_VW*", "MHI2Q_*_SK*", "MHI2Q_*_SE*"]
+    sources:
+      - https://github.com/Mr-MIBonk/M.I.B._More-Incredible-Bash/wiki/Prepare-M.I.B-SD-card-&-install-M.I.B
+      - https://github.com/Mr-MIBonk/M.I.B._More-Incredible-Bash/wiki/%22hidden-menus%22---key-combinations
+  - id: service_menu_audi
+    type: menu_path
+    text:
+      en: On the HOME screen, hold NAV and MEDIA for about 5 seconds to open the red engineering menu, open the software update and choose the card in SD1.
+      uk: На екрані HOME утримуйте NAV і MEDIA приблизно 5 секунд, щоб відкрити червоне інженерне меню, відкрийте оновлення ПЗ і виберіть карту в SD1.
+    menu: ["Software Update", "SD card (SD1)"]
+    when:
+      trains: ["MHI2_*_AU*", "MHI2Q_*_AU*"]
+    sources:
+      - https://github.com/Mr-MIBonk/M.I.B._More-Incredible-Bash/wiki/Prepare-M.I.B-SD-card-&-install-M.I.B
+      - https://github.com/LateAlways/mibwiki-mirror/blob/main/docs/General%20information/Useful%20documents/Key%20combinations%20and%20shortcuts/index.md
+  - id: launcher
+    type: decision
+    text:
+      en: Choose Standard, select the M.I.B. Launcher entry, check that the Launcher line is set to Y and press "Start Update".
+      uk: Виберіть Standard, виберіть пункт M.I.B. Launcher, переконайтеся, що в рядку Launcher стоїть Y, і натисніть "Start Update".
+    menu: ["Standard", "Start Update"]
+    sources:
+      - https://github.com/Mr-MIBonk/M.I.B._More-Incredible-Bash/wiki/Prepare-M.I.B-SD-card-&-install-M.I.B
+      - https://github.com/Mr-MIBonk/M.I.B._More-Incredible-Bash/blob/main/README.md
+  - id: reboots
+    type: wait
+    text:
+      en: The unit restarts three times. This takes about 5 to 10 minutes.
+      uk: Магнітола перезапуститься тричі. Це триває приблизно 5–10 хвилин.
+    duration: 10
+    sources:
+      - https://github.com/Mr-MIBonk/M.I.B._More-Incredible-Bash/wiki/Prepare-M.I.B-SD-card-&-install-M.I.B
+  - id: cancel_tester
+    type: car_action
+    text:
+      en: When "Start diagnostic tester..." appears, press CANCEL.
+      uk: Коли з'явиться "Start diagnostic tester...", натисніть CANCEL.
+    sources:
+      - https://github.com/Mr-MIBonk/M.I.B._More-Incredible-Bash/wiki/Prepare-M.I.B-SD-card-&-install-M.I.B
+  - id: open_gem
+    type: check
+    text:
+      en: Open the green engineering menu and choose =>m.i.b.<=. After a cold start the menu can take up to 5 minutes to appear.
+      uk: Відкрийте зелене інженерне меню і виберіть =>m.i.b.<=. Після холодного запуску меню може з'являтися до 5 хвилин.
+    detail:
+      en: Volkswagen, Škoda and SEAT hold MENU for about 10 seconds. Audi holds NAV/MAP and RADIO for about 5 seconds on the HOME screen.
+      uk: На Volkswagen, Škoda і SEAT утримуйте MENU приблизно 10 секунд. На Audi утримуйте NAV/MAP і RADIO приблизно 5 секунд на екрані HOME.
+    menu: ["=>m.i.b.<="]
+    duration: 5
+    sources:
+      - https://github.com/Mr-MIBonk/M.I.B._More-Incredible-Bash/wiki/Prepare-M.I.B-SD-card-&-install-M.I.B
+      - https://github.com/LateAlways/mibwiki-mirror/blob/main/docs/General%20information/Useful%20documents/Key%20combinations%20and%20shortcuts/index.md
+  - id: keep_card
+    type: warning
+    text:
+      en: Keep this card in SD1. M.I.B. runs from the card and keeps the unit backup in its backup folder, which it already started during installation. Save the backup to your computer before you ever format the card.
+      uk: Тримайте цю карту в SD1. M.I.B. працює з карти і зберігає резервну копію магнітоли в папці backup, яку створює вже під час встановлення. Перш ніж колись форматувати карту, збережіть резервну копію на комп'ютер.
+    sources:
+      - https://github.com/Mr-MIBonk/M.I.B._More-Incredible-Bash/wiki/About-M.I.B
+      - https://github.com/Mr-MIBonk/M.I.B._More-Incredible-Bash/wiki/Prepare-M.I.B-SD-card-&-install-M.I.B
+if_it_fails:
+  procedure: recovery/mhi2
+after_update:
+  steps:
+    - id: svm_after_install
+      type: decision
+      text:
+        en: A software version management (SVM) fault may appear in 5F after the install. Remove it with the M.I.B. "SVM fix" function.
+        uk: Після встановлення в блоці 5F може з'явитися помилка керування версіями ПЗ (SVM). Приберіть її функцією M.I.B. "SVM fix".
+      menu: ["=>m.i.b.<=", "advanced_settings", "svm_fix", "Fix SVM error"]
+      sources:
+        - https://github.com/Mr-MIBonk/M.I.B._More-Incredible-Bash/wiki/Prepare-M.I.B-SD-card-&-install-M.I.B
+        - https://driver.top/exp/470587/
+    - id: full_backup
+      type: decision
+      text:
+        en: Run the full system backup in M.I.B. before any other M.I.B. function. It takes about 5 minutes.
+        uk: Перш ніж запускати будь-яку іншу функцію M.I.B., зробіть повну резервну копію системи. Це триває приблизно 5 хвилин.
+      duration: 5
+      sources:
+        - https://github.com/Mr-MIBonk/M.I.B._More-Incredible-Bash/blob/main/esd/Launcher-sda0.esd
+sources:
+  - source: mib_toolbox_wiki
+    url: https://github.com/Mr-MIBonk/M.I.B._More-Incredible-Bash/wiki/Prepare-M.I.B-SD-card-&-install-M.I.B
+  - source: mib_toolbox
+    url: https://github.com/Mr-MIBonk/M.I.B._More-Incredible-Bash/blob/main/README.md
+checked: 2026-12-05
+todo: "The wiki names the entry \"M.I.B. Launcher V1.0\", the README \"FREE for all - M.I.B. Launcher V1.2\"; the step says \"M.I.B. Launcher\" until the owner sees the V3.6.0 entry. The automatic install (renaming _Swdlautorun.txt) is not offered because it means changing the card contents."

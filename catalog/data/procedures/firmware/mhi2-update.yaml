@@ -1,0 +1,85 @@
+id: firmware/mhi2-update
+title:
+  en: Update the firmware on MIB2 High
+  uk: Оновлення прошивки MIB2 High
+applies_to:
+  families: [mib2_high, mib25_high]
+steps:
+  - id: charger
+    type: prepare
+    text:
+      en: Connect a battery charger to the car. Do not run the update on engine power.
+      uk: Підключіть до автомобіля зарядний пристрій для акумулятора. Не запускайте оновлення, коли магнітола живиться від працюючого двигуна.
+    sources:
+      - https://github.com/LateAlways/mibwiki-mirror/blob/main/docs/MHI2%20MHI2Q%20Harman%20Aisin/Recovery/Conversion%20%26%20Cross-flashing/FW%20Update%20-%20SWDL/MHI2%20Q%20%20screens/index.md
+      - https://github.com/LateAlways/mibwiki-mirror/blob/main/docs/General%20information/Kessy%20%26%20Updates/index.md
+  - id: no_engine
+    type: warning
+    text:
+      en: Do not start the engine and do not run any diagnostics during the update. On cars with keyless entry, leaving the car with the key switches the ignition off and aborts the update.
+      uk: Не заводьте двигун і не запускайте жодної діагностики під час оновлення. В автомобілях із безключовим доступом, якщо вийти з ключем, запалювання вимкнеться й оновлення перерветься.
+    sources:
+      - https://github.com/LateAlways/mibwiki-mirror/blob/main/docs/General%20information/Kessy%20%26%20Updates/index.md
+  - id: insert
+    type: prepare
+    text:
+      en: Insert the {firmware_label} card.
+      uk: Вставте карту {firmware_label}.
+    sources:
+      - https://github.com/LateAlways/mibwiki-mirror/blob/main/docs/MHI2%20MHI2Q%20Harman%20Aisin/Recovery/Conversion%20%26%20Cross-flashing/FW%20Update%20-%20SWDL/MHI2%20Q%20%20screens/index.md
+  - id: user_defined_flag
+    type: menu_path
+    text:
+      en: For a user-defined update, enable it in the green menu first, leave the green menu without restarting, take out the M.I.B. card and insert the firmware card.
+      uk: Для оновлення в режимі користувача спершу ввімкніть його в зеленому меню, вийдіть із зеленого меню без перезапуску, вийміть карту M.I.B. і вставте карту з прошивкою.
+    menu: ["=>m.i.b.<=", "advanced_settings", "swdl_fw_updates", "Enable user defined SWDL"]
+    when:
+      expert: true
+    sources:
+      - https://github.com/LateAlways/mibwiki-mirror/blob/main/docs/MHI2%20MHI2Q%20Harman%20Aisin/Recovery/Conversion%20%26%20Cross-flashing/FW%20Update%20-%20SWDL/MHI2%20Q%20%20screens/index.md
+      - https://github.com/LateAlways/mibwiki-mirror/blob/main/docs/MHI2%20MHI2Q%20Harman%20Aisin/Recovery/Conversion%20%26%20Cross-flashing/Conversion%20of%20CN%20JP%20KR%20TW%20US%20to%20EU/index.md
+  - id: start
+    type: menu_path
+    text:
+      en: Open the service mode menu, then the software update, press Update and choose the card. Build {target_build} is installed.
+      uk: Відкрийте сервісне меню, потім оновлення ПЗ, натисніть Update і виберіть карту. Буде встановлено збірку {target_build}.
+    menu: ["Software update/version", "Update"]
+    sources:
+      - https://github.com/LateAlways/mibwiki-mirror/blob/main/docs/MHI2%20MHI2Q%20Harman%20Aisin/Recovery/Conversion%20%26%20Cross-flashing/FW%20Update%20-%20SWDL/MHI2%20Q%20%20screens/index.md
+  - id: amplifier
+    type: warning
+    text:
+      en: In a user-defined update, set AMP16*APN, AMP_BAO_P3 and Bose6416* to N. Otherwise the amplifier loses its parameters and has to be set up again with ODIS or VCP.
+      uk: В оновленні в режимі користувача встановіть для AMP16*APN, AMP_BAO_P3 і Bose6416* значення N. Інакше підсилювач втратить параметри, і їх доведеться відновлювати через ODIS або VCP.
+    sources:
+      - https://github.com/LateAlways/mibwiki-mirror/blob/main/docs/MHI2%20MHI2Q%20Harman%20Aisin/Recovery/Conversion%20%26%20Cross-flashing/Conversion%20of%20CN%20JP%20KR%20TW%20US%20to%20EU/index.md
+      - https://driver.top/exp/470587/
+  - id: wait
+    type: wait
+    text:
+      en: A standard update takes about 20 minutes, a full one with every package set to Y about 40 minutes. The unit restarts several times.
+      uk: Стандартне оновлення триває приблизно 20 хвилин, повне з усіма пакетами Y — приблизно 40 хвилин. Магнітола кілька разів перезапуститься.
+    duration: 40
+    sources:
+      - https://github.com/LateAlways/mibwiki-mirror/blob/main/docs/MHI2%20MHI2Q%20Harman%20Aisin/Recovery/Conversion%20%26%20Cross-flashing/FW%20Update%20-%20SWDL/MHI2%20Q%20%20screens/index.md
+  - id: done
+    type: check
+    text:
+      en: At the end the unit shows a summary list of the installed modules.
+      uk: Наприкінці магнітола показує підсумковий список встановлених модулів.
+    sources:
+      - https://driver.top/exp/470587/
+      - https://github.com/jilleb/mib2-toolbox/blob/master/README.md
+if_it_fails:
+  procedure: recovery/mhi2
+after_update:
+  procedure: after-update/mhi2
+sources:
+  - source: mibwiki_mirror
+    url: https://github.com/LateAlways/mibwiki-mirror/blob/main/docs/MHI2%20MHI2Q%20Harman%20Aisin/Recovery/Conversion%20%26%20Cross-flashing/FW%20Update%20-%20SWDL/MHI2%20Q%20%20screens/index.md
+  - source: mibwiki_mirror
+    url: https://github.com/LateAlways/mibwiki-mirror/blob/main/docs/General%20information/Kessy%20%26%20Updates/index.md
+  - source: driver_top
+    url: https://driver.top/exp/470587/
+checked: 2026-12-05
+todo: "No firmware package uses this procedure yet: the catalog has no builds because no source states them. Which SD slot to use for firmware is not stated."

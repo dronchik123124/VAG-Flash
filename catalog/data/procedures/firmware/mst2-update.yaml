@@ -1,0 +1,62 @@
+id: firmware/mst2-update
+title:
+  en: Update the firmware on MIB2 Standard
+  uk: Оновлення прошивки MIB2 Standard
+applies_to:
+  families: [mib2_standard]
+before: [developer-mode/5f]
+steps:
+  - id: charger
+    type: prepare
+    text:
+      en: Connect a battery charger to the car and do not start the engine during the update.
+      uk: Підключіть до автомобіля зарядний пристрій для акумулятора і не заводьте двигун під час оновлення.
+    sources:
+      - https://github.com/LateAlways/mibwiki-mirror/blob/main/docs/General%20information/Kessy%20%26%20Updates/index.md
+  - id: insert
+    type: prepare
+    text:
+      en: Insert the {firmware_label} card.
+      uk: Вставте карту {firmware_label}.
+    sources:
+      - https://github.com/olli991/mib-std2-pq-zr-toolbox/blob/master/README.md
+  - id: manual_download
+    type: menu_path
+    text:
+      en: Open Testmode, then SWDL, Software Download Manual Download, and press Start Download. Choose "Select all".
+      uk: Відкрийте Testmode, потім SWDL, Software Download Manual Download і натисніть Start Download. Виберіть "Select all".
+    menu: ["Testmode", "SWDL", "Software Download Manual Download", "Start Download", "Select all"]
+    sources:
+      - https://github.com/olli991/mib-std2-pq-zr-toolbox/blob/master/README.md
+  - id: keep_toolbox
+    type: warning
+    text:
+      en: To keep the toolbox, open cpu or cpuplus and untick the esd_sec module. If it stays ticked, the update deletes the toolbox.
+      uk: Щоб зберегти тулбокс, відкрийте cpu або cpuplus і зніміть позначку з модуля esd_sec. Якщо його залишити, оновлення видалить тулбокс.
+    sources:
+      - https://github.com/olli991/mib-std2-pq-zr-toolbox/blob/master/README.md
+  - id: wait
+    type: wait
+    text:
+      en: The unit restarts 2 or 3 times while it installs build {target_build}.
+      uk: Під час встановлення збірки {target_build} магнітола перезапуститься 2–3 рази.
+    sources:
+      - https://github.com/LateAlways/mibwiki-mirror/blob/main/docs/MST2%20TechniSat%20Preh/02xx%20to%2004xx%20firmware%20update/index.md
+  - id: close
+    type: check
+    text:
+      en: When the installation is complete, press X in the corner of the display.
+      uk: Коли встановлення завершиться, натисніть X у куті екрана.
+    sources:
+      - https://github.com/LateAlways/mibwiki-mirror/blob/main/docs/MST2%20TechniSat%20Preh/02xx%20to%2004xx%20firmware%20update/index.md
+if_it_fails:
+  procedure: recovery/mst2
+after_update:
+  procedure: after-update/mst2
+sources:
+  - source: olli991_toolbox
+    url: https://github.com/olli991/mib-std2-pq-zr-toolbox/blob/master/README.md
+  - source: mibwiki_mirror
+    url: https://github.com/LateAlways/mibwiki-mirror/blob/main/docs/MST2%20TechniSat%20Preh/02xx%20to%2004xx%20firmware%20update/index.md
+checked: 2026-12-05
+todo: "No firmware package uses this procedure yet. Only the manual (user-defined) path is described, because that is the one the sources give. The mirror suggests unticking DUV (display) because of reported display damage; left out until the owner reviews it."

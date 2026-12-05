@@ -344,6 +344,19 @@ impl<'a> Checker<'a> {
             self.citations(&at, &procedure.sources);
             let mut step_ids = BTreeSet::new();
             self.steps(&procedure.id, &procedure.steps, &mut step_ids);
+            for id in &procedure.before {
+                if *id == procedure.id {
+                    self.report(&at, "before refers to the procedure itself");
+                } else {
+                    self.reference(&at, "procedure", id, self.procedures.contains(id.as_str()));
+                }
+            }
+            if procedure.goal.is_some() && !procedure.expert_only {
+                self.report(&at, "a procedure with a goal must be expert_only");
+            }
+            if before_cycle(c, &procedure.id) {
+                self.report(&at, "before forms a cycle");
+            }
             for (name, section) in [
                 ("if_it_fails", &procedure.if_it_fails),
                 ("after_update", &procedure.after_update),
@@ -387,6 +400,26 @@ impl<'a> Checker<'a> {
 
         self.problems
     }
+}
+
+/// True when following `before` from `start` leads back to it.
+fn before_cycle(content: &Content, start: &str) -> bool {
+    let mut stack: Vec<&str> = vec![start];
+    let mut seen = BTreeSet::new();
+    while let Some(id) = stack.pop() {
+        let Some(procedure) = content.procedures.iter().find(|p| p.id == id) else {
+            continue;
+        };
+        for next in &procedure.before {
+            if next == start && next != id {
+                return true;
+            }
+            if seen.insert(next.as_str()) {
+                stack.push(next);
+            }
+        }
+    }
+    false
 }
 
 pub fn check(content: &Content) -> Vec<Problem> {
@@ -595,6 +628,9 @@ mod tests {
             id: "find-train/generic".into(),
             title: text("Title", "Назва"),
             applies_to: AppliesTo::default(),
+            goal: None,
+            expert_only: false,
+            before: vec![],
             steps: vec![step.clone(), step],
             if_it_fails: None,
             after_update: None,
@@ -613,6 +649,30 @@ mod tests {
             m.iter()
                 .any(|m| m.ends_with("refers to unknown package `missing`"))
         );
+    }
+
+    #[test]
+    fn before_references_cycles_and_goals() {
+        let mut c = base();
+        let mut a = procedure("a", vec![step("s", "x", "x")]);
+        a.before = vec!["b".into(), "missing".into()];
+        let mut b = procedure("b", vec![step("s", "x", "x")]);
+        b.before = vec!["a".into()];
+        let mut own = procedure("own", vec![step("s", "x", "x")]);
+        own.before = vec!["own".into()];
+        let mut goal = procedure("goal", vec![step("s", "x", "x")]);
+        goal.goal = Some(ProcedureGoal::RegionConversion);
+        c.procedures.extend([a, b, own, goal]);
+        let m = messages(&c);
+        for expected in [
+            "procedure a: refers to unknown procedure `missing`",
+            "procedure a: before forms a cycle",
+            "procedure b: before forms a cycle",
+            "procedure own: before refers to the procedure itself",
+            "procedure goal: a procedure with a goal must be expert_only",
+        ] {
+            assert!(m.iter().any(|m| m == expected), "{expected}: {m:?}");
+        }
     }
 
     fn step(id: &str, en: &str, uk: &str) -> Step {
@@ -634,6 +694,9 @@ mod tests {
             id: id.into(),
             title: text("Title", "Назва"),
             applies_to: AppliesTo::default(),
+            goal: None,
+            expert_only: false,
+            before: vec![],
             steps,
             if_it_fails: None,
             after_update: None,
@@ -655,6 +718,7 @@ mod tests {
                 name: "pkg.zip".into(),
                 size: None,
                 sha256: None,
+                unpack_root: None,
             }],
             sources: vec![PackageSource {
                 source: "example".into(),

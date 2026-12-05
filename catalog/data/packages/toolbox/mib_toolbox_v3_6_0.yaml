@@ -1,0 +1,29 @@
+id: mib_toolbox_v3_6_0
+kind: toolbox
+name:
+  en: M.I.B. - More Incredible Bash
+  uk: M.I.B. - More Incredible Bash
+version: V3.6.0
+files:
+  # GitHub builds this archive for the tag, so it has no fixed size or hash.
+  - name: M.I.B._More-Incredible-Bash-3.6.0.zip
+    unpack_root: "*"
+sources:
+  - source: mib_toolbox
+    url: https://github.com/Mr-MIBonk/M.I.B._More-Incredible-Bash/archive/refs/tags/V3.6.0.zip
+compatible:
+  trains: ["MHI2_*", "MHI2Q_*"]
+medium:
+  role: toolbox
+  filesystem: fat32
+  mode: format
+procedure: toolbox/mib-install
+citations:
+  - source: mib_toolbox
+    url: https://github.com/Mr-MIBonk/M.I.B._More-Incredible-Bash/releases/tag/V3.6.0
+  - source: mib_toolbox
+    url: https://github.com/Mr-MIBonk/M.I.B._More-Incredible-Bash/blob/main/README.md
+  - source: mib_toolbox_wiki
+    url: https://github.com/Mr-MIBonk/M.I.B._More-Incredible-Bash/wiki/Which-MIB2-units-are-supported%3F
+checked: 2026-12-05
+todo: "The release has no assets; the tag's source archive is the download, with the single top-level folder as the card root (README: extract all files to the root of the card). Owner to confirm the card layout on a real unit."
