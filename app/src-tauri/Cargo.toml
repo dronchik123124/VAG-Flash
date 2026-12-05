@@ -31,6 +31,7 @@ thiserror = "2"
 vagflash-catalog = { version = "0.1.0", path = "../../crates/catalog", features = ["specta", "update"] }
 vagflash-core = { version = "0.1.0", path = "../../crates/core" }
 vagflash-fetch = { version = "0.1.0", path = "../../crates/fetch" }
+vagflash-guide = { version = "0.1.0", path = "../../crates/guide" }
 vagflash-elevate = { version = "0.1.0", path = "../../crates/elevate" }
 vagflash-media = { version = "0.1.0", path = "../../crates/media" }
 vagflash-verify = { version = "0.1.0", path = "../../crates/verify" }
@@ -47,3 +48,6 @@ workspace = true
 [dev-dependencies]
 sha2 = "0.11.3"
 tempfile = "3.27.0"
+tokio = { version = "1.54.1", features = ["macros", "net", "rt-multi-thread"] }
+zip = { version = "9.9.0", default-features = false, features = ["deflate-flate2-zlib-rs"] }
+vagflash-catalog = { version = "0.1.0", path = "../../crates/catalog", features = ["compile"] }

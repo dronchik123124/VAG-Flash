@@ -10,6 +10,7 @@
   import { catalog } from '#lib/catalog.svelte.ts';
   import FindTrainPanel from '#lib/garage/FindTrainPanel.svelte';
   import TrainDetails from '#lib/garage/TrainDetails.svelte';
+  import JobHistory from '#lib/prepare/JobHistory.svelte';
   import {
     BRANDS,
     MAX_YEAR,
@@ -180,120 +181,127 @@
   subtitle={m['garage.form_subtitle']()}
 >
   <div class="layout">
-    <form {onsubmit} novalidate>
-      {#if loadError}
-        <Alert tone="danger" title={loadError} />
-      {/if}
+    <div class="main">
+      <form {onsubmit} novalidate>
+        {#if loadError}
+          <Alert tone="danger" title={loadError} />
+        {/if}
 
-      <Card>
-        <div class="fields">
-          <TextField
-            label={m['garage.name']()}
-            hint={m['garage.name_hint']()}
-            bind:value={form.name}
-            error={fieldError('name')}
-            required
-            autocomplete="off"
-            onblur={() => (touched.name = true)}
-          />
-          <div class="row">
-            <Select label={m['garage.brand']()} options={brandOptions} bind:value={form.brand} />
-            <TextField label={m['garage.model']()} bind:value={form.model} autocomplete="off" />
+        <Card>
+          <div class="fields">
             <TextField
-              label={m['garage.year']()}
-              bind:value={form.year}
-              inputmode="numeric"
-              autocomplete="off"
-              error={fieldError('year')}
-              onblur={() => (touched.year = true)}
-            />
-          </div>
-        </div>
-      </Card>
-
-      <Card title={m['garage.unit_title']()}>
-        <div class="fields">
-          <div class="train">
-            <TextField
-              label={m['garage.train']()}
-              hint={m['garage.train_hint']()}
-              bind:value={form.train}
-              error={trainError ? errorMessage(trainError.code, trainError.params) : undefined}
-              mono
+              label={m['garage.name']()}
+              hint={m['garage.name_hint']()}
+              bind:value={form.name}
+              error={fieldError('name')}
               required
               autocomplete="off"
+              onblur={() => (touched.name = true)}
             />
-            <Button
-              variant="ghost"
-              size="sm"
-              icon={CircleHelp}
-              aria-expanded={showHelp}
-              aria-controls="find-train"
-              onclick={() => (showHelp = !showHelp)}
-            >
-              {m['garage.where_title']()}
-            </Button>
+            <div class="row">
+              <Select label={m['garage.brand']()} options={brandOptions} bind:value={form.brand} />
+              <TextField label={m['garage.model']()} bind:value={form.model} autocomplete="off" />
+              <TextField
+                label={m['garage.year']()}
+                bind:value={form.year}
+                inputmode="numeric"
+                autocomplete="off"
+                error={fieldError('year')}
+                onblur={() => (touched.year = true)}
+              />
+            </div>
           </div>
+        </Card>
 
-          <div aria-live="polite">
-            {#if decoded}
-              <TrainDetails train={decoded} />
+        <Card title={m['garage.unit_title']()}>
+          <div class="fields">
+            <div class="train">
+              <TextField
+                label={m['garage.train']()}
+                hint={m['garage.train_hint']()}
+                bind:value={form.train}
+                error={trainError ? errorMessage(trainError.code, trainError.params) : undefined}
+                mono
+                required
+                autocomplete="off"
+              />
+              <Button
+                variant="ghost"
+                size="sm"
+                icon={CircleHelp}
+                aria-expanded={showHelp}
+                aria-controls="find-train"
+                onclick={() => (showHelp = !showHelp)}
+              >
+                {m['garage.where_title']()}
+              </Button>
+            </div>
+
+            <div aria-live="polite">
+              {#if decoded}
+                <TrainDetails train={decoded} />
+              {/if}
+            </div>
+
+            {#if decoded && unsupported}
+              <Alert tone="info" title={m['garage.unsupported_title']()}>
+                {m['garage.unsupported_body']({
+                  family: familyName(family, decoded.family, i18n.current)
+                })}
+              </Alert>
             {/if}
-          </div>
 
-          {#if decoded && unsupported}
-            <Alert tone="info" title={m['garage.unsupported_title']()}>
-              {m['garage.unsupported_body']({
-                family: familyName(family, decoded.family, i18n.current)
-              })}
-            </Alert>
-          {/if}
-
-          <div class="row">
-            <TextField
-              label={m['garage.mu_version']()}
-              hint={m['garage.mu_version_hint']()}
-              bind:value={form.muVersion}
-              error={muError ?? undefined}
-              mono
-              autocomplete="off"
-            />
-            <TextField
-              label={m['garage.hardware_part_number']()}
-              hint={m['garage.hardware_part_number_hint']()}
-              bind:value={form.hardwarePartNumber}
-              error={partError ?? undefined}
-              mono
-              autocomplete="off"
-            />
+            <div class="row">
+              <TextField
+                label={m['garage.mu_version']()}
+                hint={m['garage.mu_version_hint']()}
+                bind:value={form.muVersion}
+                error={muError ?? undefined}
+                mono
+                autocomplete="off"
+              />
+              <TextField
+                label={m['garage.hardware_part_number']()}
+                hint={m['garage.hardware_part_number_hint']()}
+                bind:value={form.hardwarePartNumber}
+                error={partError ?? undefined}
+                mono
+                autocomplete="off"
+              />
+            </div>
+            <TextField label={m['garage.notes']()} bind:value={form.notes} autocomplete="off" />
           </div>
-          <TextField label={m['garage.notes']()} bind:value={form.notes} autocomplete="off" />
+        </Card>
+
+        {#if saveError}
+          <Alert tone="danger" title={saveError} />
+        {/if}
+
+        <div class="actions">
+          <Button
+            variant="ghost"
+            icon={ArrowLeft}
+            onclick={() => void goto(resolve('/(app)/garage'))}
+          >
+            {m['common.cancel']()}
+          </Button>
+          <Button
+            type="submit"
+            variant="primary"
+            icon={Save}
+            loading={saving}
+            disabled={!canSave(form, checks)}
+          >
+            {m['garage.save']()}
+          </Button>
         </div>
-      </Card>
-
-      {#if saveError}
-        <Alert tone="danger" title={saveError} />
+      </form>
+      {#if id !== undefined}
+        <Card>
+          <JobHistory carId={id} />
+        </Card>
       {/if}
-
-      <div class="actions">
-        <Button
-          variant="ghost"
-          icon={ArrowLeft}
-          onclick={() => void goto(resolve('/(app)/garage'))}
-        >
-          {m['common.cancel']()}
-        </Button>
-        <Button
-          type="submit"
-          variant="primary"
-          icon={Save}
-          loading={saving}
-          disabled={!canSave(form, checks)}
-        >
-          {m['garage.save']()}
-        </Button>
-      </div>
-    </form>
+    </div>
 
     {#if showHelp}
       <aside id="find-train" aria-label={m['garage.where_title']()}>
@@ -317,6 +325,7 @@
     grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
   }
 
+  .main,
   form,
   .fields {
     display: flex;

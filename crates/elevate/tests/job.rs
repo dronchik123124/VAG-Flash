@@ -8,7 +8,7 @@ use std::io::{Cursor, Write};
 use std::path::{Path, PathBuf};
 
 use vagflash_elevate::{
-    Job, JobError, JobReport, Operation, Stage, Target, receive, send_job, serve,
+    Identity, Job, JobError, JobReport, Operation, Stage, Target, receive, send_job, serve,
 };
 use vagflash_media::{
     BlockDevice, Bus, DriveInfo, ImageFile, Manifest, hash_tree, open_volume, plan_tree,
@@ -174,6 +174,29 @@ fn clean_job_keeps_other_files() {
     assert_eq!(report.removed, ["Toolbox/data.bin"]);
     assert!(report.verify.is_clean(), "{:?}", report.verify);
     assert_eq!(files(&image).len(), 5);
+}
+
+#[test]
+fn read_identity_reports_label_and_volume_size() {
+    let (_dir, image, staging) = setup();
+    run(&format_job(&image, &staging), vec![drive(&image)])
+        .0
+        .unwrap();
+    let partition = read_partition(&mut ImageFile::open(&image, 512).unwrap()).unwrap();
+    let job = Job {
+        operation: Operation::ReadIdentity,
+        staging: PathBuf::new(),
+        manifest: Manifest::default(),
+        ..format_job(&image, &staging)
+    };
+    let report = run(&job, vec![drive(&image)]).0.unwrap();
+    assert_eq!(
+        report.identity,
+        Some(Identity {
+            label: "VAGFLASH_TB".into(),
+            size: partition.len(),
+        })
+    );
 }
 
 #[test]

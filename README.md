@@ -33,9 +33,9 @@ VAG Flash gathers that knowledge into one app that does the tedious parts for yo
 - **Builds a recipe** of exactly what fits that unit: firmware, the matching toolbox, maps, POI, station logos. Compatibility rules are deterministic and data-driven, never guessed.
 - **Downloads from several sources** with resume, mirror fallback and a browser-assisted mode for hosts that need a login or limit downloads.
 - **Verifies every package** by checksum and by the hashes inside its own `metainfo2.txt`, so a wrongly labelled archive never reaches your car.
-- **Prepares the drives.** MBR and FAT32, including drives over 32 GB, written directly so macOS cannot add hidden files, then read back and checked. It refuses to format a toolbox card that still holds your unit's backup.
+- **Prepares the drives.** MBR and FAT32, including drives over 32 GB, written directly so macOS cannot add hidden files, then read back and checked. It refuses to format a toolbox card that still holds your unit's backup. Map cards that the unit wants as exFAT or NTFS are prepared by hand: VAG Flash builds the files in a folder for you to copy.
 - **Gives step-by-step instructions** for your exact firmware: preparation, coding, the update itself, packages to leave out, known traps and what to do afterwards. Use them on the laptop in the car, as a PDF, or on your phone.
-- **Keeps a garage** of your cars and tells you when new firmware, maps or POI are available.
+- **Keeps a garage** of your cars and tells you when new firmware, maps or POI are available, with a history of everything prepared for each car. If you want, it turns a result into a prefilled GitHub issue (train, packages, result and app version only) so others with the same unit benefit.
 - **Ukrainian content:** POI built from open data, Ukrainian station logos, and a full Ukrainian interface.
 - **Optional AI assistant** (Claude Haiku 5.5, your own API key). It reads a photo of the version screen, answers questions about your recipe with sources, and explains error codes. It never decides what gets written to a drive.
 

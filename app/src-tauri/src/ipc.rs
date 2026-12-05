@@ -1,7 +1,8 @@
 use tauri::Wry;
 use tauri_specta::{Builder, ErrorHandlingMode, collect_commands, collect_events};
 
-use crate::{cache, catalog, drives, garage, identify, import, library, locale, theme};
+use crate::prepare::commands as prepare;
+use crate::{cache, catalog, drives, garage, identify, import, library, locale, settings, theme};
 
 /// Every command the UI can call is registered here, so the generated
 /// bindings and the runtime handler never disagree.
@@ -13,6 +14,8 @@ pub fn builder() -> Builder<Wry> {
             theme::set_theme::<Wry>,
             locale::get_locale::<Wry>,
             locale::set_locale::<Wry>,
+            settings::get_expert_mode::<Wry>,
+            settings::set_expert_mode::<Wry>,
             catalog::catalog_info::<Wry>,
             catalog::catalog_families::<Wry>,
             catalog::find_train_procedure::<Wry>,
@@ -42,6 +45,23 @@ pub fn builder() -> Builder<Wry> {
             library::library_verify_cancel::<Wry>,
             library::library_reveal::<Wry>,
             library::library_delete::<Wry>,
+            prepare::prepare_plan::<Wry>,
+            prepare::prepare_start::<Wry>,
+            prepare::prepare_get::<Wry>,
+            prepare::prepare_list::<Wry>,
+            prepare::prepare_delete::<Wry>,
+            prepare::prepare_download::<Wry>,
+            prepare::prepare_cancel::<Wry>,
+            prepare::prepare_refresh_files::<Wry>,
+            prepare::prepare_read_identity::<Wry>,
+            prepare::prepare_write_drive::<Wry>,
+            prepare::prepare_stage_manual::<Wry>,
+            prepare::prepare_confirm_manual::<Wry>,
+            prepare::prepare_steps::<Wry>,
+            prepare::prepare_set_step::<Wry>,
+            prepare::prepare_set_stage::<Wry>,
+            prepare::prepare_finish::<Wry>,
+            prepare::prepare_report::<Wry>,
         ])
         .events(collect_events![
             catalog::CatalogUpdated,

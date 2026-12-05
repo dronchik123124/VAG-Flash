@@ -1,0 +1,113 @@
+//! Plans and renders the steps of the real catalog for sample trains, so a
+//! broken template variable or condition in `catalog/data` fails here and not
+//! in the car.
+
+use std::path::Path;
+
+use vagflash_app::garage::Car;
+use vagflash_app::prepare::plan::{Goal, plan_for};
+use vagflash_app::prepare::record::{JobRecord, now};
+use vagflash_app::prepare::steps::{GuideLanguage, steps};
+use vagflash_catalog::Content;
+use vagflash_catalog::types::Brand;
+
+fn content() -> Content {
+    let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../catalog/data");
+    let loaded = vagflash_catalog::compile::load(&dir);
+    assert!(loaded.problems.is_empty(), "{:?}", loaded.problems);
+    loaded.content
+}
+
+fn car(train: &str, brand: Brand) -> Car {
+    Car {
+        id: "3f8f7f61-4a4b-4f71-9f0c-8b9a2d1c0e5a".into(),
+        name: "Sample".into(),
+        brand: Some(brand),
+        model: None,
+        year: None,
+        train: train.into(),
+        mu_version: None,
+        hardware_part_number: None,
+        notes: String::new(),
+        created: now(),
+        updated: now(),
+    }
+}
+
+fn render(content: &Content, car: &Car, goals: &[Goal], expert: bool) -> Vec<String> {
+    let planned = plan_for(content, car, goals, expert)
+        .unwrap_or_else(|e| panic!("{} {goals:?}: {e:?}", car.train));
+    let record = JobRecord::new(
+        "0b6a3f1e-3c1f-4c55-9a0e-2f0b8c1d2e3f".into(),
+        car.id.clone(),
+        car.train.clone(),
+        goals.to_vec(),
+        expert,
+        planned,
+        &now(),
+    );
+    let mut keys = Vec::new();
+    for language in [GuideLanguage::En, GuideLanguage::Uk] {
+        let rendered = steps(&record, content, language)
+            .unwrap_or_else(|e| panic!("{} {goals:?} {language:?}: {e:?}", car.train));
+        assert!(!rendered.is_empty(), "{} {goals:?}: no steps", car.train);
+        for step in &rendered {
+            assert!(!step.text.trim().is_empty(), "{}: empty text", step.key);
+            assert!(
+                !step.text.contains('{'),
+                "{}: unrendered {}",
+                step.key,
+                step.text
+            );
+        }
+        keys = rendered.into_iter().map(|s| s.key).collect();
+    }
+    keys
+}
+
+#[test]
+fn mhi2_toolbox_and_maps() {
+    let content = content();
+    let vw = car("MHI2_ER_VWG11_K4526", Brand::Volkswagen);
+    let keys = render(&content, &vw, &[Goal::Toolbox], false);
+    assert!(keys.iter().any(|k| k.starts_with("toolbox/mib-install/")));
+    let keys = render(&content, &vw, &[Goal::Maps], false);
+    assert!(keys.iter().any(|k| k.starts_with("maps/mhi2-install/")));
+}
+
+#[test]
+fn mhi2q_toolbox() {
+    let content = content();
+    let audi = car("MHI2Q_ER_AUG22_P5092", Brand::Audi);
+    let keys = render(&content, &audi, &[Goal::Toolbox], false);
+    assert!(keys.iter().any(|k| k.starts_with("toolbox/mib-install/")));
+}
+
+#[test]
+fn mst2_toolbox_and_maps() {
+    let content = content();
+    let vw = car("MST2_EU_VW_ZR_P0480T", Brand::Volkswagen);
+    let keys = render(&content, &vw, &[Goal::Toolbox], false);
+    let developer = keys
+        .iter()
+        .position(|k| k.starts_with("developer-mode/5f/"));
+    let install = keys
+        .iter()
+        .position(|k| k.starts_with("toolbox/olli991-install/"));
+    assert!(developer.is_some() && install.is_some() && developer < install);
+    let keys = render(&content, &vw, &[Goal::Maps], false);
+    assert!(keys.iter().any(|k| k.starts_with("maps/mst2-install/")));
+}
+
+#[test]
+fn region_conversion_is_expert_only() {
+    let content = content();
+    let vw = car("MHI2_ER_VWG11_K4526", Brand::Volkswagen);
+    let error = plan_for(&content, &vw, &[Goal::RegionConversion], false).unwrap_err();
+    assert_eq!(error.code, "recipe_needs_expert_mode");
+    let keys = render(&content, &vw, &[Goal::RegionConversion], true);
+    assert!(
+        keys.iter()
+            .any(|k| k.starts_with("region-conversion/mhi2/"))
+    );
+}

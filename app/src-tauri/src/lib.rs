@@ -1,14 +1,15 @@
 mod boot;
-mod cache;
-mod catalog;
-mod drives;
-mod error;
-mod garage;
+pub mod cache;
+pub mod catalog;
+pub mod drives;
+pub mod error;
+pub mod garage;
 mod identify;
 mod import;
 mod ipc;
 mod library;
 mod locale;
+pub mod prepare;
 mod settings;
 mod theme;
 
@@ -43,6 +44,7 @@ pub fn run() {
             catalog::init(app.handle())?;
             garage::init(app.handle())?;
             drives::init(app.handle())?;
+            prepare::commands::init(app.handle())?;
             boot::create_main_window(app)?;
             Ok(())
         })

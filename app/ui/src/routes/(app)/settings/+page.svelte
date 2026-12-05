@@ -2,8 +2,9 @@
   import Page from '#lib/components/Page.svelte';
   import SegmentedControl from '#lib/components/SegmentedControl.svelte';
   import Select from '#lib/components/Select.svelte';
+  import Switch from '#lib/components/Switch.svelte';
   import { errorMessage, i18n } from '#lib/i18n.svelte.ts';
-  import { IpcError, type Locale, type Theme } from '#lib/ipc/index.ts';
+  import { commands, inTauri, IpcError, unwrap, type Locale, type Theme } from '#lib/ipc/index.ts';
   import { m } from '#lib/paraglide/messages.js';
   import CacheSection from '#lib/settings/CacheSection.svelte';
   import { cache } from '#lib/settings/cache.svelte.ts';
@@ -11,10 +12,17 @@
   import { onMount } from 'svelte';
 
   let error = $state<string>();
+  let expert = $state(false);
 
-  onMount(() => {
+  onMount(async () => {
     void cache.load();
+    if (inTauri) expert = await commands.getExpertMode();
   });
+
+  async function setExpert(enabled: boolean) {
+    if (!inTauri) return;
+    unwrap(await commands.setExpertMode(enabled));
+  }
 
   async function save(action: () => Promise<void>) {
     error = undefined;
@@ -70,6 +78,16 @@
     </div>
   </section>
 
+  <section aria-labelledby="expert">
+    <h2 id="expert">{m['settings.expert']()}</h2>
+    <Switch
+      label={m['settings.expert_mode']()}
+      bind:checked={expert}
+      onchange={(value: boolean) => save(() => setExpert(value))}
+    />
+    <p class="hint">{m['settings.expert_hint']()}</p>
+  </section>
+
   <CacheSection
     info={cache.info}
     busy={cache.busy}
@@ -105,6 +123,13 @@
     font-size: var(--font-size-sm);
     line-height: var(--line-height-sm);
     font-weight: var(--weight-medium);
+  }
+
+  .hint {
+    margin: 0;
+    color: var(--color-text-muted);
+    font-size: var(--font-size-sm);
+    line-height: var(--line-height-sm);
   }
 
   .select {

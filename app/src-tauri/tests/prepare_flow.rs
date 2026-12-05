@@ -1,0 +1,657 @@
+//! The Prepare wizard from Unit to Steps without the UI: a fake catalog, a
+//! local file server and image files instead of drives.
+
+// allow-unwrap-in-tests does not cover helper functions in integration tests.
+#![allow(clippy::unwrap_used)]
+
+#[path = "../../../crates/fetch/tests/support/mod.rs"]
+mod support;
+
+use std::io::Write;
+use std::path::{Path, PathBuf};
+use std::sync::Mutex;
+use std::sync::atomic::AtomicBool;
+
+use sha2::{Digest, Sha256};
+use tokio::sync::watch;
+use vagflash_app::garage::Car;
+use vagflash_app::prepare::fetch::{Fetched, check_cache, fetch};
+use vagflash_app::prepare::plan::{Goal, plan_for};
+use vagflash_app::prepare::record::{DriveRecord, JobRecord, JobStore, PrepareStage, now};
+use vagflash_app::prepare::stage::{Confirm, JobInput, drive_job, stage_drive};
+use vagflash_app::prepare::steps::{GuideLanguage, StepPart, steps};
+use vagflash_catalog::Content;
+use vagflash_catalog::types::*;
+use vagflash_core::compat::PackageKind as CoreKind;
+use vagflash_elevate::{Identity, Job, Operation, Target, run_on_device};
+use vagflash_fetch::{Cache, Control, Downloader, FailureLog, Progress, client};
+use vagflash_media::{Bus, DriveInfo, ImageFile, Manifest, open_volume, read_partition};
+
+const MIB: u64 = 1 << 20;
+
+fn date() -> Date {
+    Date::parse("2026-12-05").unwrap()
+}
+
+fn text(s: &str) -> Text {
+    Text {
+        en: s.into(),
+        uk: format!("{s} (uk)"),
+    }
+}
+
+fn zip_of(files: &[(&str, &[u8])]) -> Vec<u8> {
+    let mut out = std::io::Cursor::new(Vec::new());
+    let mut zip = zip::ZipWriter::new(&mut out);
+    for (name, data) in files {
+        zip.start_file(*name, zip::write::SimpleFileOptions::default())
+            .unwrap();
+        zip.write_all(data).unwrap();
+    }
+    zip.finish().unwrap();
+    out.into_inner()
+}
+
+fn sha(data: &[u8]) -> String {
+    Sha256::digest(data)
+        .iter()
+        .map(|b| format!("{b:02x}"))
+        .collect()
+}
+
+fn step(id: &str, en: &str) -> Step {
+    Step {
+        id: id.into(),
+        kind: StepType::CarAction,
+        text: text(en),
+        detail: None,
+        menu: vec![],
+        duration: None,
+        image: None,
+        when: None,
+        sources: vec!["https://example.org/a".into()],
+    }
+}
+
+fn procedure(id: &str, steps: Vec<Step>, closing: bool) -> Procedure {
+    Procedure {
+        id: id.into(),
+        title: text(id),
+        applies_to: AppliesTo::default(),
+        goal: None,
+        expert_only: false,
+        before: vec![],
+        steps,
+        if_it_fails: closing.then(|| Section::Procedure("recovery".into())),
+        after_update: closing.then(|| Section::Steps(vec![step("check", "Check {train}.")])),
+        shares_drive_with: vec![],
+        sources: vec![Citation {
+            source: None,
+            url: "https://example.org/a".into(),
+        }],
+        checked: date(),
+        verified: false,
+        todo: None,
+    }
+}
+
+struct Fixture {
+    toolbox_zip: Vec<u8>,
+    maps_zip: Vec<u8>,
+}
+
+fn fixture() -> Fixture {
+    Fixture {
+        // A GitHub source archive: everything under one top-level folder.
+        toolbox_zip: zip_of(&[
+            ("Toolbox-1.0/metainfo2.txt", b"[common]\n"),
+            ("Toolbox-1.0/apps/run.sh", b"#!/bin/sh\necho hi\n"),
+            (
+                "Toolbox-1.0/backup/placeholder",
+                b"Backups are stored here\n",
+            ),
+            ("__MACOSX/Toolbox-1.0/._run.sh", b"junk"),
+        ]),
+        maps_zip: zip_of(&[
+            ("maps/EEC/data.nds", &[0x4D; 300_000]),
+            ("maps/.DS_Store", b"junk"),
+            ("version.txt", b"2710\n"),
+        ]),
+    }
+}
+
+#[allow(clippy::too_many_arguments)] // a fixture builder; named fields would only add noise
+fn package(
+    id: &str,
+    kind: PackageKind,
+    file: &str,
+    data: &[u8],
+    url: String,
+    trains: &str,
+    medium: Medium,
+    procedure: &str,
+) -> Package {
+    Package {
+        id: id.into(),
+        kind,
+        name: text(id),
+        version: "1.0".into(),
+        files: vec![PackageFile {
+            name: file.into(),
+            size: Some(data.len() as u64),
+            sha256: Some(sha(data)),
+            unpack_root: (kind == PackageKind::Toolbox).then(|| "*".into()),
+        }],
+        sources: vec![PackageSource {
+            source: "test_host".into(),
+            url,
+        }],
+        compatible: Compatibility {
+            trains: vec![trains.into()],
+            mu: vec![],
+            hardware: vec![],
+        },
+        requires: vec![],
+        medium,
+        procedure: Some(procedure.into()),
+        expert_only: false,
+        warnings: vec![],
+        verified: false,
+        citations: vec![],
+        checked: date(),
+        todo: None,
+    }
+}
+
+fn catalog(f: &Fixture, server: &support::Server) -> Content {
+    let family = |id: &str, prefix: &str| Family {
+        id: id.into(),
+        name: text(id),
+        prefixes: vec![prefix.into()],
+        suppliers: vec![],
+        supported: true,
+        media: None,
+        sources: vec![],
+        checked: date(),
+        todo: None,
+    };
+    let fat32 = |role, mode, cluster| Medium {
+        role,
+        filesystem: Filesystem::Fat32,
+        min_size: None,
+        cluster_size: cluster,
+        mode,
+    };
+    let mut prepare = procedure(
+        "prepare",
+        vec![step("charger", "Connect a charger.")],
+        false,
+    );
+    prepare.applies_to = AppliesTo::default();
+    let mut toolbox = procedure(
+        "toolbox/install",
+        vec![step(
+            "insert",
+            "Insert {toolbox_label} and install {toolbox_name} {toolbox_version}.",
+        )],
+        true,
+    );
+    toolbox.before = vec!["prepare".into()];
+    let maps = procedure(
+        "maps/install",
+        vec![step("insert", "Insert the map card.")],
+        true,
+    );
+    Content {
+        families: vec![family("mib2_high", "MHI2"), family("mib2_standard", "MST2")],
+        sources: vec![Source {
+            id: "test_host".into(),
+            name: "Test host".into(),
+            url: server.url("/"),
+            kind: SourceKind::Official,
+            access: SourceAccess::Auto,
+            status: SourceStatus::Up,
+            checked: date(),
+            robots_allowed: true,
+            notes: None,
+        }],
+        packages: vec![
+            package(
+                "toolbox",
+                PackageKind::Toolbox,
+                "Toolbox-1.0.zip",
+                &f.toolbox_zip,
+                server.url("/toolbox.zip"),
+                "MHI2_*",
+                fat32(MediumRole::Toolbox, MediumMode::Format, None),
+                "toolbox/install",
+            ),
+            package(
+                "maps",
+                PackageKind::Maps,
+                "maps.zip",
+                &f.maps_zip,
+                server.url("/maps.zip"),
+                "MST2_*T",
+                fat32(MediumRole::Maps, MediumMode::Clean, Some(4096)),
+                "maps/install",
+            ),
+        ],
+        procedures: vec![
+            prepare,
+            toolbox,
+            maps,
+            procedure("recovery", vec![step("retry", "Try another card.")], false),
+        ],
+        ..Content::default()
+    }
+}
+
+fn car(train: &str) -> Car {
+    Car {
+        id: "3f8f7f61-4a4b-4f71-9f0c-8b9a2d1c0e5a".into(),
+        name: "Test car".into(),
+        brand: Some(Brand::Volkswagen),
+        model: None,
+        year: None,
+        train: train.into(),
+        mu_version: None,
+        hardware_part_number: None,
+        notes: String::new(),
+        created: now(),
+        updated: now(),
+    }
+}
+
+fn drive(image: &Path, size: u64) -> DriveInfo {
+    DriveInfo {
+        id: "disk9".into(),
+        os_path: image.to_string_lossy().into_owned(),
+        model: "Test stick".into(),
+        vendor: None,
+        size,
+        bus: Bus::Usb,
+        removable: true,
+        internal: false,
+        is_system: false,
+        label: None,
+        mount_points: Vec::new(),
+    }
+}
+
+fn files_on(image: &Path) -> Vec<String> {
+    let mut device = ImageFile::open(image, 512).unwrap();
+    let partition = read_partition(&mut device).unwrap();
+    let volume = open_volume(&mut device, &partition).unwrap();
+    let mut names = Vec::new();
+    let mut dirs = vec![(volume.root_dir(), String::new())];
+    while let Some((dir, prefix)) = dirs.pop() {
+        for entry in dir.iter() {
+            let entry = entry.unwrap();
+            let name = entry.file_name();
+            if name == "." || name == ".." {
+                continue;
+            }
+            let path = if prefix.is_empty() {
+                name
+            } else {
+                format!("{prefix}/{name}")
+            };
+            if entry.is_dir() {
+                dirs.push((entry.to_dir(), path.clone()));
+            }
+            names.push(path);
+        }
+    }
+    names.sort();
+    names
+}
+
+struct Env {
+    _dir: tempfile::TempDir,
+    root: PathBuf,
+    cache_root: PathBuf,
+    store: JobStore,
+}
+
+fn env() -> Env {
+    let dir = tempfile::tempdir().unwrap();
+    let root = dir.path().to_owned();
+    let cache_root = root.join("cache");
+    Cache::open(&cache_root).unwrap();
+    Env {
+        store: JobStore::new(&root.join("data")),
+        cache_root,
+        root,
+        _dir: dir,
+    }
+}
+
+/// Download stage: everything comes from the local server into the cache.
+async fn download(env: &Env, content: &Content, job_id: &str) {
+    let lock = Mutex::new(());
+    let failures = Mutex::new(FailureLog::default());
+    let record = env.store.get(job_id).unwrap();
+    let (present, missing) = {
+        let (cache, _) = Cache::open(&env.cache_root).unwrap();
+        check_cache(&record, content, &cache, &FailureLog::default()).unwrap()
+    };
+    assert!(present.is_empty());
+    assert_eq!(missing.len(), 1);
+    let downloader = Downloader::new(client().unwrap(), 2);
+    for item in missing {
+        let (tx, _rx) = watch::channel(Progress::default());
+        let fetched = fetch(
+            &downloader,
+            &env.cache_root,
+            &lock,
+            &item,
+            &failures,
+            &Control::new(),
+            &tx,
+        )
+        .await;
+        let Fetched::Done(file) = fetched else {
+            panic!("{fetched:?}");
+        };
+        assert!(file.verified);
+        env.store
+            .update(job_id, |r| {
+                r.record_file(file);
+                if r.all_files_present() {
+                    r.stage = PrepareStage::Drives;
+                }
+                Ok(())
+            })
+            .unwrap();
+    }
+    // A second look finds everything in the cache and downloads nothing.
+    let (cache, _) = Cache::open(&env.cache_root).unwrap();
+    let record = env.store.get(job_id).unwrap();
+    let (present, missing) = check_cache(&record, content, &cache, &FailureLog::default()).unwrap();
+    assert_eq!((present.len(), missing.len()), (1, 0));
+}
+
+fn kind_of(record: &JobRecord) -> impl Fn(&str) -> Option<CoreKind> + '_ {
+    |id| {
+        record
+            .plan
+            .recipe
+            .packages
+            .iter()
+            .find(|p| p.id == id)
+            .map(|p| p.kind)
+    }
+}
+
+async fn start_server(f: &Fixture) -> support::Server {
+    let (toolbox, maps) = (f.toolbox_zip.clone(), f.maps_zip.clone());
+    support::Server::start(move |req, _| match req.path.as_str() {
+        "/toolbox.zip" => support::serve_file(req, &toolbox, "\"t1\"", true),
+        "/maps.zip" => support::serve_file(req, &maps, "\"m1\"", true),
+        _ => support::Reply::status(404),
+    })
+    .await
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn toolbox_from_unit_to_steps() {
+    let f = fixture();
+    let server = start_server(&f).await;
+    let content = catalog(&f, &server);
+    let env = env();
+
+    // Unit, goals, recipe.
+    let car = car("MHI2_ER_VWG11_K4526");
+    let planned = plan_for(&content, &car, &[Goal::Toolbox], false).unwrap();
+    assert_eq!(planned.media.drives.len(), 1);
+    let mut record = JobRecord::new(
+        uuid::Uuid::new_v4().to_string(),
+        car.id.clone(),
+        car.train.clone(),
+        vec![Goal::Toolbox],
+        false,
+        planned,
+        &now(),
+    );
+    env.store.save(&mut record).unwrap();
+
+    // Download.
+    download(&env, &content, &record.id).await;
+    let record = env.store.get(&record.id).unwrap();
+    assert_eq!(record.stage, PrepareStage::Drives);
+
+    // Drives: stage, build the writer job, run it on an image file.
+    let planned = &record.plan.media.drives[0];
+    let (cache, _) = Cache::open(&env.cache_root).unwrap();
+    let staged = stage_drive(
+        planned,
+        &kind_of(&record),
+        &content,
+        &cache,
+        &env.root.join("staging/0"),
+        &AtomicBool::new(false),
+        &mut |_, _| {},
+    )
+    .unwrap();
+    assert_eq!(staged.top_level, ["apps", "backup", "metainfo2.txt"]);
+    let image = env.root.join("stick.img");
+    ImageFile::create(&image, 2304 * MIB, 512).unwrap();
+    let stick = drive(&image, 2304 * MIB);
+    let job = drive_job(JobInput {
+        planned,
+        drive: &stick,
+        staged: &staged,
+        confirm: &Confirm::default(),
+        backup_markers: vec!["backup".into()],
+        saved_backup: None,
+        volume_id: 7,
+    })
+    .unwrap();
+    assert!(matches!(&job.operation, Operation::Format { label, .. } if label == "VAGFIX_TB"));
+    let report = run_on_device(
+        &job,
+        ImageFile::open(&image, 512).unwrap(),
+        &mut |_, _, _| {},
+    )
+    .unwrap();
+    assert!(report.verify.is_clean(), "{:?}", report.verify);
+    assert_eq!(
+        files_on(&image),
+        [
+            "apps",
+            "apps/run.sh",
+            "backup",
+            "backup/placeholder",
+            "metainfo2.txt"
+        ]
+    );
+    env.store
+        .update(&record.id, |r| {
+            r.record_drive(DriveRecord {
+                index: 0,
+                label: planned.label.clone(),
+                size: Some(stick.size),
+                manual: false,
+                verified: true,
+                at: now(),
+            });
+            assert!(r.all_drives_done());
+            r.stage = PrepareStage::Steps;
+            Ok(())
+        })
+        .unwrap();
+
+    // Steps, as saved: closing the app and opening the job again shows them.
+    let record = env.store.get(&record.id).unwrap();
+    let rendered = steps(&record, &content, GuideLanguage::En).unwrap();
+    let main: Vec<(&str, &str)> = rendered
+        .iter()
+        .map(|s| (s.key.as_str(), s.text.as_str()))
+        .collect();
+    assert_eq!(
+        main,
+        [
+            ("prepare/steps/charger", "Connect a charger."),
+            (
+                "toolbox/install/steps/insert",
+                "Insert VAGFIX_TB and install toolbox 1.0."
+            ),
+            ("recovery/if_it_fails/retry", "Try another card."),
+            (
+                "toolbox/install/after_update/check",
+                "Check MHI2_ER_VWG11_K4526."
+            ),
+        ]
+    );
+    assert_eq!(rendered[2].part, StepPart::IfItFails);
+    let uk = steps(&record, &content, GuideLanguage::Uk).unwrap();
+    assert_eq!(uk[0].text, "Connect a charger. (uk)");
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn map_card_is_cleaned_not_formatted() {
+    let f = fixture();
+    let server = start_server(&f).await;
+    let content = catalog(&f, &server);
+    let env = env();
+
+    let car = car("MST2_EU_VW_ZR_P0480T");
+    let planned = plan_for(&content, &car, &[Goal::Maps], false).unwrap();
+    let mut record = JobRecord::new(
+        uuid::Uuid::new_v4().to_string(),
+        car.id.clone(),
+        car.train.clone(),
+        vec![Goal::Maps],
+        false,
+        planned,
+        &now(),
+    );
+    env.store.save(&mut record).unwrap();
+    download(&env, &content, &record.id).await;
+    let record = env.store.get(&record.id).unwrap();
+
+    // The VW map card as it comes out of the car: FAT32, old maps, a file
+    // the job must leave alone.
+    let image = env.root.join("card.img");
+    ImageFile::create(&image, 320 * MIB, 512).unwrap();
+    let card = drive(&image, 320 * MIB);
+    let old = env.root.join("old");
+    std::fs::create_dir_all(old.join("maps/EEC")).unwrap();
+    std::fs::write(old.join("maps/EEC/old.nds"), b"old").unwrap();
+    std::fs::write(old.join("keep.txt"), b"keep").unwrap();
+    let plan = vagflash_media::plan_tree(&old).unwrap();
+    let format = Job {
+        target: Target::of(&card),
+        operation: Operation::Format {
+            label: "VW_MAPS".into(),
+            cluster_size: 4096,
+            volume_id: 1,
+            backup_markers: vec![],
+            saved_backup: None,
+            capacity_check: false,
+        },
+        staging: old.clone(),
+        manifest: vagflash_media::hash_tree(&plan).unwrap(),
+    };
+    run_on_device(
+        &format,
+        ImageFile::open(&image, 512).unwrap(),
+        &mut |_, _, _| {},
+    )
+    .unwrap();
+
+    // The wizard reads the volume for the user to confirm.
+    let read = Job {
+        target: Target::of(&card),
+        operation: Operation::ReadIdentity,
+        staging: PathBuf::new(),
+        manifest: Manifest::default(),
+    };
+    let identity: Identity = run_on_device(
+        &read,
+        ImageFile::open(&image, 512).unwrap(),
+        &mut |_, _, _| {},
+    )
+    .unwrap()
+    .identity
+    .unwrap();
+    assert_eq!(identity.label, "VW_MAPS");
+
+    let planned = &record.plan.media.drives[0];
+    let (cache, _) = Cache::open(&env.cache_root).unwrap();
+    let staged = stage_drive(
+        planned,
+        &kind_of(&record),
+        &content,
+        &cache,
+        &env.root.join("staging/0"),
+        &AtomicBool::new(false),
+        &mut |_, _| {},
+    )
+    .unwrap();
+    let confirm = Confirm {
+        capacity_check: false,
+        identity: None,
+    };
+    let input = |confirm| JobInput {
+        planned,
+        drive: &card,
+        staged: &staged,
+        confirm,
+        backup_markers: vec![],
+        saved_backup: None,
+        volume_id: 1,
+    };
+    assert_eq!(
+        drive_job(input(&confirm)).unwrap_err().code,
+        "prepare_identity_required"
+    );
+    let confirm = Confirm {
+        capacity_check: false,
+        identity: Some(identity),
+    };
+    let job = drive_job(input(&confirm)).unwrap();
+    let Operation::Clean { remove, .. } = &job.operation else {
+        panic!("{:?}", job.operation);
+    };
+    assert_eq!(remove, &["maps", "version.txt"]);
+    let report = run_on_device(
+        &job,
+        ImageFile::open(&image, 512).unwrap(),
+        &mut |_, _, _| {},
+    )
+    .unwrap();
+    assert_eq!(report.removed, ["maps"]);
+    assert!(report.verify.is_clean(), "{:?}", report.verify);
+    assert_eq!(
+        files_on(&image),
+        [
+            "keep.txt",
+            "maps",
+            "maps/EEC",
+            "maps/EEC/data.nds",
+            "version.txt"
+        ]
+    );
+}
+
+#[test]
+fn delphi_units_are_refused_by_name() {
+    let content = Content {
+        families: vec![Family {
+            id: "mib2_standard".into(),
+            name: text("x"),
+            prefixes: vec!["MST2".into()],
+            suppliers: vec![],
+            supported: true,
+            media: None,
+            sources: vec![],
+            checked: date(),
+            todo: None,
+        }],
+        ..Content::default()
+    };
+    let error = plan_for(&content, &car("MST2_EU_VW_ZR_P0480D"), &[Goal::Maps], false).unwrap_err();
+    assert_eq!(error.code, "recipe_supplier_not_supported");
+}

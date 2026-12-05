@@ -1,0 +1,316 @@
+//! One prepare job per file, `jobs/<job id>.json` in the app data dir. The
+//! wizard saves after every stage, and the same files are the job history.
+
+use std::path::{Path, PathBuf};
+use std::sync::Mutex;
+
+use serde::{Deserialize, Serialize};
+use serde_json::Value;
+use vagflash_catalog::Content;
+
+use super::plan::{Goal, Planned, RecipeView, recipe_view};
+use crate::error::{CommandError, CommandResult};
+use crate::garage::write_atomic;
+
+pub const JOBS_DIR: &str = "jobs";
+pub const SCHEMA_VERSION: u32 = 1;
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
+#[serde(rename_all = "snake_case")]
+pub enum PrepareStage {
+    Download,
+    Drives,
+    Steps,
+    Done,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
+#[serde(rename_all = "snake_case")]
+pub enum PrepareOutcome {
+    Success,
+    Failed,
+    Cancelled,
+}
+
+/// A package file once it is in the cache.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
+pub struct FileRecord {
+    pub package: String,
+    pub name: String,
+    #[specta(type = specta_typescript::Number)]
+    pub size: u64,
+    pub sha256: String,
+    /// The SHA-256 matched the catalog.
+    pub verified: bool,
+}
+
+/// A planned drive once it is written. Never a serial number or device path.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
+pub struct DriveRecord {
+    pub index: u32,
+    pub label: Option<String>,
+    /// Bytes of the whole drive; unknown for drives the user prepared.
+    #[specta(type = Option<specta_typescript::Number>)]
+    pub size: Option<u64>,
+    /// Prepared by the user from the staged files, not written by VAG FIX.
+    pub manual: bool,
+    /// Read back and compared with the staged files.
+    pub verified: bool,
+    /// RFC 3339, UTC.
+    pub at: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct JobRecord {
+    pub schema_version: u32,
+    /// UUID v4.
+    pub id: String,
+    pub car_id: String,
+    pub train_before: String,
+    pub goals: Vec<Goal>,
+    pub expert: bool,
+    pub stage: PrepareStage,
+    pub plan: Planned,
+    #[serde(default)]
+    pub files: Vec<FileRecord>,
+    #[serde(default)]
+    pub drives: Vec<DriveRecord>,
+    /// Keys of ticked steps, `procedure/part/step`.
+    #[serde(default)]
+    pub steps_done: Vec<String>,
+    pub app_version: String,
+    /// RFC 3339, UTC.
+    pub created: String,
+    pub updated: String,
+    #[serde(default)]
+    pub finished: Option<String>,
+    #[serde(default)]
+    pub outcome: Option<PrepareOutcome>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, specta::Type)]
+pub struct JobView {
+    pub id: String,
+    pub car_id: String,
+    pub train_before: String,
+    pub goals: Vec<Goal>,
+    pub expert: bool,
+    pub stage: PrepareStage,
+    pub recipe: RecipeView,
+    pub files: Vec<FileRecord>,
+    pub drives: Vec<DriveRecord>,
+    pub steps_done: Vec<String>,
+    pub created: String,
+    pub updated: String,
+    pub finished: Option<String>,
+    pub outcome: Option<PrepareOutcome>,
+}
+
+impl JobRecord {
+    pub fn new(
+        id: String,
+        car_id: String,
+        train: String,
+        goals: Vec<Goal>,
+        expert: bool,
+        plan: Planned,
+        now: &str,
+    ) -> Self {
+        Self {
+            schema_version: SCHEMA_VERSION,
+            id,
+            car_id,
+            train_before: train,
+            goals,
+            expert,
+            stage: PrepareStage::Download,
+            plan,
+            files: Vec::new(),
+            drives: Vec::new(),
+            steps_done: Vec::new(),
+            app_version: env!("CARGO_PKG_VERSION").to_owned(),
+            created: now.to_owned(),
+            updated: now.to_owned(),
+            finished: None,
+            outcome: None,
+        }
+    }
+
+    pub fn view(&self, content: &Content) -> JobView {
+        JobView {
+            id: self.id.clone(),
+            car_id: self.car_id.clone(),
+            train_before: self.train_before.clone(),
+            goals: self.goals.clone(),
+            expert: self.expert,
+            stage: self.stage,
+            recipe: recipe_view(&self.plan, content),
+            files: self.files.clone(),
+            drives: self.drives.clone(),
+            steps_done: self.steps_done.clone(),
+            created: self.created.clone(),
+            updated: self.updated.clone(),
+            finished: self.finished.clone(),
+            outcome: self.outcome,
+        }
+    }
+
+    /// Every package file of the recipe, in recipe order.
+    pub fn wanted_files(&self) -> impl Iterator<Item = (&str, &str)> {
+        self.plan.recipe.packages.iter().flat_map(|p| {
+            p.files
+                .iter()
+                .map(move |f| (p.id.as_str(), f.name.as_str()))
+        })
+    }
+
+    pub fn has_file(&self, package: &str, name: &str) -> bool {
+        self.files
+            .iter()
+            .any(|f| f.package == package && f.name == name)
+    }
+
+    pub fn record_file(&mut self, file: FileRecord) {
+        self.files
+            .retain(|f| !(f.package == file.package && f.name == file.name));
+        self.files.push(file);
+    }
+
+    pub fn record_drive(&mut self, drive: DriveRecord) {
+        self.drives.retain(|d| d.index != drive.index);
+        self.drives.push(drive);
+        self.drives.sort_by_key(|d| d.index);
+    }
+
+    pub fn all_files_present(&self) -> bool {
+        self.wanted_files().all(|(p, n)| self.has_file(p, n))
+    }
+
+    pub fn all_drives_done(&self) -> bool {
+        (0..self.plan.media.drives.len()).all(|i| self.drives.iter().any(|d| d.index as usize == i))
+    }
+
+    pub fn finish(&mut self, outcome: PrepareOutcome, now: &str) {
+        self.outcome = Some(outcome);
+        self.finished = Some(now.to_owned());
+        self.stage = PrepareStage::Done;
+    }
+}
+
+pub fn now() -> String {
+    time::OffsetDateTime::now_utc()
+        .format(&time::format_description::well_known::Rfc3339)
+        .unwrap_or_default()
+}
+
+fn valid_id(id: &str) -> bool {
+    uuid::Uuid::parse_str(id).is_ok()
+}
+
+/// Brings an older file up to date; files from a newer app are refused so
+/// they are never overwritten with less data.
+pub fn migrate(value: Value) -> CommandResult<JobRecord> {
+    let version = value
+        .get("schema_version")
+        .and_then(Value::as_u64)
+        .unwrap_or(0);
+    if version > u64::from(SCHEMA_VERSION) || version == 0 {
+        return Err(CommandError::new("job_unknown_version").with("version", version));
+    }
+    serde_json::from_value(value)
+        .map_err(|e| CommandError::new("job_read_failed").with("reason", e))
+}
+
+pub struct JobStore {
+    dir: PathBuf,
+    lock: Mutex<()>,
+}
+
+impl JobStore {
+    pub fn new(data_dir: &Path) -> Self {
+        Self {
+            dir: data_dir.join(JOBS_DIR),
+            lock: Mutex::new(()),
+        }
+    }
+
+    fn path(&self, id: &str) -> CommandResult<PathBuf> {
+        if !valid_id(id) {
+            return Err(CommandError::new("job_not_found"));
+        }
+        Ok(self.dir.join(format!("{id}.json")))
+    }
+
+    fn read(path: &Path) -> CommandResult<JobRecord> {
+        let text = std::fs::read_to_string(path).map_err(|e| {
+            if e.kind() == std::io::ErrorKind::NotFound {
+                CommandError::new("job_not_found")
+            } else {
+                CommandError::new("job_read_failed").with("reason", e)
+            }
+        })?;
+        let value: Value = serde_json::from_str(&text)
+            .map_err(|e| CommandError::new("job_read_failed").with("reason", e))?;
+        migrate(value)
+    }
+
+    pub fn get(&self, id: &str) -> CommandResult<JobRecord> {
+        let _guard = self.lock.lock().unwrap_or_else(|e| e.into_inner());
+        Self::read(&self.path(id)?)
+    }
+
+    pub fn save(&self, record: &mut JobRecord) -> CommandResult<()> {
+        let _guard = self.lock.lock().unwrap_or_else(|e| e.into_inner());
+        record.schema_version = SCHEMA_VERSION;
+        record.updated = now();
+        let mut bytes = serde_json::to_vec_pretty(record)
+            .map_err(|e| CommandError::new("job_save_failed").with("reason", e))?;
+        bytes.push(b'\n');
+        write_atomic(&self.path(&record.id)?, &bytes)
+            .map_err(|e| CommandError::new("job_save_failed").with("reason", e))
+    }
+
+    /// Read, change and save one job without another command interleaving.
+    pub fn update<T>(
+        &self,
+        id: &str,
+        f: impl FnOnce(&mut JobRecord) -> CommandResult<T>,
+    ) -> CommandResult<(T, JobRecord)> {
+        let mut record = self.get(id)?;
+        let out = f(&mut record)?;
+        self.save(&mut record)?;
+        Ok((out, record))
+    }
+
+    /// Newest first. Files that cannot be read are skipped, not fatal: one
+    /// damaged job must not hide the others.
+    pub fn list(&self) -> Vec<JobRecord> {
+        let _guard = self.lock.lock().unwrap_or_else(|e| e.into_inner());
+        let Ok(entries) = std::fs::read_dir(&self.dir) else {
+            return Vec::new();
+        };
+        let mut jobs: Vec<JobRecord> = entries
+            .filter_map(Result::ok)
+            .map(|e| e.path())
+            .filter(|p| p.extension().is_some_and(|e| e == "json"))
+            .filter_map(|p| match Self::read(&p) {
+                Ok(job) => Some(job),
+                Err(e) => {
+                    tracing::warn!(path = %p.display(), code = %e.code, "skipping job file");
+                    None
+                }
+            })
+            .collect();
+        jobs.sort_by(|a, b| b.created.cmp(&a.created));
+        jobs
+    }
+
+    pub fn delete(&self, id: &str) -> CommandResult<()> {
+        let _guard = self.lock.lock().unwrap_or_else(|e| e.into_inner());
+        match std::fs::remove_file(self.path(id)?) {
+            Ok(()) => Ok(()),
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(()),
+            Err(e) => Err(CommandError::new("job_save_failed").with("reason", e)),
+        }
+    }
+}

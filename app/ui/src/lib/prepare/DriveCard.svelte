@@ -1,0 +1,307 @@
+<script lang="ts">
+  import Alert from '#lib/components/Alert.svelte';
+  import Badge from '#lib/components/Badge.svelte';
+  import Button from '#lib/components/Button.svelte';
+  import Checkbox from '#lib/components/Checkbox.svelte';
+  import CodeText from '#lib/components/CodeText.svelte';
+  import ProgressBar from '#lib/components/ProgressBar.svelte';
+  import Select from '#lib/components/Select.svelte';
+  import { formatBytes } from '#lib/drives/bytes.ts';
+  import { ARM_TIMEOUT_MS, ArmedConfirm } from '#lib/drives/confirm.ts';
+  import { drives } from '#lib/drives/drives.svelte.ts';
+  import { stageLabel } from '#lib/drives/labels.ts';
+  import { errorMessage, i18n } from '#lib/i18n.svelte.ts';
+  import type { PlannedDriveView_Serialize as PlannedDrive } from '#lib/ipc/index.ts';
+  import { m } from '#lib/paraglide/messages.js';
+  import Check from '@lucide/svelte/icons/check';
+  import Eraser from '@lucide/svelte/icons/eraser';
+  import FolderOpen from '@lucide/svelte/icons/folder-open';
+  import HardDriveDownload from '@lucide/svelte/icons/hard-drive-download';
+  import ScanSearch from '@lucide/svelte/icons/scan-search';
+  import { onDestroy } from 'svelte';
+  import { filesystemLabel, roleLabel } from './labels.ts';
+  import { prepare } from './prepare.svelte.ts';
+
+  interface Props {
+    planned: PlannedDrive;
+    /** Clock for the two-step confirmation; tests pass their own. */
+    now?: () => number;
+  }
+
+  let { planned, now = () => Date.now() }: Props = $props();
+
+  const NONE = '';
+  let driveId = $state<string>(NONE);
+  let capacityCheck = $state(false);
+  let armed = $state(false);
+  let backupSaved = $state(false);
+  const confirm = new ArmedConfirm(() => now());
+  let disarmTimer: ReturnType<typeof setTimeout> | undefined;
+
+  const record = $derived(prepare.job?.drives.find((d) => d.index === planned.index) ?? null);
+  const work = $derived(prepare.drives[planned.index] ?? null);
+  const drive = $derived(drives.drives.find((d) => d.id === driveId) ?? null);
+  const busy = $derived(work?.running ?? false);
+  const needsIdentity = $derived(planned.mode === 'clean' && !work?.identity);
+  const size = (bytes: number) => formatBytes(bytes, i18n.current);
+
+  const driveOptions = $derived([
+    { value: NONE, label: m['prepare.drive_choose']() },
+    ...drives.drives.map((d) => ({
+      value: d.id,
+      label: `${d.model} · ${size(d.size)}${d.label ? ` · ${d.label}` : ''}`
+    }))
+  ]);
+
+  function disarm() {
+    confirm.reset();
+    armed = false;
+    clearTimeout(disarmTimer);
+  }
+
+  $effect(() => {
+    const watched = [driveId, capacityCheck, work?.identity?.label];
+    if (watched.length > 0) disarm();
+  });
+
+  // A different drive needs its own identity check.
+  $effect(() => {
+    if (driveId && work?.drive && work.drive.id !== driveId) prepare.forgetDrive(planned.index);
+  });
+
+  onDestroy(() => {
+    clearTimeout(disarmTimer);
+  });
+
+  function activate() {
+    if (!drive) return;
+    if (confirm.activate()) {
+      disarm();
+      backupSaved = false;
+      void prepare.write(planned.index, drive, capacityCheck);
+      return;
+    }
+    armed = confirm.armed;
+    clearTimeout(disarmTimer);
+    disarmTimer = setTimeout(() => {
+      armed = false;
+    }, ARM_TIMEOUT_MS);
+  }
+
+  async function saveBackup() {
+    if (!drive) return;
+    backupSaved = await drives.saveBackup(drive, prepare.carId);
+    drives.dismissJob();
+  }
+</script>
+
+<section class="card" aria-labelledby="drive-{planned.index}">
+  <div class="head">
+    <h3 id="drive-{planned.index}">
+      {m['prepare.drive_title']({
+        index: String(planned.index + 1),
+        roles: planned.roles.map(roleLabel).join(', ')
+      })}
+    </h3>
+    <Badge>{filesystemLabel(planned.filesystem)}</Badge>
+    {#if record}
+      <Badge tone="success">
+        {record.manual ? m['prepare.drive_done_manual']() : m['prepare.drive_done']()}
+      </Badge>
+    {/if}
+  </div>
+
+  <p class="muted">
+    {planned.sizes_complete
+      ? m['prepare.drive_needs']({ size: size(planned.required_size) })
+      : m['prepare.drive_needs_unknown']()}
+    {#if planned.label}
+      · <span class="mono">{planned.label}</span>
+    {/if}
+  </p>
+
+  {#if record}
+    <!-- Nothing more to do for this drive. -->
+  {:else if !planned.writable}
+    <Alert tone="info" title={m['prepare.manual_title']()}>
+      <p>
+        {m['prepare.manual_body']({ filesystem: filesystemLabel(planned.filesystem) })}
+      </p>
+    </Alert>
+    {#if work?.running}
+      <ProgressBar
+        label={m['prepare.staging']()}
+        value={work.total > 0 ? work.done : undefined}
+        max={work.total > 0 ? work.total : undefined}
+      />
+    {/if}
+    {#if work?.manualPath}
+      <span class="label">{m['prepare.manual_folder']()}</span>
+      <CodeText value={work.manualPath} />
+    {/if}
+    {#if work?.error}
+      <Alert tone="danger" title={errorMessage(work.error.code, work.error.params)} />
+    {/if}
+    <div class="actions">
+      <Button
+        icon={FolderOpen}
+        loading={busy}
+        onclick={() => void prepare.stageManual(planned.index)}
+      >
+        {m['prepare.manual_build']()}
+      </Button>
+      <Button
+        variant="primary"
+        icon={Check}
+        disabled={!work?.manualPath}
+        onclick={() => void prepare.confirmManual(planned.index)}
+      >
+        {m['prepare.manual_confirm']()}
+      </Button>
+    </div>
+  {:else}
+    {#if planned.mode === 'format'}
+      <Alert tone="warning" title={m['prepare.format_warning']()} />
+    {:else}
+      <Alert tone="info" title={m['prepare.clean_info']()} />
+    {/if}
+
+    {#if drives.drives.length === 0}
+      <p class="muted">{m['prepare.drive_insert']()}</p>
+    {:else}
+      <Select label={m['prepare.drive_select']()} options={driveOptions} bind:value={driveId} />
+    {/if}
+
+    {#if drive}
+      {#if planned.mode === 'format'}
+        <Checkbox label={m['drives.capacity_check']()} bind:checked={capacityCheck} />
+      {/if}
+      {#if work?.identity}
+        <Alert tone="info" title={m['prepare.identity_found']()}>
+          <p>
+            {m['prepare.identity_body']({
+              label: work.identity.label,
+              size: size(work.identity.size)
+            })}
+          </p>
+        </Alert>
+      {/if}
+    {/if}
+
+    {#if work && busy}
+      <ProgressBar
+        label={work.phase === 'staging'
+          ? m['prepare.staging']()
+          : work.phase === 'identity'
+            ? m['prepare.identity_reading']()
+            : stageLabel(work.stage)}
+        value={work.total > 0 ? work.done : undefined}
+        max={work.total > 0 ? work.total : undefined}
+      />
+      <p class="muted">{m['drives.job_running_hint']()}</p>
+    {/if}
+
+    {#if work?.result && !work.verified}
+      <Alert tone="danger" title={m['drives.verify_failed']()}>
+        <ul>
+          {#each work.result.missing as path (path)}
+            <li>{m['drives.verify_missing']({ path })}</li>
+          {/each}
+          {#each work.result.mismatched as item (item.path)}
+            <li>{m['drives.verify_mismatched']({ path: item.path })}</li>
+          {/each}
+        </ul>
+      </Alert>
+    {/if}
+
+    {#if work?.error?.code === 'backup_not_saved' && !backupSaved}
+      <Alert tone="warning" title={m['drives.backup_found_title']()}>
+        <p>{m['drives.backup_found_body']()}</p>
+      </Alert>
+      <div class="actions">
+        <Button variant="primary" icon={HardDriveDownload} onclick={() => void saveBackup()}>
+          {m['drives.backup_save']()}
+        </Button>
+      </div>
+    {:else if backupSaved}
+      <Alert tone="success" title={m['prepare.backup_saved_retry']()} />
+    {:else if work?.error}
+      <Alert tone="danger" title={errorMessage(work.error.code, work.error.params)} />
+    {/if}
+
+    {#if armed}
+      <Alert tone="danger" title={m['drives.confirm_again']()} />
+    {/if}
+
+    <div class="actions">
+      {#if planned.mode === 'clean'}
+        <Button
+          icon={ScanSearch}
+          disabled={!drive || busy}
+          onclick={() => drive && void prepare.readIdentity(planned.index, drive)}
+        >
+          {m['prepare.identity_read']()}
+        </Button>
+      {/if}
+      <Button
+        variant="danger"
+        icon={Eraser}
+        disabled={!drive || busy || needsIdentity}
+        onclick={activate}
+      >
+        {armed
+          ? m['drives.erase_confirm']()
+          : planned.mode === 'format'
+            ? m['prepare.write_format']()
+            : m['prepare.write_clean']()}
+      </Button>
+    </div>
+  {/if}
+</section>
+
+<style>
+  .card {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+    padding: var(--space-5);
+    border: thin solid var(--color-border-subtle);
+    border-radius: var(--radius-lg);
+    background: var(--color-bg);
+  }
+
+  .head,
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2);
+  }
+
+  h3,
+  p {
+    margin: 0;
+  }
+
+  h3 {
+    font-size: var(--font-size-md);
+    line-height: var(--line-height-md);
+    font-weight: var(--weight-semibold);
+  }
+
+  ul {
+    margin: 0;
+    padding-left: var(--space-5);
+  }
+
+  .muted,
+  .label {
+    color: var(--color-text-muted);
+    font-size: var(--font-size-sm);
+    line-height: var(--line-height-sm);
+  }
+
+  .mono {
+    font-family: var(--font-mono);
+  }
+</style>

@@ -1,4 +1,7 @@
 <script lang="ts">
+  import { goto } from '$app/navigation';
+  import { resolve } from '$app/paths';
+  import { prepare } from '#lib/prepare/prepare.svelte.ts';
   import Badge from '#lib/components/Badge.svelte';
   import Button from '#lib/components/Button.svelte';
   import CodeText from '#lib/components/CodeText.svelte';
@@ -74,7 +77,15 @@
   <p class={['status', status.kind]}>{statusText}</p>
 
   <div class="actions">
-    <Button variant="primary" size="sm" icon={ListChecks} disabled>
+    <Button
+      variant="primary"
+      size="sm"
+      icon={ListChecks}
+      onclick={() => {
+        prepare.forCar(car.id);
+        void goto(resolve('/(app)/prepare'));
+      }}
+    >
       {m['garage.prepare']()}
     </Button>
     <Button size="sm" icon={Pencil} onclick={onedit}>{m['garage.edit']()}</Button>
@@ -99,7 +110,6 @@
       {m['garage.lookup_mib_vault']()}
     </Button>
   </div>
-  <p class="muted hint">{m['garage.prepare_later']()}</p>
 </article>
 
 <style>
@@ -135,11 +145,6 @@
     color: var(--color-text-muted);
     font-size: var(--font-size-sm);
     line-height: var(--line-height-sm);
-  }
-
-  .hint {
-    font-size: var(--font-size-xs);
-    line-height: var(--line-height-xs);
   }
 
   .status {

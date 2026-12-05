@@ -11,6 +11,8 @@ export const commands = {
 	setTheme: (theme: Theme, options?: InvokeOptions) => typedError<null, CommandError>(__TAURI_INVOKE("set_theme", { theme }, options)),
 	getLocale: (options?: InvokeOptions) => __TAURI_INVOKE<Locale>("get_locale", undefined, options),
 	setLocale: (locale: Locale, options?: InvokeOptions) => typedError<null, CommandError>(__TAURI_INVOKE("set_locale", { locale }, options)),
+	getExpertMode: (options?: InvokeOptions) => __TAURI_INVOKE<boolean>("get_expert_mode", undefined, options),
+	setExpertMode: (enabled: boolean, options?: InvokeOptions) => typedError<null, CommandError>(__TAURI_INVOKE("set_expert_mode", { enabled }, options)),
 	catalogInfo: (options?: InvokeOptions) => __TAURI_INVOKE<CatalogInfo | null>("catalog_info", undefined, options),
 	catalogFamilies: (options?: InvokeOptions) => __TAURI_INVOKE<Family_Serialize[]>("catalog_families", undefined, options),
 	/**  The brand's "find the train" procedure, or the generic one. */
@@ -67,6 +69,53 @@ export const commands = {
 	/**  Opens the system file manager with the package's first file selected. */
 	libraryReveal: (packageId: string, options?: InvokeOptions) => typedError<null, CommandError>(__TAURI_INVOKE("library_reveal", { packageId }, options)),
 	libraryDelete: (packageId: string, options?: InvokeOptions) => typedError<LibraryInfo_Serialize, CommandError>(__TAURI_INVOKE("library_delete", { packageId }, options)),
+	/**
+	 *  The recipe for a car and goals, for the Recipe step. Nothing is saved
+	 *  and nothing is downloaded.
+	 */
+	preparePlan: (carId: string, goals: Goal[], options?: InvokeOptions) => typedError<RecipeView_Serialize, CommandError>(__TAURI_INVOKE("prepare_plan", { carId, goals }, options)),
+	/**  Creates the job when the user presses Start. */
+	prepareStart: (carId: string, goals: Goal[], options?: InvokeOptions) => typedError<JobView_Serialize, CommandError>(__TAURI_INVOKE("prepare_start", { carId, goals }, options)),
+	prepareGet: (jobId: string, options?: InvokeOptions) => typedError<JobView_Serialize, CommandError>(__TAURI_INVOKE("prepare_get", { jobId }, options)),
+	/**  Jobs newest first; all of them, or one car's history. */
+	prepareList: (carId: string | null, options?: InvokeOptions) => typedError<JobView_Serialize[], CommandError>(__TAURI_INVOKE("prepare_list", { carId }, options)),
+	prepareDelete: (jobId: string, options?: InvokeOptions) => typedError<null, CommandError>(__TAURI_INVOKE("prepare_delete", { jobId }, options)),
+	/**
+	 *  Reuses cached files and downloads the rest, one file at a time. Files
+	 *  that need the browser come back in `pending`; the wizard imports them
+	 *  and calls [`prepare_refresh_files`].
+	 */
+	prepareDownload: (jobId: string, onProgress: Channel<DownloadEvent_Deserialize>, options?: InvokeOptions) => typedError<DownloadSummary_Serialize, CommandError>(__TAURI_INVOKE("prepare_download", { jobId, onProgress }, options)),
+	/**  Stops the running download or staging step. */
+	prepareCancel: (options?: InvokeOptions) => typedError<null, CommandError>(__TAURI_INVOKE("prepare_cancel", undefined, options)),
+	/**  Records files that reached the cache another way, such as a browser import. */
+	prepareRefreshFiles: (jobId: string, options?: InvokeOptions) => typedError<JobView_Serialize, CommandError>(__TAURI_INVOKE("prepare_refresh_files", { jobId }, options)),
+	/**
+	 *  Reads the label and size of the volume on a drive that will be cleaned,
+	 *  for the user to confirm.
+	 */
+	prepareReadIdentity: (driveId: string, onProgress: Channel<JobProgress>, options?: InvokeOptions) => typedError<IdentityView, CommandError>(__TAURI_INVOKE("prepare_read_identity", { driveId, onProgress }, options)),
+	/**
+	 *  Builds the drive's files, then formats or cleans the drive, writes and
+	 *  verifies them through the privileged writer.
+	 */
+	prepareWriteDrive: (jobId: string, index: number, driveId: string, request: WriteRequest_Deserialize, onStage: Channel<StageProgress>, onProgress: Channel<JobProgress>, options?: InvokeOptions) => typedError<WriteResult_Serialize, CommandError>(__TAURI_INVOKE("prepare_write_drive", { jobId, index, driveId, request, onStage, onProgress }, options)),
+	/**
+	 *  For drives VAG FIX cannot write itself (exFAT): builds the files in a
+	 *  folder and shows it, so the user copies them to a drive they formatted.
+	 */
+	prepareStageManual: (jobId: string, index: number, onStage: Channel<StageProgress>, options?: InvokeOptions) => typedError<string, CommandError>(__TAURI_INVOKE("prepare_stage_manual", { jobId, index, onStage }, options)),
+	prepareConfirmManual: (jobId: string, index: number, options?: InvokeOptions) => typedError<JobView_Serialize, CommandError>(__TAURI_INVOKE("prepare_confirm_manual", { jobId, index }, options)),
+	prepareSteps: (jobId: string, language: GuideLanguage, options?: InvokeOptions) => typedError<StepView_Serialize[], CommandError>(__TAURI_INVOKE("prepare_steps", { jobId, language }, options)),
+	prepareSetStep: (jobId: string, key: string, done: boolean, options?: InvokeOptions) => typedError<JobView_Serialize, CommandError>(__TAURI_INVOKE("prepare_set_step", { jobId, key, done }, options)),
+	/**
+	 *  Moves between the stages a job has reached, for the wizard's back and
+	 *  next buttons. Finishing goes through [`prepare_finish`].
+	 */
+	prepareSetStage: (jobId: string, stage: PrepareStage, options?: InvokeOptions) => typedError<JobView_Serialize, CommandError>(__TAURI_INVOKE("prepare_set_stage", { jobId, stage }, options)),
+	prepareFinish: (jobId: string, outcome: PrepareOutcome, options?: InvokeOptions) => typedError<JobView_Serialize, CommandError>(__TAURI_INVOKE("prepare_finish", { jobId, outcome }, options)),
+	/**  The report text and issue URL; the UI shows the text before it opens the URL. */
+	prepareReport: (jobId: string, options?: InvokeOptions) => typedError<ReportView, CommandError>(__TAURI_INVOKE("prepare_report", { jobId }, options)),
 };
 
 /** Events */
@@ -118,6 +167,11 @@ export type BackupView_Serialize = {
 };
 
 export type Brand = "volkswagen" | "skoda" | "seat" | "cupra" | "audi";
+
+export type BrowserSource = {
+	source: string,
+	url: string,
+};
 
 export type CacheInfo = CacheInfo_Serialize | CacheInfo_Deserialize;
 
@@ -285,7 +339,70 @@ export type DecodedTrain_Serialize = {
 	raw_parts: string[],
 };
 
+export type DownloadEvent = DownloadEvent_Serialize | DownloadEvent_Deserialize;
+
+export type DownloadEvent_Deserialize = {
+	package: string,
+	file: string,
+	phase: DownloadPhase,
+	done: number,
+	total?: number | null,
+};
+
+export type DownloadEvent_Serialize = {
+	package: string,
+	file: string,
+	phase: DownloadPhase,
+	done: number,
+	total: number | null,
+};
+
+export type DownloadPhase = "queued" | "connecting" | "downloading" | "paused" | "retrying" | "verifying" | "done";
+
+export type DownloadSummary = DownloadSummary_Serialize | DownloadSummary_Deserialize;
+
+export type DownloadSummary_Deserialize = {
+	job: JobView_Deserialize,
+	pending: PendingFile_Deserialize[],
+};
+
+export type DownloadSummary_Serialize = {
+	job: JobView_Serialize,
+	pending: PendingFile_Serialize[],
+};
+
 export type DriveBus = "usb" | "sd";
+
+/**  A planned drive once it is written. Never a serial number or device path. */
+export type DriveRecord = DriveRecord_Serialize | DriveRecord_Deserialize;
+
+/**  A planned drive once it is written. Never a serial number or device path. */
+export type DriveRecord_Deserialize = {
+	index: number,
+	label?: string | null,
+	/**  Bytes of the whole drive; unknown for drives the user prepared. */
+	size?: number | null,
+	/**  Prepared by the user from the staged files, not written by VAG FIX. */
+	manual: boolean,
+	/**  Read back and compared with the staged files. */
+	verified: boolean,
+	/**  RFC 3339, UTC. */
+	at: string,
+};
+
+/**  A planned drive once it is written. Never a serial number or device path. */
+export type DriveRecord_Serialize = {
+	index: number,
+	label: string | null,
+	/**  Bytes of the whole drive; unknown for drives the user prepared. */
+	size: number | null,
+	/**  Prepared by the user from the staged files, not written by VAG FIX. */
+	manual: boolean,
+	/**  Read back and compared with the staged files. */
+	verified: boolean,
+	/**  RFC 3339, UTC. */
+	at: string,
+};
 
 export type DriveView = DriveView_Serialize | DriveView_Deserialize;
 
@@ -354,6 +471,16 @@ export type Family_Serialize = {
 	todo?: string,
 };
 
+/**  A package file once it is in the cache. */
+export type FileRecord = {
+	package: string,
+	name: string,
+	size: number,
+	sha256: string,
+	/**  The SHA-256 matched the catalog. */
+	verified: boolean,
+};
+
 export type Filesystem = "fat32" | "exfat" | "ntfs";
 
 /**  What the garage card says about a car's firmware. */
@@ -363,6 +490,17 @@ export type FormatRequest = {
 	label: string,
 	cluster_size: number,
 	capacity_check: boolean,
+};
+
+export type Goal = "firmware" | "toolbox" | "maps" | "poi" | "logos" | "gracenote" | 
+/**  A procedure, not a package; expert mode only. */
+"region_conversion";
+
+export type GuideLanguage = "en" | "uk";
+
+export type IdentityView = {
+	label: string,
+	size: number,
 };
 
 export type ImportEventView = { kind: "waiting" } | { kind: "downloading"; name: string; size: number } | { kind: "checking"; name: string; done: number; total: number } | { kind: "rejected"; name: string; reason: RejectionView } | { kind: "needs_confirmation"; name: string; size: number; sha256: string };
@@ -390,6 +528,42 @@ export type JobResult = {
 };
 
 export type JobStage = "prepare" | "capacity" | "format" | "write" | "verify" | "eject";
+
+export type JobView = JobView_Serialize | JobView_Deserialize;
+
+export type JobView_Deserialize = {
+	id: string,
+	car_id: string,
+	train_before: string,
+	goals: Goal[],
+	expert: boolean,
+	stage: PrepareStage,
+	recipe: RecipeView_Deserialize,
+	files: FileRecord[],
+	drives: DriveRecord_Deserialize[],
+	steps_done: string[],
+	created: string,
+	updated: string,
+	finished?: string | null,
+	outcome?: PrepareOutcome | null,
+};
+
+export type JobView_Serialize = {
+	id: string,
+	car_id: string,
+	train_before: string,
+	goals: Goal[],
+	expert: boolean,
+	stage: PrepareStage,
+	recipe: RecipeView_Serialize,
+	files: FileRecord[],
+	drives: DriveRecord_Serialize[],
+	steps_done: string[],
+	created: string,
+	updated: string,
+	finished: string | null,
+	outcome: PrepareOutcome | null,
+};
 
 export type LibraryFile = {
 	name: string,
@@ -469,6 +643,8 @@ export type MediaRules_Serialize = {
 	min_size?: number | null,
 };
 
+export type MediumMode = "format" | "clean";
+
 export type MediumRole = "toolbox" | "firmware" | "maps" | "extras";
 
 export type MismatchProblem = "expected_file" | "expected_dir" | "size" | "hash";
@@ -490,12 +666,75 @@ files: string[]; count: number };
 
 export type PackageKind = "firmware" | "toolbox" | "maps" | "poi" | "logos" | "gracenote";
 
+export type PendingFile = PendingFile_Serialize | PendingFile_Deserialize;
+
+export type PendingFile_Deserialize = {
+	package: string,
+	file: string,
+	size?: number | null,
+	/**  Pages for the browser-assisted import, best first. */
+	browser: BrowserSource[],
+	/**  Set when the file could not be fetched at all. */
+	error?: CommandError | null,
+};
+
+export type PendingFile_Serialize = {
+	package: string,
+	file: string,
+	size: number | null,
+	/**  Pages for the browser-assisted import, best first. */
+	browser: BrowserSource[],
+	/**  Set when the file could not be fetched at all. */
+	error: CommandError | null,
+};
+
+export type PlannedDriveView = PlannedDriveView_Serialize | PlannedDriveView_Deserialize;
+
+export type PlannedDriveView_Deserialize = {
+	index: number,
+	roles: MediumRole[],
+	label?: string | null,
+	filesystem: Filesystem,
+	mode: MediumMode,
+	cluster_size?: number | null,
+	packages: string[],
+	required_size: number,
+	sizes_complete: boolean,
+	/**  VAG FIX writes only FAT32 itself; other drives are prepared by hand. */
+	writable: boolean,
+};
+
+export type PlannedDriveView_Serialize = {
+	index: number,
+	roles: MediumRole[],
+	label: string | null,
+	filesystem: Filesystem,
+	mode: MediumMode,
+	cluster_size: number | null,
+	packages: string[],
+	required_size: number,
+	sizes_complete: boolean,
+	/**  VAG FIX writes only FAT32 itself; other drives are prepared by hand. */
+	writable: boolean,
+};
+
+export type PrepareOutcome = "success" | "failed" | "cancelled";
+
+export type PrepareStage = "download" | "drives" | "steps" | "done";
+
 export type Procedure = Procedure_Serialize | Procedure_Deserialize;
+
+/**  Goals that are procedures rather than packages. */
+export type ProcedureGoal = "region_conversion";
 
 export type Procedure_Deserialize = {
 	id: string,
 	title: Text,
 	applies_to?: AppliesTo_Deserialize,
+	goal?: ProcedureGoal | null,
+	expert_only?: boolean,
+	/**  Procedures whose main steps come first. */
+	before?: string[],
 	steps: Step_Deserialize[],
 	/**  Required for procedures that install a package. */
 	if_it_fails?: Section_Deserialize | null,
@@ -516,6 +755,10 @@ export type Procedure_Serialize = {
 	id: string,
 	title: Text,
 	applies_to: AppliesTo_Serialize,
+	goal?: ProcedureGoal,
+	expert_only?: boolean,
+	/**  Procedures whose main steps come first. */
+	before?: string[],
 	steps: Step_Serialize[],
 	/**  Required for procedures that install a package. */
 	if_it_fails?: Section_Serialize,
@@ -532,7 +775,93 @@ export type Procedure_Serialize = {
 	todo?: string,
 };
 
+export type ReasonView = "goal" | "intermediate" | "required";
+
+export type RecipeFileView = RecipeFileView_Serialize | RecipeFileView_Deserialize;
+
+export type RecipeFileView_Deserialize = {
+	name: string,
+	size?: number | null,
+	/**  The catalog has a SHA-256 for the file. */
+	checksum: boolean,
+};
+
+export type RecipeFileView_Serialize = {
+	name: string,
+	size: number | null,
+	/**  The catalog has a SHA-256 for the file. */
+	checksum: boolean,
+};
+
+export type RecipePackageView = RecipePackageView_Serialize | RecipePackageView_Deserialize;
+
+export type RecipePackageView_Deserialize = {
+	id: string,
+	kind: PackageKind,
+	name?: Text | null,
+	version: string,
+	reason: ReasonView,
+	files: RecipeFileView_Deserialize[],
+	role: MediumRole,
+	expert_only: boolean,
+};
+
+export type RecipePackageView_Serialize = {
+	id: string,
+	kind: PackageKind,
+	name: Text | null,
+	version: string,
+	reason: ReasonView,
+	files: RecipeFileView_Serialize[],
+	role: MediumRole,
+	expert_only: boolean,
+};
+
+export type RecipeView = RecipeView_Serialize | RecipeView_Deserialize;
+
+export type RecipeView_Deserialize = {
+	packages: RecipePackageView_Deserialize[],
+	drives: PlannedDriveView_Deserialize[],
+	warnings: RecipeWarningView_Deserialize[],
+	target_build?: string | null,
+	up_to_date: PackageKind[],
+	procedures: string[],
+};
+
+export type RecipeView_Serialize = {
+	packages: RecipePackageView_Serialize[],
+	drives: PlannedDriveView_Serialize[],
+	warnings: RecipeWarningView_Serialize[],
+	target_build: string | null,
+	up_to_date: PackageKind[],
+	procedures: string[],
+};
+
+export type RecipeWarningView = RecipeWarningView_Serialize | RecipeWarningView_Deserialize;
+
+export type RecipeWarningView_Deserialize = {
+	id: string,
+	severity: Severity,
+	symptom?: Text | null,
+	cause?: Text | null,
+	fix?: Text | null,
+};
+
+export type RecipeWarningView_Serialize = {
+	id: string,
+	severity: Severity,
+	symptom: Text | null,
+	cause: Text | null,
+	fix: Text | null,
+};
+
 export type RejectionView = { kind: "wrong_size"; expected: number; actual: number } | { kind: "wrong_hash" } | { kind: "empty" } | { kind: "declined" };
+
+export type ReportView = {
+	title: string,
+	body: string,
+	url: string,
+};
 
 /**
  *  A closing part of a procedure: its own steps, or the steps of a shared
@@ -551,6 +880,13 @@ export type Section_Deserialize = ({ procedure: string }) & { steps?: never } | 
  *  procedure such as general recovery.
  */
 export type Section_Serialize = ({ procedure: string }) & { steps?: never } | ({ steps: Step_Serialize[] }) & { procedure?: never };
+
+export type Severity = "info" | "warning" | "danger";
+
+export type StageProgress = {
+	done: number,
+	total: number,
+};
 
 export type Step = Step_Serialize | Step_Deserialize;
 
@@ -573,7 +909,41 @@ export type StepCondition_Serialize = {
 	expert?: boolean,
 };
 
+export type StepPart = "steps" | "if_it_fails" | "after_update";
+
 export type StepType = "prepare" | "car_action" | "menu_path" | "wait" | "check" | "warning" | "decision";
+
+export type StepView = StepView_Serialize | StepView_Deserialize;
+
+export type StepView_Deserialize = {
+	/**  Stable within a job: `procedure/part/step`, what `steps_done` holds. */
+	key: string,
+	procedure: string,
+	procedure_title: string,
+	part: StepPart,
+	id: string,
+	kind: StepType,
+	text: string,
+	detail?: string | null,
+	menu: string[],
+	duration?: number | null,
+	sources: string[],
+};
+
+export type StepView_Serialize = {
+	/**  Stable within a job: `procedure/part/step`, what `steps_done` holds. */
+	key: string,
+	procedure: string,
+	procedure_title: string,
+	part: StepPart,
+	id: string,
+	kind: StepType,
+	text: string,
+	detail: string | null,
+	menu: string[],
+	duration: number | null,
+	sources: string[],
+};
 
 export type Step_Deserialize = {
 	id: string,
@@ -640,6 +1010,34 @@ export type VerifyResult_Serialize = {
 };
 
 export type VerifyStage = "hashing" | "extracting" | "checking";
+
+export type WriteRequest = WriteRequest_Serialize | WriteRequest_Deserialize;
+
+export type WriteRequest_Deserialize = {
+	capacity_check: boolean,
+	/**  For clean-mode drives: the volume the user confirmed. */
+	identity?: IdentityView | null,
+};
+
+export type WriteRequest_Serialize = {
+	capacity_check: boolean,
+	/**  For clean-mode drives: the volume the user confirmed. */
+	identity: IdentityView | null,
+};
+
+export type WriteResult = WriteResult_Serialize | WriteResult_Deserialize;
+
+export type WriteResult_Deserialize = {
+	job: JobView_Deserialize,
+	result: JobResult,
+	verified: boolean,
+};
+
+export type WriteResult_Serialize = {
+	job: JobView_Serialize,
+	result: JobResult,
+	verified: boolean,
+};
 
 /* Tauri Specta runtime */
 async function typedError<T, E>(result: Promise<T>): Promise<{ status: "ok"; data: T } | { status: "error"; error: E }> {

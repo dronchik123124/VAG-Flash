@@ -13,7 +13,9 @@ mod windows;
 
 use std::path::Path;
 
-pub use job::{Job, JobError, JobReport, Operation, Stage, Target, run_on_device, validate};
+pub use job::{
+    Identity, Job, JobError, JobReport, Operation, Stage, Target, run_on_device, validate,
+};
 pub use protocol::{Message, receive, send, send_job, serve};
 #[cfg(windows)]
 pub use windows::{valid_pipe_name, writer_main};

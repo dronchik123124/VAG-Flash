@@ -23,6 +23,10 @@ impl CacheLock {
     pub fn lock(&self) -> std::sync::MutexGuard<'_, ()> {
         self.0.lock().unwrap_or_else(|e| e.into_inner())
     }
+
+    pub fn mutex(&self) -> &Mutex<()> {
+        &self.0
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, specta::Type)]

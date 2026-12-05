@@ -4,8 +4,8 @@ use serde::{Deserialize, Serialize};
 use vagflash_media::{
     BlockDevice, DriveInfo, FormatOptions, Manifest, MediaError, VerifyReport, VolumeIdentity,
     VolumeLabel, check_backup_saved, check_capacity, check_format, clean_volume, format_fat32,
-    hash_tree, is_target, open_volume, plan_partition, plan_tree, save_backup, verify_volume,
-    write_partition_table, write_tree,
+    hash_tree, is_target, open_volume, plan_partition, plan_tree, read_identity, save_backup,
+    verify_volume, write_partition_table, write_tree,
 };
 
 /// Everything the writer needs, sent from the app to the privileged side.
@@ -72,6 +72,16 @@ pub enum Operation {
         markers: Vec<String>,
         destination: PathBuf,
     },
+    /// Read only: the label and size of the FAT32 volume, for the user to
+    /// confirm before a [`Operation::Clean`] job.
+    ReadIdentity,
+}
+
+/// [`VolumeIdentity`] as it crosses the process boundary.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Identity {
+    pub label: String,
+    pub size: u64,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -96,6 +106,9 @@ pub struct JobReport {
     /// The drive was ejected after the job. Only macOS ejects.
     #[serde(default)]
     pub ejected: bool,
+    /// What [`Operation::ReadIdentity`] found.
+    #[serde(default)]
+    pub identity: Option<Identity>,
 }
 
 #[derive(Debug, thiserror::Error)]
@@ -208,6 +221,17 @@ pub fn run_on_device<D: BlockDevice>(
             progress(Stage::Prepare, 1, 1);
             Ok(JobReport {
                 backup: Some(backup),
+                ..JobReport::default()
+            })
+        }
+        Operation::ReadIdentity => {
+            let found = read_identity(&mut device)?;
+            progress(Stage::Prepare, 1, 1);
+            Ok(JobReport {
+                identity: Some(Identity {
+                    label: found.label,
+                    size: found.size,
+                }),
                 ..JobReport::default()
             })
         }

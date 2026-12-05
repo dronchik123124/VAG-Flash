@@ -169,7 +169,7 @@ pub struct JobResult {
 }
 
 impl JobResult {
-    fn of(report: &JobReport) -> Self {
+    pub(crate) fn of(report: &JobReport) -> Self {
         let verify = &report.verify;
         Self {
             missing: verify.missing.clone(),
@@ -250,6 +250,39 @@ impl Drop for Busy<'_> {
     }
 }
 
+/// Holds the one-job-at-a-time flag for callers outside this module, such
+/// as the Prepare wizard, so its jobs and the Drives page never overlap.
+pub(crate) struct Exclusive<R: Runtime>(AppHandle<R>);
+
+impl<R: Runtime> Exclusive<R> {
+    pub(crate) fn take(app: &AppHandle<R>) -> CommandResult<Self> {
+        state(app)?
+            .busy
+            .compare_exchange(false, true, Ordering::SeqCst, Ordering::SeqCst)
+            .map_err(|_| CommandError::new("drive_job_running"))?;
+        Ok(Self(app.clone()))
+    }
+}
+
+impl<R: Runtime> Drop for Exclusive<R> {
+    fn drop(&mut self) {
+        if let Ok(state) = state(&self.0) {
+            state.busy.store(false, Ordering::SeqCst);
+        }
+    }
+}
+
+pub(crate) fn markers_of<R: Runtime>(app: &AppHandle<R>) -> Vec<String> {
+    match app.try_state::<CatalogState>() {
+        Some(catalog) => backup_markers(&catalog.catalog()),
+        None => Vec::new(),
+    }
+}
+
+pub(crate) fn saved_backup_of<R: Runtime>(app: &AppHandle<R>, drive_id: &str) -> Option<PathBuf> {
+    state(app).ok().and_then(|s| s.saved_backup(drive_id))
+}
+
 pub fn init<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<()> {
     let state = DrivesState {
         busy: AtomicBool::new(false),
@@ -301,7 +334,7 @@ pub fn job_error(error: &JobError) -> CommandError {
 
 /// The confirmed drive from a fresh list, so a stale UI cannot name a drive
 /// that is gone or no longer a target.
-fn find_target(drive_id: &str) -> CommandResult<DriveInfo> {
+pub(crate) fn find_target(drive_id: &str) -> CommandResult<DriveInfo> {
     list_targets()
         .map_err(|e| media_error(&e))?
         .into_iter()
@@ -393,7 +426,7 @@ fn writer_path() -> PathBuf {
         .unwrap_or_else(|| PathBuf::from(name))
 }
 
-async fn run_job(job: Job, channel: Channel<JobProgress>) -> CommandResult<JobReport> {
+pub(crate) async fn run_job(job: Job, channel: Channel<JobProgress>) -> CommandResult<JobReport> {
     tauri::async_runtime::spawn_blocking(move || {
         let mut throttle = Throttle::new();
         let mut progress = |stage: Stage, done: u64, total: u64| {
@@ -414,7 +447,7 @@ async fn run_job(job: Job, channel: Channel<JobProgress>) -> CommandResult<JobRe
     .map_err(|_| CommandError::new("unknown"))?
 }
 
-fn random_u32() -> u32 {
+pub(crate) fn random_u32() -> u32 {
     let bytes = uuid::Uuid::new_v4().into_bytes();
     u32::from_le_bytes([bytes[0], bytes[1], bytes[2], bytes[3]])
 }

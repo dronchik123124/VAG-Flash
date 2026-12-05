@@ -5631,8 +5631,10 @@ dependencies = [
  "vagflash-core",
  "vagflash-elevate",
  "vagflash-fetch",
+ "vagflash-guide",
  "vagflash-media",
  "vagflash-verify",
+ "zip",
 ]
 
 [[package]]
