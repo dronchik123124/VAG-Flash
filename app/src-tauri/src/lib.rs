@@ -7,6 +7,7 @@ mod garage;
 mod identify;
 mod import;
 mod ipc;
+mod library;
 mod locale;
 mod settings;
 mod theme;
@@ -38,6 +39,7 @@ pub fn run() {
             builder.mount_events(app);
             cache::init(app.handle());
             import::init(app.handle());
+            library::init(app.handle());
             catalog::init(app.handle())?;
             garage::init(app.handle())?;
             drives::init(app.handle())?;

@@ -1,7 +1,9 @@
-//! Package verification: `metainfo2.txt` payload hashes and safe archive extraction.
+//! Package verification: `metainfo2.txt` payload hashes, safe archive
+//! extraction and re-checking downloaded packages.
 
 pub mod archive;
 pub mod metainfo;
+pub mod package;
 
 pub use archive::{
     ArchiveError, ArchiveKind, ArchiveSource, Extracted, Member, Progress, extract, list,
@@ -10,6 +12,7 @@ pub use metainfo::{
     Check, Compatibility, FileCheck, FileStatus, Metainfo, MetainfoError, NameCheck, Payload,
     PayloadError, Role, Unit, Verdict, VerifyReport,
 };
+pub use package::{Outcome, PackageError, PackageFile, verify_package};
 
 pub(crate) fn hex(bytes: &[u8]) -> String {
     use std::fmt::Write;

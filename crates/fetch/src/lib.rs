@@ -10,7 +10,9 @@ pub mod limiter;
 pub mod retry;
 pub mod sources;
 
-pub use cache::{Cache, CacheError, CacheUsage, Entry, INDEX_FILE, RepairReport, check_space};
+pub use cache::{
+    Cache, CacheError, CacheUsage, Entry, INDEX_FILE, RepairReport, Verification, check_space,
+};
 pub use download::{
     Completed, Control, DEFAULT_CONCURRENCY, DownloadError, Downloader, Phase, Progress, Request,
     client,

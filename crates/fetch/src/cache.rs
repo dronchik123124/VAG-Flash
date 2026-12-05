@@ -62,6 +62,21 @@ fn io_err(path: &Path) -> impl FnOnce(std::io::Error) -> CacheError + '_ {
     }
 }
 
+/// How a cached file was last shown to be the right one.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Verification {
+    /// Nothing to check it against: no catalog hash and no `metainfo2.txt`.
+    #[default]
+    Unverified,
+    /// Matches the SHA-256 in the catalog.
+    Catalog,
+    /// The package's own `metainfo2.txt` checksums all match.
+    Metainfo,
+    /// The last check found a mismatch or a damaged file.
+    Failed,
+}
+
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Entry {
     pub package: String,
@@ -71,6 +86,12 @@ pub struct Entry {
     /// Unix seconds.
     pub added: u64,
     pub last_used: u64,
+    // Defaulted so indexes written before these fields still load.
+    #[serde(default)]
+    pub verification: Verification,
+    /// Unix seconds of the last check that set `verification`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub verified_at: Option<u64>,
 }
 
 impl Entry {
@@ -300,6 +321,8 @@ impl Cache {
             size,
             added: time,
             last_used: time,
+            verification: Verification::Unverified,
+            verified_at: None,
         };
         let old = self.get(package, file).cloned();
         self.entries
@@ -325,6 +348,31 @@ impl Cache {
             self.save()?;
         }
         Ok(())
+    }
+
+    /// Records a check result for one file of a package, or for all of them
+    /// when `file` is `None`. Returns how many entries were updated.
+    pub fn mark(
+        &mut self,
+        package: &str,
+        file: Option<&str>,
+        verification: Verification,
+    ) -> Result<usize, CacheError> {
+        let time = now();
+        let mut changed = 0;
+        for entry in self
+            .entries
+            .iter_mut()
+            .filter(|e| e.package == package && file.is_none_or(|f| e.file == f))
+        {
+            entry.verification = verification;
+            entry.verified_at = Some(time);
+            changed += 1;
+        }
+        if changed > 0 {
+            self.save()?;
+        }
+        Ok(changed)
     }
 
     pub fn remove(&mut self, package: &str, file: &str) -> Result<bool, CacheError> {
@@ -770,6 +818,67 @@ mod tests {
         cache.entries[0].last_used = 0;
         cache.touch("p", "a").unwrap();
         assert!(cache.get("p", "a").unwrap().last_used > 0);
+    }
+
+    #[test]
+    fn mark_records_the_check_and_survives_reopen() {
+        let (root, scratch) = setup();
+        let (mut cache, _) = Cache::open(root.path()).unwrap();
+        for name in ["a.zip.001", "a.zip.002"] {
+            let data = name.as_bytes();
+            cache
+                .insert("fw", name, &source(scratch.path(), name, data), &sha(data))
+                .unwrap();
+        }
+        cache
+            .insert("other", "b", &source(scratch.path(), "b", b"b"), &sha(b"b"))
+            .unwrap();
+        assert_eq!(
+            cache.get("fw", "a.zip.001").unwrap().verification,
+            Verification::Unverified
+        );
+        assert_eq!(
+            cache
+                .mark("fw", Some("a.zip.002"), Verification::Catalog)
+                .unwrap(),
+            1
+        );
+        assert_eq!(cache.mark("fw", None, Verification::Metainfo).unwrap(), 2);
+        assert_eq!(cache.mark("gone", None, Verification::Failed).unwrap(), 0);
+
+        let (cache, _) = Cache::open(root.path()).unwrap();
+        for name in ["a.zip.001", "a.zip.002"] {
+            let entry = cache.get("fw", name).unwrap();
+            assert_eq!(entry.verification, Verification::Metainfo);
+            assert!(entry.verified_at.is_some());
+        }
+        assert_eq!(
+            cache.get("other", "b").unwrap().verification,
+            Verification::Unverified
+        );
+    }
+
+    #[test]
+    fn index_without_verification_fields_still_loads() {
+        let (root, scratch) = setup();
+        let (mut cache, _) = Cache::open(root.path()).unwrap();
+        let entry = cache
+            .insert("p", "a", &source(scratch.path(), "a", b"a"), &sha(b"a"))
+            .unwrap();
+        drop(cache);
+        let old = serde_json::json!({
+            "schema_version": 1,
+            "entries": [{
+                "package": "p", "file": "a", "sha256": entry.sha256,
+                "size": 1, "added": 5, "last_used": 6
+            }]
+        });
+        fs::write(root.path().join(INDEX_FILE), old.to_string()).unwrap();
+        let (cache, report) = Cache::open(root.path()).unwrap();
+        assert!(report.dropped.is_empty());
+        let entry = cache.get("p", "a").unwrap();
+        assert_eq!(entry.verification, Verification::Unverified);
+        assert_eq!(entry.verified_at, None);
     }
 
     #[test]

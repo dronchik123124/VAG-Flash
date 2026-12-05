@@ -57,6 +57,16 @@ export const commands = {
 	/**  Answers the question about a file the catalog has no hash for. */
 	browserImportConfirm: (accept: boolean, options?: InvokeOptions) => typedError<null, CommandError>(__TAURI_INVOKE("browser_import_confirm", { accept }, options)),
 	browserImportCancel: (options?: InvokeOptions) => typedError<null, CommandError>(__TAURI_INVOKE("browser_import_cancel", undefined, options)),
+	libraryList: (options?: InvokeOptions) => typedError<LibraryInfo_Serialize, CommandError>(__TAURI_INVOKE("library_list", undefined, options)),
+	/**
+	 *  Checks a package again: every file against the hash it was stored under
+	 *  and the catalog, then the package's own `metainfo2.txt` if it has one.
+	 */
+	libraryVerify: (packageId: string, onProgress: Channel<VerifyProgress>, options?: InvokeOptions) => typedError<VerifyResult_Serialize, CommandError>(__TAURI_INVOKE("library_verify", { packageId, onProgress }, options)),
+	libraryVerifyCancel: (options?: InvokeOptions) => typedError<null, CommandError>(__TAURI_INVOKE("library_verify_cancel", undefined, options)),
+	/**  Opens the system file manager with the package's first file selected. */
+	libraryReveal: (packageId: string, options?: InvokeOptions) => typedError<null, CommandError>(__TAURI_INVOKE("library_reveal", { packageId }, options)),
+	libraryDelete: (packageId: string, options?: InvokeOptions) => typedError<LibraryInfo_Serialize, CommandError>(__TAURI_INVOKE("library_delete", { packageId }, options)),
 };
 
 /** Events */
@@ -381,6 +391,68 @@ export type JobResult = {
 
 export type JobStage = "prepare" | "capacity" | "format" | "write" | "verify" | "eject";
 
+export type LibraryFile = {
+	name: string,
+	size: number,
+	verification: VerificationView,
+};
+
+export type LibraryInfo = LibraryInfo_Serialize | LibraryInfo_Deserialize;
+
+export type LibraryInfo_Deserialize = {
+	packages: LibraryPackage_Deserialize[],
+	path: string,
+	/**  Everything in the cache folder, partial downloads included. */
+	used: number,
+	free?: number | null,
+};
+
+export type LibraryInfo_Serialize = {
+	packages: LibraryPackage_Serialize[],
+	path: string,
+	/**  Everything in the cache folder, partial downloads included. */
+	used: number,
+	free: number | null,
+};
+
+export type LibraryPackage = LibraryPackage_Serialize | LibraryPackage_Deserialize;
+
+export type LibraryPackage_Deserialize = {
+	id: string,
+	/**  `None` for packages a catalog update has since removed. */
+	name?: Text | null,
+	kind?: PackageKind | null,
+	version?: string | null,
+	size: number,
+	files: LibraryFile[],
+	/**  Catalog files of this package that are not in the cache. */
+	missing: string[],
+	/**  The weakest state of its files. */
+	verification: VerificationView,
+	/**  Unix seconds of the oldest check behind `verification`. */
+	verified_at?: number | null,
+	added: number,
+	last_used: number,
+};
+
+export type LibraryPackage_Serialize = {
+	id: string,
+	/**  `None` for packages a catalog update has since removed. */
+	name: Text | null,
+	kind: PackageKind | null,
+	version: string | null,
+	size: number,
+	files: LibraryFile[],
+	/**  Catalog files of this package that are not in the cache. */
+	missing: string[],
+	/**  The weakest state of its files. */
+	verification: VerificationView,
+	/**  Unix seconds of the oldest check behind `verification`. */
+	verified_at: number | null,
+	added: number,
+	last_used: number,
+};
+
 export type Locale = "en" | "uk";
 
 export type MediaRules = MediaRules_Serialize | MediaRules_Deserialize;
@@ -403,6 +475,16 @@ export type MismatchView = {
 	path: string,
 	problem: MismatchProblem,
 };
+
+export type OutcomeView = OutcomeView_Serialize | OutcomeView_Deserialize;
+
+export type OutcomeView_Deserialize = { kind: "catalog" } | { kind: "metainfo"; release?: string | null } | { kind: "unverified" } | { kind: "damaged"; file: string } | { kind: "catalog_mismatch"; file: string } | { kind: "metainfo_mismatch"; 
+/**  The first few failing payload paths. */
+files: string[]; count: number };
+
+export type OutcomeView_Serialize = { kind: "catalog" } | { kind: "metainfo"; release: string | null } | { kind: "unverified" } | { kind: "damaged"; file: string } | { kind: "catalog_mismatch"; file: string } | { kind: "metainfo_mismatch"; 
+/**  The first few failing payload paths. */
+files: string[]; count: number };
 
 export type PackageKind = "firmware" | "toolbox" | "maps" | "poi" | "logos" | "gracenote";
 
@@ -498,6 +580,28 @@ export type UnexpectedView = {
 	is_dir: boolean,
 	os_junk: boolean,
 };
+
+export type VerificationView = "unverified" | "catalog" | "metainfo" | "failed";
+
+export type VerifyProgress = {
+	stage: VerifyStage,
+	done: number,
+	total: number,
+};
+
+export type VerifyResult = VerifyResult_Serialize | VerifyResult_Deserialize;
+
+export type VerifyResult_Deserialize = {
+	outcome: OutcomeView_Deserialize,
+	library: LibraryInfo_Deserialize,
+};
+
+export type VerifyResult_Serialize = {
+	outcome: OutcomeView_Serialize,
+	library: LibraryInfo_Serialize,
+};
+
+export type VerifyStage = "hashing" | "extracting" | "checking";
 
 /* Tauri Specta runtime */
 async function typedError<T, E>(result: Promise<T>): Promise<{ status: "ok"; data: T } | { status: "error"; error: E }> {

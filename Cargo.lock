@@ -5596,6 +5596,7 @@ dependencies = [
  "vagflash-elevate",
  "vagflash-fetch",
  "vagflash-media",
+ "vagflash-verify",
 ]
 
 [[package]]
@@ -5691,6 +5692,7 @@ dependencies = [
  "fs4",
  "sevenz-rust2",
  "sha1",
+ "sha2 0.11.3",
  "tar",
  "tempfile",
  "thiserror 2.0.21",

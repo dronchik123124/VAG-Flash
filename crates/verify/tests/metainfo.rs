@@ -104,6 +104,30 @@ fn progress_counts_every_hashed_byte() {
 }
 
 #[test]
+fn verification_can_be_cancelled() {
+    use std::sync::atomic::{AtomicBool, Ordering};
+    let dir = tempfile::tempdir().unwrap();
+    build(dir.path());
+    let info = read(dir.path());
+    let cancel = AtomicBool::new(false);
+    let mut calls = 0;
+    let report = info.verify_cancellable(
+        dir.path(),
+        &mut |_| {
+            calls += 1;
+            cancel.store(true, Ordering::Relaxed);
+        },
+        &cancel,
+    );
+    assert!(report.is_none());
+    // Stopped after the first read instead of hashing the rest.
+    assert_eq!(calls, 1);
+    let never = AtomicBool::new(false);
+    let report = info.verify_cancellable(dir.path(), &mut |_| {}, &never);
+    assert!(report.unwrap().is_ok());
+}
+
+#[test]
 fn size_mismatch_is_reported_without_hashing() {
     let dir = tempfile::tempdir().unwrap();
     build(dir.path());

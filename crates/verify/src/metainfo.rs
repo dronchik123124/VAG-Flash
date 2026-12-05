@@ -11,6 +11,7 @@
 use std::fs::File;
 use std::io::{self, Read};
 use std::path::{Component, Path, PathBuf};
+use std::sync::atomic::{AtomicBool, Ordering};
 
 use sha1::{Digest, Sha1};
 use vagflash_core::{Train, pattern};
@@ -383,14 +384,34 @@ impl Metainfo {
 
     /// As [`Metainfo::verify`], calling `progress` with the bytes hashed so far.
     pub fn verify_with(&self, root: &Path, progress: &mut dyn FnMut(u64)) -> VerifyReport {
+        let never = AtomicBool::new(false);
+        self.run(root, progress, &never)
+    }
+
+    /// As [`Metainfo::verify_with`]; `None` once `cancel` is set.
+    pub fn verify_cancellable(
+        &self,
+        root: &Path,
+        progress: &mut dyn FnMut(u64),
+        cancel: &AtomicBool,
+    ) -> Option<VerifyReport> {
+        let report = self.run(root, progress, cancel);
+        (!cancel.load(Ordering::Relaxed)).then_some(report)
+    }
+
+    fn run(&self, root: &Path, progress: &mut dyn FnMut(u64), cancel: &AtomicBool) -> VerifyReport {
         let mut verifier = Verifier {
             root,
             canonical_root: root.canonicalize().ok(),
             hashed: 0,
             progress,
+            cancel,
             files: Vec::new(),
         };
         for payload in self.payloads() {
+            if cancel.load(Ordering::Relaxed) {
+                break;
+            }
             verifier.payload(&payload);
         }
         VerifyReport {
@@ -591,6 +612,7 @@ struct Verifier<'a> {
     canonical_root: Option<PathBuf>,
     hashed: u64,
     progress: &'a mut dyn FnMut(u64),
+    cancel: &'a AtomicBool,
     files: Vec<FileCheck>,
 }
 
@@ -742,6 +764,7 @@ impl Verifier<'_> {
         if block == 0 {
             let mut hasher = Sha1::new();
             loop {
+                self.check_cancel()?;
                 let n = reader.read(&mut buf)?;
                 if n == 0 {
                     break;
@@ -755,6 +778,7 @@ impl Verifier<'_> {
         let mut hasher = Sha1::new();
         let mut in_block = 0u64;
         loop {
+            self.check_cancel()?;
             let want = usize::try_from((block - in_block).min(buf.len() as u64)).unwrap_or(1);
             let n = reader.read(&mut buf[..want])?;
             if n == 0 {
@@ -773,6 +797,14 @@ impl Verifier<'_> {
             digests.push(crate::hex(&hasher.finalize()));
         }
         Ok(digests)
+    }
+
+    fn check_cancel(&self) -> io::Result<()> {
+        if self.cancel.load(Ordering::Relaxed) {
+            Err(io::ErrorKind::Interrupted.into())
+        } else {
+            Ok(())
+        }
     }
 
     fn advance(&mut self, n: usize) {

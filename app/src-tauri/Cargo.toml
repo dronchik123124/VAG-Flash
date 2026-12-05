@@ -33,6 +33,7 @@ vagflash-core = { version = "0.1.0", path = "../../crates/core" }
 vagflash-fetch = { version = "0.1.0", path = "../../crates/fetch" }
 vagflash-elevate = { version = "0.1.0", path = "../../crates/elevate" }
 vagflash-media = { version = "0.1.0", path = "../../crates/media" }
+vagflash-verify = { version = "0.1.0", path = "../../crates/verify" }
 tokio = { version = "1.54.1", features = ["sync", "time"] }
 tracing = "0.1.44"
 tracing-subscriber = { version = "0.3.23", default-features = false, features = ["fmt", "ansi", "std"] }

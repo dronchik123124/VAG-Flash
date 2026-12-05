@@ -136,6 +136,43 @@ impl ArchiveSource {
         Ok(Self { kind, parts })
     }
 
+    /// The archive formed by a set of named files that may live in different
+    /// folders, as in the download cache: one `.7z`/`.zip`/`.tar`, or the
+    /// complete run of parts `name.zip.001` to `name.zip.NNN`. `None` when
+    /// the files are anything else.
+    pub fn from_files(files: &[(&str, &Path)]) -> Option<Self> {
+        if let [(name, path)] = files
+            && let Some(kind) = kind_of(name)
+        {
+            return Some(Self {
+                kind,
+                parts: vec![path.to_path_buf()],
+            });
+        }
+        let mut numbered = Vec::new();
+        let mut stem_of_all: Option<(&str, usize)> = None;
+        for (name, path) in files {
+            let (stem, number) = name.rsplit_once('.')?;
+            if number.is_empty() || !number.bytes().all(|b| b.is_ascii_digit()) {
+                return None;
+            }
+            match stem_of_all {
+                None => stem_of_all = Some((stem, number.len())),
+                Some(first) if first == (stem, number.len()) => {}
+                Some(_) => return None,
+            }
+            numbered.push((number.parse::<usize>().ok()?, path.to_path_buf()));
+        }
+        let (stem, _) = stem_of_all?;
+        let kind = kind_of(stem)?;
+        numbered.sort_by_key(|(n, _)| *n);
+        let complete = numbered.iter().enumerate().all(|(i, (n, _))| *n == i + 1);
+        complete.then(|| Self {
+            kind,
+            parts: numbered.into_iter().map(|(_, p)| p).collect(),
+        })
+    }
+
     fn open(&self) -> Result<Concat, ArchiveError> {
         Concat::open(&self.parts)
     }
@@ -623,6 +660,36 @@ mod tests {
                 matches!(safe_path(bad), Err(ArchiveError::UnsafePath(_))),
                 "{bad:?}"
             );
+        }
+    }
+
+    #[test]
+    fn archive_from_cached_files() {
+        let a = Path::new("/c/aa/fw.zip.002");
+        let b = Path::new("/c/bb/fw.zip.001");
+        let c = Path::new("/c/cc/fw.zip.003");
+        let split =
+            ArchiveSource::from_files(&[("fw.zip.002", a), ("fw.zip.001", b), ("fw.zip.003", c)])
+                .unwrap();
+        assert_eq!(split.kind, ArchiveKind::Zip);
+        assert_eq!(split.parts, [b, a, c]);
+
+        let single = ArchiveSource::from_files(&[("Maps.7Z", a)]).unwrap();
+        assert_eq!(single.kind, ArchiveKind::SevenZ);
+        assert_eq!(single.parts, [a]);
+
+        for files in [
+            vec![],
+            vec![("readme.txt", a)],
+            vec![("fw.zip", a), ("readme.txt", b)],
+            // A gap: part 2 is not cached.
+            vec![("fw.zip.001", a), ("fw.zip.003", b)],
+            vec![("fw.zip.002", a)],
+            vec![("fw.zip.001", a), ("other.zip.002", b)],
+            vec![("fw.zip.001", a), ("fw.zip.2", b)],
+            vec![("fw.rar.001", a)],
+        ] {
+            assert!(ArchiveSource::from_files(&files).is_none(), "{files:?}");
         }
     }
 

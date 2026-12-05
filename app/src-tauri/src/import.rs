@@ -13,10 +13,10 @@ use tauri_plugin_opener::OpenerExt;
 use tokio::sync::mpsc;
 use vagflash_catalog::Catalog;
 use vagflash_catalog::types::SourceAccess;
-use vagflash_fetch::Cache;
 use vagflash_fetch::import::{
     Command, Expected, Found, ImportError, ImportEvent, ImportOptions, Rejection, wait_for_download,
 };
+use vagflash_fetch::{Cache, Verification};
 
 use crate::cache::{self, CacheLock, cache_error};
 use crate::catalog::CatalogState;
@@ -202,6 +202,11 @@ fn store(root: &Path, package: &str, file: &str, found: &Found) -> CommandResult
     let entry = cache
         .insert(package, file, &src, &found.sha256)
         .map_err(|e| cache_error(&e))?;
+    if found.verified {
+        cache
+            .mark(package, Some(file), Verification::Catalog)
+            .map_err(|e| cache_error(&e))?;
+    }
     Ok(ImportResult {
         package: entry.package,
         file: entry.file,
@@ -441,6 +446,12 @@ mod tests {
         .unwrap();
         assert!(!downloaded.exists());
         assert!(result.verified);
+        let (cache, _) = Cache::open(root.path()).unwrap();
+        assert_eq!(
+            cache.get("pkg", "maps.7z").unwrap().verification,
+            Verification::Catalog
+        );
+        drop(cache);
 
         let picked = downloads.path().join("mine.7z");
         std::fs::write(&picked, b"picked by hand").unwrap();
