@@ -1,7 +1,7 @@
 use tauri::Wry;
 use tauri_specta::{Builder, ErrorHandlingMode, collect_commands, collect_events};
 
-use crate::{catalog, drives, garage, identify, locale, theme};
+use crate::{cache, catalog, drives, garage, identify, import, locale, theme};
 
 /// Every command the UI can call is registered here, so the generated
 /// bindings and the runtime handler never disagree.
@@ -29,6 +29,14 @@ pub fn builder() -> Builder<Wry> {
             drives::drive_backups::<Wry>,
             drives::drive_format::<Wry>,
             drives::drive_save_backup::<Wry>,
+            cache::cache_info::<Wry>,
+            cache::cache_choose_folder::<Wry>,
+            cache::cache_use_default_folder::<Wry>,
+            cache::cache_clear::<Wry>,
+            import::browser_import_start::<Wry>,
+            import::browser_import_choose_file::<Wry>,
+            import::browser_import_confirm::<Wry>,
+            import::browser_import_cancel::<Wry>,
         ])
         .events(collect_events![
             catalog::CatalogUpdated,

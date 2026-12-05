@@ -35,6 +35,28 @@ export const commands = {
 	 *  format of the same drive in this session uses the copy.
 	 */
 	driveSaveBackup: (driveId: string, carId: string | null, onProgress: Channel<JobProgress>, options?: InvokeOptions) => typedError<BackupView_Serialize, CommandError>(__TAURI_INVOKE("drive_save_backup", { driveId, carId, onProgress }, options)),
+	cacheInfo: (options?: InvokeOptions) => typedError<CacheInfo_Serialize, CommandError>(__TAURI_INVOKE("cache_info", undefined, options)),
+	/**
+	 *  Opens a folder picker; `None` when the user cancels. Files already in the
+	 *  old folder stay there.
+	 */
+	cacheChooseFolder: (title: string, options?: InvokeOptions) => typedError<CacheInfo_Serialize | null, CommandError>(__TAURI_INVOKE("cache_choose_folder", { title }, options)),
+	cacheUseDefaultFolder: (options?: InvokeOptions) => typedError<CacheInfo_Serialize, CommandError>(__TAURI_INVOKE("cache_use_default_folder", undefined, options)),
+	/**  Deletes every downloaded file, including partial downloads. */
+	cacheClear: (options?: InvokeOptions) => typedError<CacheInfo_Serialize, CommandError>(__TAURI_INVOKE("cache_clear", undefined, options)),
+	/**
+	 *  Opens the source page and waits until the file is in the cache, the user
+	 *  cancels, or a picked file passes the checks.
+	 */
+	browserImportStart: (packageId: string, fileName: string, sourceId: string, onEvent: Channel<ImportEventView>, options?: InvokeOptions) => typedError<ImportResult, CommandError>(__TAURI_INVOKE("browser_import_start", { packageId, fileName, sourceId, onEvent }, options)),
+	/**
+	 *  Opens a file picker in the Downloads folder and hands the file to the
+	 *  running import. `false` when the user closed the picker.
+	 */
+	browserImportChooseFile: (title: string, options?: InvokeOptions) => typedError<boolean, CommandError>(__TAURI_INVOKE("browser_import_choose_file", { title }, options)),
+	/**  Answers the question about a file the catalog has no hash for. */
+	browserImportConfirm: (accept: boolean, options?: InvokeOptions) => typedError<null, CommandError>(__TAURI_INVOKE("browser_import_confirm", { accept }, options)),
+	browserImportCancel: (options?: InvokeOptions) => typedError<null, CommandError>(__TAURI_INVOKE("browser_import_cancel", undefined, options)),
 };
 
 /** Events */
@@ -86,6 +108,30 @@ export type BackupView_Serialize = {
 };
 
 export type Brand = "volkswagen" | "skoda" | "seat" | "cupra" | "audi";
+
+export type CacheInfo = CacheInfo_Serialize | CacheInfo_Deserialize;
+
+export type CacheInfo_Deserialize = {
+	path: string,
+	is_default: boolean,
+	/**  Bytes on disk: stored files, partial downloads and leftovers. */
+	used: number,
+	partial: number,
+	files: number,
+	/**  Free bytes on the cache volume, if the OS reports them. */
+	free?: number | null,
+};
+
+export type CacheInfo_Serialize = {
+	path: string,
+	is_default: boolean,
+	/**  Bytes on disk: stored files, partial downloads and leftovers. */
+	used: number,
+	partial: number,
+	files: number,
+	/**  Free bytes on the cache volume, if the OS reports them. */
+	free: number | null,
+};
 
 export type Car = Car_Serialize | Car_Deserialize;
 
@@ -309,6 +355,17 @@ export type FormatRequest = {
 	capacity_check: boolean,
 };
 
+export type ImportEventView = { kind: "waiting" } | { kind: "downloading"; name: string; size: number } | { kind: "checking"; name: string; done: number; total: number } | { kind: "rejected"; name: string; reason: RejectionView } | { kind: "needs_confirmation"; name: string; size: number; sha256: string };
+
+export type ImportResult = {
+	package: string,
+	file: string,
+	size: number,
+	sha256: string,
+	/**  False when the catalog had no hash and the user confirmed the file. */
+	verified: boolean,
+};
+
 export type JobProgress = {
 	stage: JobStage,
 	done: number,
@@ -372,6 +429,8 @@ export type Procedure_Serialize = {
 	verified?: boolean,
 	todo?: string,
 };
+
+export type RejectionView = { kind: "wrong_size"; expected: number; actual: number } | { kind: "wrong_hash" } | { kind: "empty" } | { kind: "declined" };
 
 export type Step = Step_Serialize | Step_Deserialize;
 

@@ -7,6 +7,24 @@ repository.workspace = true
 publish.workspace = true
 
 [dependencies]
+fs4 = "1.1.1"
+httpdate = "1.0.3"
+# 9.x pulls in xxhash-rust (BSL-1.0), which deny.toml does not allow.
+notify = "8.2.2"
+reqwest = "0.13.5"
+serde = { version = "1.0.229", features = ["derive"] }
+serde_json = "1.0.154"
+sha2 = "0.11.3"
+thiserror = "2.0.21"
+tokio = { version = "1.54.1", features = ["fs", "io-util", "macros", "rt", "sync", "time"] }
+vagflash-catalog = { version = "0.1.0", path = "../catalog" }
+vagflash-core = { version = "0.1.0", path = "../core" }
+
+[dev-dependencies]
+serde_json = "1.0.154"
+sha2 = "0.11.3"
+tempfile = "3.27.0"
+tokio = { version = "1.54.1", features = ["macros", "net", "rt-multi-thread", "test-util"] }
 
 [lints]
 workspace = true

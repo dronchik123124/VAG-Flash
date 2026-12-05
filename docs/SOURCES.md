@@ -49,6 +49,8 @@ Known pitfall: at least one archive file was labelled with a different build tha
 
 No project publishes a machine-readable compatibility list. VAG Flash keeps its own table keyed by train prefix and fetches release tags and dates live from the GitHub API, cached to stay under the anonymous rate limit.
 
+Release assets as seen through the GitHub API on 2026-12-05: M.I.B. V3.6.0 has no release assets, so its download is the source archive GitHub builds for the tag; jilleb/mib2-toolbox v4.1 has one zip asset without a `digest`; olli991 v1.5.1 has one zip asset with a `sha256:` `digest`, which VAG Flash uses as the expected hash when the catalog has none.
+
 Because of the non-commercial clauses on M.I.B. and the MH2p kits, VAG Flash downloads these from upstream at the user's request and never bundles them.
 
 ## Navigation maps
@@ -124,7 +126,7 @@ How logos work per family is summarised in [PLAN.md](PLAN.md#radio-station-logos
 | [M.I.B. wiki](https://github.com/Mr-MIBonk/M.I.B._More-Incredible-Bash/wiki) | English | GitHub | Code GPL-2.0; wiki license unverified | Install steps, key combinations, SWDL error tables, recovery. |
 | [jilleb/mib2-toolbox](https://github.com/jilleb/mib2-toolbox) wiki and FAQ | English | GitHub | MIT (code) | MIB2 High procedures. |
 | [olli991/mib-std2-pq-zr-toolbox](https://github.com/olli991/mib-std2-pq-zr-toolbox) wiki | English | GitHub | MIT (code) | MST2 procedures, troubleshooting. |
-| [harman-f/MHI2_MIB2_AIO_FW_Update_Template](https://github.com/harman-f/MHI2_MIB2_AIO_FW_Update_Template), [harman-f/MHI2-MHI2Q-MH2P-Firmware-Toolkit](https://github.com/harman-f/MHI2-MHI2Q-MH2P-Firmware-Toolkit) | English | GitHub | GPL-2.0 | Package structure and `metainfo2.txt` checksum model, used for verification. |
+| [harman-f/MHI2_MIB2_AIO_FW_Update_Template](https://github.com/harman-f/MHI2_MIB2_AIO_FW_Update_Template), [harman-f/MHI2-MHI2Q-MH2P-Firmware-Toolkit](https://github.com/harman-f/MHI2-MHI2Q-MH2P-Firmware-Toolkit) | English | GitHub | Template GPL-2.0, Toolkit GPL-3.0 (checked 2026-12-05) | Package structure and `metainfo2.txt` checksum model, used for verification. The `vagflash-verify` reader follows the Toolkit's [REPACK_AND_METAINFO.md](https://github.com/harman-f/MHI2-MHI2Q-MH2P-Firmware-Toolkit/blob/main/docs/REPACK_AND_METAINFO.md) (role-named sections, SHA-1 per `CheckSumSize` block, `Dir` payloads via `hashes.txt`); no code is taken from either repository. |
 | [seatcupra.net](https://www.seatcupra.net/forums/) | English | Allowed | Terms unverified | Map release tracking, MIB2 STD threads. |
 | [briskoda.net](https://www.briskoda.net/forums/) | English | Allowed | Terms unverified | Škoda units. |
 | [forums.ross-tech.com](https://forums.ross-tech.com/) | English | Allowed except SEO bots | Users keep copyright | Adaptation channels, fault codes. |

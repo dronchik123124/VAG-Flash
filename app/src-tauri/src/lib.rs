@@ -1,9 +1,11 @@
 mod boot;
+mod cache;
 mod catalog;
 mod drives;
 mod error;
 mod garage;
 mod identify;
+mod import;
 mod ipc;
 mod locale;
 mod settings;
@@ -30,9 +32,12 @@ pub fn run() {
         }))
         .plugin(tauri_plugin_store::Builder::new().build())
         .plugin(tauri_plugin_opener::init())
+        .plugin(tauri_plugin_dialog::init())
         .invoke_handler(builder.invoke_handler())
         .setup(move |app| {
             builder.mount_events(app);
+            cache::init(app.handle());
+            import::init(app.handle());
             catalog::init(app.handle())?;
             garage::init(app.handle())?;
             drives::init(app.handle())?;

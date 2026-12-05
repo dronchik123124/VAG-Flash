@@ -1,0 +1,48 @@
+{
+  "url": "https://api.github.com/repos/example-owner/example-toolbox/releases/2001",
+  "html_url": "https://github.com/example-owner/example-toolbox/releases/tag/v2.0",
+  "id": 2001,
+  "node_id": "RE_example2001",
+  "tag_name": "v2.0",
+  "target_commitish": "main",
+  "name": "v2.0",
+  "draft": false,
+  "immutable": false,
+  "prerelease": false,
+  "created_at": "2026-10-01T10:00:00Z",
+  "updated_at": "2026-10-01T10:05:00Z",
+  "published_at": "2026-10-01T10:05:00Z",
+  "assets": [
+    {
+      "url": "https://api.github.com/repos/example-owner/example-toolbox/releases/assets/3001",
+      "id": 3001,
+      "name": "Example_Toolbox-v2.0.zip",
+      "label": "",
+      "content_type": "application/zip",
+      "state": "uploaded",
+      "size": 598911,
+      "digest": "sha256:1111111111111111111111111111111111111111111111111111111111111111",
+      "download_count": 42,
+      "created_at": "2026-10-01T10:04:00Z",
+      "updated_at": "2026-10-01T10:04:30Z",
+      "browser_download_url": "https://github.com/example-owner/example-toolbox/releases/download/v2.0/Example_Toolbox-v2.0.zip"
+    },
+    {
+      "url": "https://api.github.com/repos/example-owner/example-toolbox/releases/assets/3002",
+      "id": 3002,
+      "name": "CHANGELOG.txt",
+      "label": "",
+      "content_type": "text/plain",
+      "state": "uploaded",
+      "size": 1200,
+      "digest": null,
+      "download_count": 3,
+      "created_at": "2026-10-01T10:04:00Z",
+      "updated_at": "2026-10-01T10:04:30Z",
+      "browser_download_url": "https://github.com/example-owner/example-toolbox/releases/download/v2.0/CHANGELOG.txt"
+    }
+  ],
+  "tarball_url": "https://api.github.com/repos/example-owner/example-toolbox/tarball/v2.0",
+  "zipball_url": "https://api.github.com/repos/example-owner/example-toolbox/zipball/v2.0",
+  "body": "Release notes."
+}

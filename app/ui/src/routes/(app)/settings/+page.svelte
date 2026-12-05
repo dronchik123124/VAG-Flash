@@ -5,9 +5,16 @@
   import { errorMessage, i18n } from '#lib/i18n.svelte.ts';
   import { IpcError, type Locale, type Theme } from '#lib/ipc/index.ts';
   import { m } from '#lib/paraglide/messages.js';
+  import CacheSection from '#lib/settings/CacheSection.svelte';
+  import { cache } from '#lib/settings/cache.svelte.ts';
   import { theme } from '#lib/theme.svelte.ts';
+  import { onMount } from 'svelte';
 
   let error = $state<string>();
+
+  onMount(() => {
+    void cache.load();
+  });
 
   async function save(action: () => Promise<void>) {
     error = undefined;
@@ -34,6 +41,9 @@
   {#if error}
     <p class="error" role="alert">{error}</p>
   {/if}
+  {#if cache.error}
+    <p class="error" role="alert">{errorMessage(cache.error.code, cache.error.params)}</p>
+  {/if}
 
   <section aria-labelledby="appearance">
     <h2 id="appearance">{m['settings.appearance']()}</h2>
@@ -59,6 +69,14 @@
       />
     </div>
   </section>
+
+  <CacheSection
+    info={cache.info}
+    busy={cache.busy}
+    onchoose={() => cache.chooseFolder()}
+    ondefault={() => cache.useDefaultFolder()}
+    onclear={() => cache.clear()}
+  />
 </Page>
 
 <style>

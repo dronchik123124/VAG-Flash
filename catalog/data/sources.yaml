@@ -172,9 +172,9 @@
   kind: community
   access: auto
   status: up
-  checked: 2026-11-30
+  checked: 2026-12-05
   robots_allowed: true
-  notes: "GPL-2.0. Package structure and metainfo2.txt checksum model, used for verification."
+  notes: "GPL-3.0. Package structure and metainfo2.txt checksum model, used for verification."
 - id: myvolkswagen_maps
   name: "myVolkswagen map update (Ukrainian page)"
   url: "https://myvolkswagen.net/ua/uk/myvolkswagen/navigation-map-update.html"

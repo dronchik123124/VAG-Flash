@@ -1,0 +1,458 @@
+//! Browser-assisted import: opens a catalog source page in the user's browser
+//! and moves the downloaded file from the Downloads folder into the cache.
+
+use std::path::{Path, PathBuf};
+use std::sync::Mutex;
+use std::time::{Duration, Instant};
+
+use serde::Serialize;
+use tauri::ipc::Channel;
+use tauri::{AppHandle, Manager, Runtime};
+use tauri_plugin_dialog::DialogExt;
+use tauri_plugin_opener::OpenerExt;
+use tokio::sync::mpsc;
+use vagflash_catalog::Catalog;
+use vagflash_catalog::types::SourceAccess;
+use vagflash_fetch::Cache;
+use vagflash_fetch::import::{
+    Command, Expected, Found, ImportError, ImportEvent, ImportOptions, Rejection, wait_for_download,
+};
+
+use crate::cache::{self, CacheLock, cache_error};
+use crate::catalog::CatalogState;
+use crate::error::{CommandError, CommandResult};
+
+const PROGRESS_INTERVAL: Duration = Duration::from_millis(250);
+
+/// The running import, if any. One at a time: two would race for the same
+/// files in Downloads.
+#[derive(Default)]
+pub struct ImportState {
+    current: Mutex<Option<mpsc::Sender<Command>>>,
+}
+
+pub fn init<R: Runtime>(app: &AppHandle<R>) {
+    app.manage(ImportState::default());
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, specta::Type)]
+#[serde(tag = "kind", rename_all = "snake_case")]
+pub enum RejectionView {
+    WrongSize {
+        #[specta(type = specta_typescript::Number)]
+        expected: u64,
+        #[specta(type = specta_typescript::Number)]
+        actual: u64,
+    },
+    WrongHash,
+    Empty,
+    Declined,
+}
+
+impl From<Rejection> for RejectionView {
+    fn from(r: Rejection) -> Self {
+        match r {
+            Rejection::WrongSize { expected, actual } => Self::WrongSize { expected, actual },
+            Rejection::WrongHash => Self::WrongHash,
+            Rejection::Empty => Self::Empty,
+            Rejection::Declined => Self::Declined,
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, specta::Type)]
+#[serde(tag = "kind", rename_all = "snake_case")]
+pub enum ImportEventView {
+    Waiting,
+    Downloading {
+        name: String,
+        #[specta(type = specta_typescript::Number)]
+        size: u64,
+    },
+    Checking {
+        name: String,
+        #[specta(type = specta_typescript::Number)]
+        done: u64,
+        #[specta(type = specta_typescript::Number)]
+        total: u64,
+    },
+    Rejected {
+        name: String,
+        reason: RejectionView,
+    },
+    NeedsConfirmation {
+        name: String,
+        #[specta(type = specta_typescript::Number)]
+        size: u64,
+        sha256: String,
+    },
+}
+
+impl From<ImportEvent> for ImportEventView {
+    fn from(e: ImportEvent) -> Self {
+        match e {
+            ImportEvent::Waiting => Self::Waiting,
+            ImportEvent::Downloading { name, size } => Self::Downloading { name, size },
+            ImportEvent::Checking { name, done, total } => Self::Checking { name, done, total },
+            ImportEvent::Rejected { name, reason } => Self::Rejected {
+                name,
+                reason: reason.into(),
+            },
+            ImportEvent::NeedsConfirmation { name, size, sha256 } => {
+                Self::NeedsConfirmation { name, size, sha256 }
+            }
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, specta::Type)]
+pub struct ImportResult {
+    pub package: String,
+    pub file: String,
+    #[specta(type = specta_typescript::Number)]
+    pub size: u64,
+    pub sha256: String,
+    /// False when the catalog had no hash and the user confirmed the file.
+    pub verified: bool,
+}
+
+/// What to wait for and which page to open, taken from the catalog only, so
+/// the UI cannot make the app open an arbitrary URL.
+#[derive(Debug, Clone, PartialEq, Eq)]
+struct Plan {
+    url: String,
+    expected: Expected,
+}
+
+fn plan(catalog: &Catalog, package: &str, file: &str, source: &str) -> CommandResult<Plan> {
+    let content = &catalog.content;
+    let pkg = content
+        .packages
+        .iter()
+        .find(|p| p.id == package)
+        .ok_or_else(|| CommandError::new("import_unknown_package").with("package", package))?;
+    let entry = pkg
+        .files
+        .iter()
+        .find(|f| f.name == file)
+        .ok_or_else(|| CommandError::new("import_unknown_file").with("file", file))?;
+    let location = pkg
+        .sources
+        .iter()
+        .find(|s| s.source == source)
+        .ok_or_else(|| CommandError::new("import_unknown_source").with("source", source))?;
+    let browser = content
+        .sources
+        .iter()
+        .find(|s| s.id == source)
+        .is_some_and(|s| s.access == SourceAccess::Browser);
+    if !browser {
+        return Err(CommandError::new("import_not_browser_source").with("source", source));
+    }
+    Ok(Plan {
+        url: location.url.clone(),
+        expected: Expected {
+            name: entry.name.clone(),
+            size: entry.size,
+            sha256: entry.sha256.as_ref().map(|s| s.to_ascii_lowercase()),
+        },
+    })
+}
+
+fn import_error(e: &ImportError) -> CommandError {
+    CommandError::new(e.code())
+}
+
+/// Clears the running import when the command ends, however it ends.
+struct Running<'a>(&'a ImportState);
+
+impl Drop for Running<'_> {
+    fn drop(&mut self) {
+        *self.0.current.lock().unwrap_or_else(|e| e.into_inner()) = None;
+    }
+}
+
+fn sender<R: Runtime>(app: &AppHandle<R>) -> CommandResult<mpsc::Sender<Command>> {
+    app.state::<ImportState>()
+        .current
+        .lock()
+        .unwrap_or_else(|e| e.into_inner())
+        .clone()
+        .ok_or_else(|| CommandError::new("import_not_running"))
+}
+
+/// Puts the found file into the cache: moved out of Downloads, copied when
+/// the user picked it from somewhere else.
+fn store(root: &Path, package: &str, file: &str, found: &Found) -> CommandResult<ImportResult> {
+    let (mut cache, _) = Cache::open(root).map_err(|e| cache_error(&e))?;
+    let src: PathBuf = if found.chosen {
+        let tmp = cache
+            .download_path(package, file)
+            .map_err(|e| cache_error(&e))?;
+        if let Some(dir) = tmp.parent() {
+            std::fs::create_dir_all(dir)
+                .map_err(|e| CommandError::new("cache_io").with("reason", e))?;
+        }
+        std::fs::copy(&found.path, &tmp)
+            .map_err(|e| CommandError::new("cache_io").with("reason", e))?;
+        tmp
+    } else {
+        found.path.clone()
+    };
+    let entry = cache
+        .insert(package, file, &src, &found.sha256)
+        .map_err(|e| cache_error(&e))?;
+    Ok(ImportResult {
+        package: entry.package,
+        file: entry.file,
+        size: entry.size,
+        sha256: entry.sha256,
+        verified: found.verified,
+    })
+}
+
+/// Opens the source page and waits until the file is in the cache, the user
+/// cancels, or a picked file passes the checks.
+#[tauri::command]
+#[specta::specta]
+pub async fn browser_import_start<R: Runtime>(
+    app: AppHandle<R>,
+    package_id: String,
+    file_name: String,
+    source_id: String,
+    on_event: Channel<ImportEventView>,
+) -> CommandResult<ImportResult> {
+    let catalog = app.state::<CatalogState>().catalog();
+    let plan = plan(&catalog, &package_id, &file_name, &source_id)?;
+    let downloads = app
+        .path()
+        .download_dir()
+        .map_err(|e| CommandError::new("import_no_downloads_folder").with("reason", e))?;
+    let (root, _) = cache::root(&app)?;
+    if let Some(size) = plan.expected.size {
+        let (cache, _) = Cache::open(&root).map_err(|e| cache_error(&e))?;
+        cache.ensure_space(size).map_err(|e| cache_error(&e))?;
+    }
+
+    let state = app.state::<ImportState>();
+    let (tx, mut rx) = mpsc::channel(8);
+    {
+        let mut current = state.current.lock().unwrap_or_else(|e| e.into_inner());
+        if current.as_ref().is_some_and(|s| !s.is_closed()) {
+            return Err(CommandError::new("import_busy"));
+        }
+        *current = Some(tx);
+    }
+    let _running = Running(&state);
+
+    app.opener()
+        .open_url(&plan.url, None::<&str>)
+        .map_err(|e| CommandError::new("import_open_failed").with("reason", e))?;
+
+    let mut last_progress: Option<Instant> = None;
+    let mut on_event = |event: ImportEvent| {
+        if let ImportEvent::Checking { done, total, .. } = &event {
+            let now = Instant::now();
+            let due = last_progress.is_none_or(|t| now.duration_since(t) >= PROGRESS_INTERVAL);
+            if !due && done != total {
+                return;
+            }
+            last_progress = Some(now);
+        }
+        let _ = on_event.send(event.into());
+    };
+    let opts = ImportOptions::new(downloads, plan.expected);
+    let found = wait_for_download(&opts, &mut rx, &mut on_event)
+        .await
+        .map_err(|e| import_error(&e))?;
+
+    let handle = app.clone();
+    tauri::async_runtime::spawn_blocking(move || {
+        let lock = handle.state::<CacheLock>();
+        let _guard = lock.lock();
+        store(&root, &package_id, &file_name, &found)
+    })
+    .await
+    .map_err(|e| CommandError::new("unknown").with("reason", e))?
+}
+
+/// Opens a file picker in the Downloads folder and hands the file to the
+/// running import. `false` when the user closed the picker.
+#[tauri::command]
+#[specta::specta]
+pub async fn browser_import_choose_file<R: Runtime>(
+    app: AppHandle<R>,
+    title: String,
+) -> CommandResult<bool> {
+    let tx = sender(&app)?;
+    let (pick_tx, pick_rx) = tokio::sync::oneshot::channel();
+    let mut dialog = app.dialog().file().set_title(title);
+    if let Ok(dir) = app.path().download_dir() {
+        dialog = dialog.set_directory(dir);
+    }
+    if let Some(window) = app.get_webview_window("main") {
+        dialog = dialog.set_parent(&window);
+    }
+    dialog.pick_file(move |picked| {
+        let _ = pick_tx.send(picked);
+    });
+    let Some(picked) = pick_rx.await.ok().flatten() else {
+        return Ok(false);
+    };
+    let path = picked
+        .into_path()
+        .map_err(|e| CommandError::new("import_io").with("reason", e))?;
+    tx.send(Command::ChooseFile(path))
+        .await
+        .map_err(|_| CommandError::new("import_not_running"))?;
+    Ok(true)
+}
+
+/// Answers the question about a file the catalog has no hash for.
+#[tauri::command]
+#[specta::specta]
+pub async fn browser_import_confirm<R: Runtime>(
+    app: AppHandle<R>,
+    accept: bool,
+) -> CommandResult<()> {
+    sender(&app)?
+        .send(Command::Confirm(accept))
+        .await
+        .map_err(|_| CommandError::new("import_not_running"))
+}
+
+#[tauri::command]
+#[specta::specta]
+pub async fn browser_import_cancel<R: Runtime>(app: AppHandle<R>) -> CommandResult<()> {
+    if let Ok(tx) = sender(&app) {
+        let _ = tx.send(Command::Cancel).await;
+    }
+    Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use vagflash_catalog::{CatalogVersion, Content};
+
+    fn catalog() -> Catalog {
+        let source = |id: &str, access: &str| {
+            serde_json::json!({
+                "id": id, "name": id, "url": format!("https://{id}.example"),
+                "kind": "archive", "access": access, "status": "up",
+                "checked": "2026-12-05", "robots_allowed": true,
+            })
+        };
+        let sources = serde_json::from_value(serde_json::json!([
+            source("vault", "browser"),
+            source("mirror", "auto")
+        ]))
+        .unwrap();
+        let packages = serde_json::from_value(serde_json::json!([{
+                "id": "pkg",
+                "kind": "maps",
+                "name": { "en": "Maps", "uk": "Карти" },
+                "version": "1",
+                "files": [{ "name": "maps.7z", "size": 10, "sha256": "AB".repeat(32) }],
+                "sources": [
+                    { "source": "vault", "url": "https://vault.example/maps" },
+                    { "source": "mirror", "url": "https://mirror.example/maps.7z" },
+                    { "source": "gone", "url": "https://gone.example/maps.7z" }
+                ],
+                "compatible": { "trains": ["MHI2_ER_*"] },
+                "medium": { "role": "maps", "filesystem": "fat32", "mode": "format" },
+                "citations": [{ "url": "https://example.org" }],
+                "checked": "2026-12-05",
+        }]))
+        .unwrap();
+        let content = Content {
+            sources,
+            packages,
+            ..Content::default()
+        };
+        Catalog::new(CatalogVersion::parse("2026-12-05.1").unwrap(), content)
+    }
+
+    #[test]
+    fn plan_comes_from_the_catalog() {
+        let plan = plan(&catalog(), "pkg", "maps.7z", "vault").unwrap();
+        assert_eq!(plan.url, "https://vault.example/maps");
+        assert_eq!(plan.expected.size, Some(10));
+        assert_eq!(plan.expected.sha256, Some("ab".repeat(32)));
+    }
+
+    #[test]
+    fn only_browser_sources_are_opened() {
+        let c = catalog();
+        let code = |r: CommandResult<Plan>| r.unwrap_err().code;
+        assert_eq!(
+            code(plan(&c, "pkg", "maps.7z", "mirror")),
+            "import_not_browser_source"
+        );
+        assert_eq!(
+            code(plan(&c, "pkg", "maps.7z", "gone")),
+            "import_not_browser_source"
+        );
+        assert_eq!(
+            code(plan(&c, "pkg", "maps.7z", "other")),
+            "import_unknown_source"
+        );
+        assert_eq!(
+            code(plan(&c, "pkg", "x.zip", "vault")),
+            "import_unknown_file"
+        );
+        assert_eq!(
+            code(plan(&c, "nope", "maps.7z", "vault")),
+            "import_unknown_package"
+        );
+    }
+
+    fn sha(bytes: &[u8]) -> String {
+        use sha2::Digest;
+        sha2::Sha256::digest(bytes)
+            .iter()
+            .map(|b| format!("{b:02x}"))
+            .collect()
+    }
+
+    fn found(path: PathBuf, chosen: bool) -> Found {
+        let bytes = std::fs::read(&path).unwrap();
+        Found {
+            size: bytes.len() as u64,
+            sha256: sha(&bytes),
+            path,
+            verified: true,
+            chosen,
+        }
+    }
+
+    #[test]
+    fn downloads_are_moved_and_picked_files_copied() {
+        let root = tempfile::tempdir().unwrap();
+        let downloads = tempfile::tempdir().unwrap();
+        let downloaded = downloads.path().join("maps.7z");
+        std::fs::write(&downloaded, b"downloaded").unwrap();
+        let result = store(
+            root.path(),
+            "pkg",
+            "maps.7z",
+            &found(downloaded.clone(), false),
+        )
+        .unwrap();
+        assert!(!downloaded.exists());
+        assert!(result.verified);
+
+        let picked = downloads.path().join("mine.7z");
+        std::fs::write(&picked, b"picked by hand").unwrap();
+        let result = store(root.path(), "pkg", "other.7z", &found(picked.clone(), true)).unwrap();
+        assert!(picked.exists());
+        assert_eq!(result.file, "other.7z");
+        let (cache, _) = Cache::open(root.path()).unwrap();
+        let entry = cache.get("pkg", "other.7z").unwrap();
+        assert_eq!(
+            std::fs::read(cache.path_of(entry)).unwrap(),
+            b"picked by hand"
+        );
+        assert_eq!(cache.entries().len(), 2);
+    }
+}

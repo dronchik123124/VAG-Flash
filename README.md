@@ -16,7 +16,7 @@ Identify the unit, pick what to install, insert the drives. VAG Flash finds the 
 </div>
 
 > [!IMPORTANT]
-> VAG Flash is in active development. There is no release to download yet. The app shell, unit identification and the garage work; drive preparation is being built now. See the [roadmap](#roadmap) for progress.
+> VAG Flash is in active development. There is no release to download yet. The app shell, unit identification and the garage work; drive preparation and downloads are being built now. See the [roadmap](#roadmap) for progress.
 
 > [!WARNING]
 > Modifying an infotainment unit can void your warranty and, if something goes wrong, leave the unit unusable. VAG Flash is built to reduce that risk, not remove it. You act at your own risk. VAG Flash is not affiliated with or endorsed by Volkswagen AG or any of its brands.
@@ -97,7 +97,7 @@ Details and the reasoning are in [docs/PLAN.md](docs/PLAN.md#7-architecture).
 | M0 | Foundations: workspace, CI, app shell, design tokens, themes, translations | Done |
 | M1 | Unit identification, catalog, garage | Done |
 | M2 | Drive detection and writing, verification, backup guard | In progress |
-| M3 | Downloads, mirrors, package verification | Planned |
+| M3 | Downloads, mirrors, package verification | In progress |
 | M4 | End-to-end flows for MIB2 High / MIB2.5 and MIB2 Standard Technisat | Planned |
 | M5 | Ukrainian POI and station logos, Gracenote | Planned |
 | M6 | AI assistant and knowledge pipeline | Planned |
