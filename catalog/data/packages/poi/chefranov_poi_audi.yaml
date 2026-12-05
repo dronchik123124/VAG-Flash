@@ -1,0 +1,25 @@
+id: chefranov_poi_audi
+kind: poi
+name:
+  en: Ukraine POI and speed cameras, Audi and Porsche MIB2 High (chefranov.name)
+  uk: POI та камери швидкості України, Audi і Porsche MIB2 High (chefranov.name)
+version: "2026-10-29"
+files:
+  - name: audi.zip
+sources:
+  - source: chefranov_poi
+    url: https://chefranov.name/poi/audi.zip
+compatible:
+  trains: ["MHI2_*_AU*", "MHI2_*_PO*"]
+medium:
+  role: extras
+  filesystem: fat32
+  mode: format
+procedure: poi/install
+citations:
+  - source: chefranov_poi
+    url: https://chefranov.name/poi/
+  - source: mibwiki_mirror
+    url: https://github.com/LateAlways/mibwiki-mirror/blob/main/docs/General%20information/Train%20version/index.md
+checked: 2026-12-06
+todo: "No size or SHA-256: the author replaces the file at this address every few months (build of 2026-10-29 seen), so the package is checked against the hashes in its own metainfo2.txt. The version is the build date of that file; update it by hand when the author publishes a new one. Train patterns: Audi MHI2 trains seen in the wild are MHI2_US_AUG11_P0533 and MHI2_ER_AU37X_P5089 (AU/AUG brand codes in the MIB wiki train page); PO is the Porsche brand code. The package metainfo declares Audi and Porsche variants (FM2-*-*-EU-AU-*, FM2-*-*-EU-PO-*) but was not tried on a unit. MHI2Q (MIB2.5) is left out on purpose."

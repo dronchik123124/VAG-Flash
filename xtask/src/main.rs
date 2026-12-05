@@ -2,6 +2,7 @@ use clap::{Parser, Subcommand};
 
 mod catalog;
 mod lint_ui;
+mod poi;
 mod writer;
 
 #[derive(Parser)]
@@ -20,6 +21,11 @@ enum Command {
     },
     /// Check UI sources and messages against the product rules.
     LintUi(lint_ui::Args),
+    /// Build the monthly POI packages.
+    Poi {
+        #[command(subcommand)]
+        command: poi::Command,
+    },
     /// Build vagflash-writer.exe as a Tauri sidecar for a Windows bundle.
     Writer(writer::Args),
 }
@@ -28,6 +34,7 @@ fn main() -> anyhow::Result<()> {
     match Cli::parse().command {
         Command::Catalog { command } => catalog::run(command),
         Command::LintUi(args) => lint_ui::run(args),
+        Command::Poi { command } => poi::run(command, &repo_root()),
         Command::Writer(args) => writer::run(args, &repo_root()),
     }
 }

@@ -1,0 +1,97 @@
+name: POI
+
+# Builds the Ukrainian POI packages once a month, publishes them as release assets under
+# poi-YYYY-MM and opens a pull request that adds the catalog entries. Nothing is pushed to main.
+
+on:
+  schedule:
+    # Early in the month, at an hour when the shared Overpass servers are quiet.
+    - cron: "17 3 2 * *"
+  workflow_dispatch:
+
+concurrency:
+  group: poi
+  cancel-in-progress: false
+
+env:
+  CARGO_TERM_COLOR: always
+  CARGO_INCREMENTAL: 0
+
+jobs:
+  build:
+    name: Build and publish
+    # Linux is not a supported platform of the project, so the build runs on the same OS family as CI.
+    runs-on: macos-latest
+    timeout-minutes: 60
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Install Rust toolchain
+        run: rustup toolchain install
+
+      - uses: Swatinem/rust-cache@v2
+
+      - name: Build packages
+        env:
+          # Without the secret, Open Charge Map is skipped.
+          OCM_API_KEY: ${{ secrets.OCM_API_KEY }}
+          # Repository variable; unset means the default endpoint in xtask.
+          OVERPASS_URL_VAR: ${{ vars.OVERPASS_URL }}
+        run: |
+          set -euo pipefail
+          args=(--out target/poi --cache target/poi-cache)
+          if [ -n "${OVERPASS_URL_VAR}" ]; then
+            args+=(--overpass-url "${OVERPASS_URL_VAR}")
+          fi
+          cargo xtask poi build "${args[@]}"
+          echo "TAG=poi-$(date -u +%Y-%m)" >> "$GITHUB_ENV"
+
+      - name: Check the catalog entries
+        run: |
+          set -euo pipefail
+          mkdir -p catalog/data/packages/poi
+          cp "target/poi/${TAG}"/catalog/*.yaml catalog/data/packages/poi/
+          cargo xtask catalog check
+
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          dir="target/poi/${TAG}"
+          files=("$dir/poi-high.zip" "$dir/poi-tsd.zip" "$dir/ATTRIBUTION.txt" "$dir/SHA256SUMS")
+          if gh release view "${TAG}" >/dev/null 2>&1; then
+            gh release upload "${TAG}" "${files[@]}" --clobber
+            gh release edit "${TAG}" --notes-file "$dir/release-notes.md"
+          else
+            gh release create "${TAG}" "${files[@]}" \
+              --title "POI ${TAG#poi-}" \
+              --notes-file "$dir/release-notes.md"
+          fi
+
+      - name: Open the catalog pull request
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          branch="poi-catalog-${TAG}"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -B "${branch}"
+          git add catalog/data/packages/poi
+          if git diff --cached --quiet; then
+            echo "The catalog entries are already up to date."
+            exit 0
+          fi
+          git commit -m "chore(catalog): add POI packages for ${TAG}"
+          git push --force origin "${branch}"
+          if [ -z "$(gh pr list --head "${branch}" --state open --json number --jq '.[0].number')" ]; then
+            gh pr create \
+              --base main \
+              --head "${branch}" \
+              --title "chore(catalog): add POI packages for ${TAG}" \
+              --body "Catalog entries for the ${TAG} release, written by \`cargo xtask poi build\`. The entries are unverified and the packages have not been tried on a unit; the release notes and ATTRIBUTION.txt list the sources."
+          fi

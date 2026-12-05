@@ -1,0 +1,23 @@
+id: chefranov_poi_tsd
+kind: poi
+name:
+  en: Ukraine POI and speed cameras, MIB2 Standard (chefranov.name)
+  uk: POI та камери швидкості України, MIB2 Standard (chefranov.name)
+version: "2026-10-29"
+files:
+  - name: mib-tsd.zip
+sources:
+  - source: chefranov_poi
+    url: https://chefranov.name/poi/mib-tsd.zip
+compatible:
+  trains: ["MST2_*T"]
+medium:
+  role: extras
+  filesystem: fat32
+  mode: format
+procedure: poi/install
+citations:
+  - source: chefranov_poi
+    url: https://chefranov.name/poi/
+checked: 2026-12-06
+todo: "No size or SHA-256, as for the High package (build of 2026-10-29 seen, 6124140 bytes). The zip holds three releases (MIB2 High, Standard Delphi, Standard TechniSat) with one metainfo2.txt that lists them; the unit picks the one for its variant, so the whole zip goes to the card as it is."

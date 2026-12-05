@@ -98,6 +98,7 @@ fn procedure(id: &str, steps: Vec<Step>, closing: bool) -> Procedure {
 struct Fixture {
     toolbox_zip: Vec<u8>,
     maps_zip: Vec<u8>,
+    poi_zip: Vec<u8>,
 }
 
 fn fixture() -> Fixture {
@@ -116,6 +117,11 @@ fn fixture() -> Fixture {
             ("maps/EEC/data.nds", &[0x4D; 300_000]),
             ("maps/.DS_Store", b"junk"),
             ("version.txt", b"2710\n"),
+        ]),
+        // A POI package as the author ships it: metainfo2.txt and a folder in the root.
+        poi_zip: zip_of(&[
+            ("metainfo2.txt", b"[common]\nrelease = \"POI 29.10.2026\"\n"),
+            ("PersonalPOI/Package/0/default/poidata.db", &[0x50; 20_000]),
         ]),
     }
 }
@@ -161,6 +167,15 @@ fn package(
         checked: date(),
         todo: None,
     }
+}
+
+/// A package the way the catalog lists the third-party POI zips: no size, no checksum.
+fn unpinned(mut p: Package) -> Package {
+    for file in &mut p.files {
+        file.size = None;
+        file.sha256 = None;
+    }
+    p
 }
 
 fn catalog(f: &Fixture, server: &support::Server) -> Content {
@@ -236,12 +251,27 @@ fn catalog(f: &Fixture, server: &support::Server) -> Content {
                 fat32(MediumRole::Maps, MediumMode::Clean, Some(4096)),
                 "maps/install",
             ),
+            unpinned(package(
+                "poi",
+                PackageKind::Poi,
+                "poi.zip",
+                &f.poi_zip,
+                server.url("/poi.zip"),
+                "MHI2_*",
+                fat32(MediumRole::Extras, MediumMode::Format, None),
+                "poi/install",
+            )),
         ],
         procedures: vec![
             prepare,
             toolbox,
             maps,
             procedure("recovery", vec![step("retry", "Try another card.")], false),
+            procedure(
+                "poi/install",
+                vec![step("start", "Install the POI from {extras_label}.")],
+                false,
+            ),
         ],
         ..Content::default()
     }
@@ -328,7 +358,7 @@ fn env() -> Env {
 }
 
 /// Download stage: everything comes from the local server into the cache.
-async fn download(env: &Env, content: &Content, job_id: &str) {
+async fn download(env: &Env, content: &Content, job_id: &str, expect_verified: bool) {
     let lock = Mutex::new(());
     let failures = Mutex::new(FailureLog::default());
     let record = env.store.get(job_id).unwrap();
@@ -354,7 +384,7 @@ async fn download(env: &Env, content: &Content, job_id: &str) {
         let Fetched::Done(file) = fetched else {
             panic!("{fetched:?}");
         };
-        assert!(file.verified);
+        assert_eq!(file.verified, expect_verified);
         env.store
             .update(job_id, |r| {
                 r.record_file(file);
@@ -385,10 +415,11 @@ fn kind_of(record: &JobRecord) -> impl Fn(&str) -> Option<CoreKind> + '_ {
 }
 
 async fn start_server(f: &Fixture) -> support::Server {
-    let (toolbox, maps) = (f.toolbox_zip.clone(), f.maps_zip.clone());
+    let (toolbox, maps, poi) = (f.toolbox_zip.clone(), f.maps_zip.clone(), f.poi_zip.clone());
     support::Server::start(move |req, _| match req.path.as_str() {
         "/toolbox.zip" => support::serve_file(req, &toolbox, "\"t1\"", true),
         "/maps.zip" => support::serve_file(req, &maps, "\"m1\"", true),
+        "/poi.zip" => support::serve_file(req, &poi, "\"p1\"", true),
         _ => support::Reply::status(404),
     })
     .await
@@ -417,7 +448,7 @@ async fn toolbox_from_unit_to_steps() {
     env.store.save(&mut record).unwrap();
 
     // Download.
-    download(&env, &content, &record.id).await;
+    download(&env, &content, &record.id, true).await;
     let record = env.store.get(&record.id).unwrap();
     assert_eq!(record.stage, PrepareStage::Drives);
 
@@ -528,7 +559,7 @@ async fn map_card_is_cleaned_not_formatted() {
         &now(),
     );
     env.store.save(&mut record).unwrap();
-    download(&env, &content, &record.id).await;
+    download(&env, &content, &record.id, true).await;
     let record = env.store.get(&record.id).unwrap();
 
     // The VW map card as it comes out of the car: FAT32, old maps, a file
@@ -654,4 +685,85 @@ fn delphi_units_are_refused_by_name() {
     };
     let error = plan_for(&content, &car("MST2_EU_VW_ZR_P0480D"), &[Goal::Maps], false).unwrap_err();
     assert_eq!(error.code, "recipe_supplier_not_supported");
+}
+
+/// The third-party POI zips are listed without size or checksum, because the author replaces
+/// them at the same address. They must still download, unpack and reach the card.
+#[tokio::test(flavor = "multi_thread")]
+async fn poi_without_size_or_checksum_reaches_the_card() {
+    let f = fixture();
+    let server = start_server(&f).await;
+    let content = catalog(&f, &server);
+    let env = env();
+
+    let car = car("MHI2_ER_VWG11_K4526");
+    let planned = plan_for(&content, &car, &[Goal::Poi], false).unwrap();
+    assert_eq!(planned.media.drives.len(), 1);
+    assert!(!planned.media.drives[0].sizes_complete);
+    let mut record = JobRecord::new(
+        uuid::Uuid::new_v4().to_string(),
+        car.id.clone(),
+        car.train.clone(),
+        vec![Goal::Poi],
+        false,
+        planned,
+        &now(),
+    );
+    env.store.save(&mut record).unwrap();
+
+    download(&env, &content, &record.id, false).await;
+    let record = env.store.get(&record.id).unwrap();
+    assert_eq!(record.stage, PrepareStage::Drives);
+
+    let planned = &record.plan.media.drives[0];
+    let (cache, _) = Cache::open(&env.cache_root).unwrap();
+    let staged = stage_drive(
+        planned,
+        &kind_of(&record),
+        &content,
+        &cache,
+        &env.root.join("staging/0"),
+        &AtomicBool::new(false),
+        &mut |_, _| {},
+    )
+    .unwrap();
+    assert_eq!(staged.top_level, ["PersonalPOI", "metainfo2.txt"]);
+    let image = env.root.join("stick.img");
+    ImageFile::create(&image, 2304 * MIB, 512).unwrap();
+    let stick = drive(&image, 2304 * MIB);
+    let job = drive_job(JobInput {
+        planned,
+        drive: &stick,
+        staged: &staged,
+        confirm: &Confirm::default(),
+        backup_markers: vec![],
+        saved_backup: None,
+        volume_id: 9,
+    })
+    .unwrap();
+    assert!(matches!(&job.operation, Operation::Format { label, .. } if label == "VAGFIX_EXT"));
+    let report = run_on_device(
+        &job,
+        ImageFile::open(&image, 512).unwrap(),
+        &mut |_, _, _| {},
+    )
+    .unwrap();
+    assert!(report.verify.is_clean(), "{:?}", report.verify);
+    assert_eq!(
+        files_on(&image),
+        [
+            "PersonalPOI",
+            "PersonalPOI/Package",
+            "PersonalPOI/Package/0",
+            "PersonalPOI/Package/0/default",
+            "PersonalPOI/Package/0/default/poidata.db",
+            "metainfo2.txt"
+        ]
+    );
+    let rendered = steps(&record, &content, GuideLanguage::En).unwrap();
+    assert!(
+        rendered
+            .iter()
+            .any(|s| s.text == "Install the POI from VAGFIX_EXT.")
+    );
 }

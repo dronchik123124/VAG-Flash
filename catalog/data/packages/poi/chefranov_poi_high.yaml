@@ -1,0 +1,23 @@
+id: chefranov_poi_high
+kind: poi
+name:
+  en: Ukraine POI and speed cameras, MIB2 High (chefranov.name)
+  uk: POI та камери швидкості України, MIB2 High (chefranov.name)
+version: "2026-10-29"
+files:
+  - name: mib-high.zip
+sources:
+  - source: chefranov_poi
+    url: https://chefranov.name/poi/mib-high.zip
+compatible:
+  trains: ["MHI2_*_VW*", "MHI2_*_SE*", "MHI2_*_SK*"]
+medium:
+  role: extras
+  filesystem: fat32
+  mode: format
+procedure: poi/install
+citations:
+  - source: chefranov_poi
+    url: https://chefranov.name/poi/
+checked: 2026-12-06
+todo: "No size or SHA-256: the author replaces the file at this address every few months (build of 2026-10-29 seen, 2928268 bytes), so the package is checked against the hashes in its own metainfo2.txt. The version is the build date of that file; update it by hand when the author publishes a new one. Brand patterns keep this file apart from the Audi one (chefranov_poi_audi); the brand codes come from the MIB wiki train page."

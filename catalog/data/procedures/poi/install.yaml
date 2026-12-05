@@ -1,0 +1,58 @@
+id: poi/install
+title:
+  en: Install personal POI and speed cameras
+  uk: Встановлення персональних POI та камер швидкості
+applies_to:
+  families: [mib2_high, mib2_standard]
+steps:
+  - id: card_ready
+    type: prepare
+    text:
+      en: VAG FIX has formatted the card as FAT32 and put the POI package in its root. Eject it safely before you take it out of the computer.
+      uk: VAG FIX відформатував картку у FAT32 і поклав пакет POI в її корінь. Безпечно вийміть її з комп'ютера.
+    sources:
+      - https://chefranov.name/poi/
+  - id: start_update
+    type: car_action
+    text:
+      en: Insert the card into the unit and start the media update, the same way as for a firmware update. The unit finds the POI package; confirm the installation and wait until it finishes.
+      uk: Вставте картку в магнітолу й запустіть оновлення мультимедіа так само, як оновлення прошивки. Магнітола знайде пакет POI; підтвердьте встановлення й дочекайтеся завершення.
+    sources:
+      - https://chefranov.name/poi/
+  - id: enable_poi
+    type: car_action
+    text:
+      en: In the navigation settings switch the POI on and choose the categories to show.
+      uk: У налаштуваннях навігації увімкніть POI та виберіть категорії, які показувати.
+    sources:
+      - https://chefranov.name/poi/
+  - id: warning_limit
+    type: warning
+    text:
+      en: The unit can announce approaching points for at most 10 categories. Start with speed cameras, speed bumps and railway crossings.
+      uk: Магнітола може звуком попереджати про наближення до точок не більше ніж для 10 категорій. Почніть із камер швидкості, штучних нерівностей і залізничних переїздів.
+    sources:
+      - https://chefranov.name/poi/
+if_it_fails:
+  steps:
+    - id: not_found
+      type: decision
+      text:
+        en: If the unit does not offer the update, check that the card is FAT32, that the package files are in the root of the card and not inside a folder, and that no other files were added after VAG FIX wrote it.
+        uk: Якщо магнітола не пропонує оновлення, перевірте, що картка у FAT32, що файли пакета лежать у корені картки, а не в папці, і що після запису VAG FIX на ній не з'явилися інші файли.
+      sources:
+        - https://chefranov.name/poi/
+after_update:
+  steps:
+    - id: check_map
+      type: check
+      text:
+        en: Open the map near a town and check that the POI icons appear.
+        uk: Відкрийте карту біля міста й перевірте, що значки POI з'явилися.
+      sources:
+        - https://chefranov.name/poi/
+sources:
+  - source: chefranov_poi
+    url: https://chefranov.name/poi/
+checked: 2026-12-06
+todo: "The steps follow the installation section of the chefranov.name page; the page gives no menu path for the update, so none is written. Owner to check the wording against a real unit."

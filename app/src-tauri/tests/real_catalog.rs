@@ -111,3 +111,28 @@ fn region_conversion_is_expert_only() {
             .any(|k| k.starts_with("region-conversion/mhi2/"))
     );
 }
+
+#[test]
+fn poi_for_mib2_high_and_standard_but_not_mib25() {
+    let content = content();
+    let vw = car("MHI2_ER_VWG11_K4526", Brand::Volkswagen);
+    let keys = render(&content, &vw, &[Goal::Poi], false);
+    assert!(keys.iter().any(|k| k.starts_with("poi/install/")));
+    let mst2 = car("MST2_EU_VW_ZR_P0480T", Brand::Volkswagen);
+    let keys = render(&content, &mst2, &[Goal::Poi], false);
+    assert!(keys.iter().any(|k| k.starts_with("poi/install/")));
+    // Audi MHI2 gets its own package, not the VW one.
+    let audi_high = car("MHI2_ER_AU37X_P5089", Brand::Audi);
+    let planned = plan_for(&content, &audi_high, &[Goal::Poi], false).unwrap();
+    let ids: Vec<_> = planned
+        .recipe
+        .packages
+        .iter()
+        .filter(|p| p.id.starts_with("chefranov_poi"))
+        .map(|p| p.id.as_str())
+        .collect();
+    assert_eq!(ids, ["chefranov_poi_audi"]);
+    // MIB2.5 units do not support personal POI.
+    let audi = car("MHI2Q_ER_AUG22_P5092", Brand::Audi);
+    assert!(plan_for(&content, &audi, &[Goal::Poi], false).is_err());
+}

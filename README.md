@@ -36,7 +36,7 @@ VAG Flash gathers that knowledge into one app that does the tedious parts for yo
 - **Prepares the drives.** MBR and FAT32, including drives over 32 GB, written directly so macOS cannot add hidden files, then read back and checked. It refuses to format a toolbox card that still holds your unit's backup. Map cards that the unit wants as exFAT or NTFS are prepared by hand: VAG Flash builds the files in a folder for you to copy.
 - **Gives step-by-step instructions** for your exact firmware: preparation, coding, the update itself, packages to leave out, known traps and what to do afterwards. Use them on the laptop in the car, as a PDF, or on your phone.
 - **Keeps a garage** of your cars and tells you when new firmware, maps or POI are available, with a history of everything prepared for each car. If you want, it turns a result into a prefilled GitHub issue (train, packages, result and app version only) so others with the same unit benefit.
-- **Ukrainian content:** POI built from open data, Ukrainian station logos, and a full Ukrainian interface.
+- **Ukrainian content:** POI and speed cameras built every month from open data (OpenStreetMap, MapAtlas, Open Charge Map) for MIB2 High and MIB2 Standard Technisat, Ukrainian station logos, and a full Ukrainian interface.
 - **Optional AI assistant** (Claude Haiku 5.5, your own API key). It reads a photo of the version screen, answers questions about your recipe with sources, and explains error codes. It never decides what gets written to a drive.
 
 ## Supported units
@@ -99,7 +99,7 @@ Details and the reasoning are in [docs/PLAN.md](docs/PLAN.md#7-architecture).
 | M2 | Drive detection and writing, verification, backup guard | In progress |
 | M3 | Downloads, mirrors, package verification | In progress |
 | M4 | End-to-end flows for MIB2 High / MIB2.5 and MIB2 Standard Technisat | In progress |
-| M5 | Ukrainian POI and station logos, Gracenote | Planned |
+| M5 | Ukrainian POI and station logos, Gracenote | In progress (POI builder and monthly POI build written, not yet tried on a unit) |
 | M6 | AI assistant and knowledge pipeline | Planned |
 | M7 | MIB3, Audi MMI 3G / 3G+, Audi MIB2+ | Planned |
 | M8 | Signed installers, auto-update, documentation site: release 1.0 | Planned |

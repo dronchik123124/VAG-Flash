@@ -300,16 +300,16 @@
   status: unchecked
   checked: 2026-11-30
   robots_allowed: false
-  notes: "ODbL. highway=speed_camera, fuel stations, EV chargers. robots.txt not checked."
+  notes: "ODbL. highway=speed_camera, fuel stations, EV chargers, read through Overpass by the monthly POI build. The main Overpass instance is for OSM community use only (checked 2026-12-06), so the build takes the endpoint from OVERPASS_URL."
 - id: mapatlas_camera_index
   name: "MapAtlas European Camera Index"
   url: "https://mapatlas.eu/camera-index"
   kind: dataset
   access: link_only
   status: stale
-  checked: 2026-11-30
-  robots_allowed: false
-  notes: "CC BY 4.0. Speed cameras, 348 in Ukraine. Snapshot from 2024-05-21."
+  checked: 2026-12-06
+  robots_allowed: true
+  notes: "CC BY 4.0, attribution MapAtlas, https://mapatlas.eu. Speed cameras, 348 in Ukraine, snapshot from 2024-05-21. robots.txt allows /camera-index and /data/ (checked 2026-12-06). The monthly POI build reads https://mapatlas.eu/data/camera-index/UA.geojson (properties class, limitKph, reportedInactive)."
 - id: open_charge_map
   name: "Open Charge Map"
   url: "https://openchargemap.org/site/about/terms"
@@ -319,6 +319,24 @@
   checked: 2026-11-30
   robots_allowed: false
   notes: "CC BY 4.0 for user data; imported third-party data keeps its own terms."
+- id: chefranov_poi
+  name: "POI та камери швидкості для Audi/Volkswagen (chefranov.name)"
+  url: "https://chefranov.name/poi/"
+  kind: community
+  access: auto
+  status: up
+  checked: 2026-12-06
+  robots_allowed: true
+  notes: "Ukrainian POI and speed cameras, about 49,000 points in 35 categories, rebuilt every few months (29.10.2026 at the check). Zips per platform: audi.zip, mib-high.zip, mib-tsd.zip (three releases: High, Standard Delphi, Standard TechniSat), rns-510.zip, garmin.zip. The page says the data is free to use however you like. The author allows VAG FIX to download and install the packages (confirmed to the repository owner on 2026-12-06). robots.txt allows everything. Files change at the same address, so the catalog pins no checksum."
+- id: vagfix_poi
+  name: "VAG FIX monthly POI releases"
+  url: "https://github.com/dronchik123124/VAG-Flash/releases"
+  kind: dataset
+  access: auto
+  status: unchecked
+  checked: 2026-12-06
+  robots_allowed: true
+  notes: "Built by cargo xtask poi build from OpenStreetMap, MapAtlas and Open Charge Map; published under the tag poi-YYYY-MM by the poi workflow. No release exists yet."
 - id: scdb
   name: "SCDB.info"
   url: "https://www.scdb.info/en/plugin-vw/"
