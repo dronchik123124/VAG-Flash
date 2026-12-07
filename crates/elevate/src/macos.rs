@@ -1,12 +1,12 @@
 //! Raw write access on macOS without a privileged helper: the user authorizes
-//! `/usr/libexec/authopen`, which opens `/dev/rdiskN` and passes the
+//! `/usr/libexec/authopen`, which asks for the password, opens `/dev/rdiskN` and passes the
 //! descriptor back over a Unix socket.
 // Security framework and socket calls; every unsafe block says why it is sound.
 #![allow(unsafe_code)]
 
-use std::ffi::{CString, c_char, c_int, c_void};
+use std::ffi::c_int;
 use std::fs::File;
-use std::io::{self, Write};
+use std::io;
 use std::os::fd::{AsRawFd, FromRawFd, OwnedFd};
 use std::os::unix::net::UnixStream;
 use std::process::{Command, Stdio};
@@ -16,119 +16,32 @@ use vagflash_media::{RawDevice, list_drives};
 use crate::job::{Job, JobError, JobReport, Stage, run_on_device, validate};
 use crate::mount_guard::MountGuard;
 
-#[repr(C)]
-struct AuthorizationItem {
-    name: *const c_char,
-    value_length: usize,
-    value: *mut c_void,
-    flags: u32,
-}
-
-#[repr(C)]
-struct AuthorizationItemSet {
-    count: u32,
-    items: *mut AuthorizationItem,
-}
-
-#[repr(C)]
-struct AuthorizationExternalForm {
-    bytes: [u8; 32],
-}
-
-type AuthorizationRef = *const c_void;
-
-const INTERACTION_ALLOWED: u32 = 1 << 0;
-const EXTEND_RIGHTS: u32 = 1 << 1;
-const PREAUTHORIZE: u32 = 1 << 4;
-const ERR_AUTHORIZATION_SUCCESS: i32 = 0;
-
-#[link(name = "Security", kind = "framework")]
-unsafe extern "C" {
-    fn AuthorizationCreate(
-        rights: *const AuthorizationItemSet,
-        environment: *const AuthorizationItemSet,
-        flags: u32,
-        authorization: *mut AuthorizationRef,
-    ) -> i32;
-    fn AuthorizationMakeExternalForm(
-        authorization: AuthorizationRef,
-        external: *mut AuthorizationExternalForm,
-    ) -> i32;
-    fn AuthorizationFree(authorization: AuthorizationRef, flags: u32) -> i32;
-}
-
-struct Authorization(AuthorizationRef);
-
-impl Drop for Authorization {
-    fn drop(&mut self) {
-        // SAFETY: the reference came from AuthorizationCreate and is freed once.
-        unsafe { AuthorizationFree(self.0, 0) };
-    }
-}
-
-/// Asks the user for the right authopen checks before opening `path`
-/// read-write. The system shows the password dialog.
-fn authorize(path: &str) -> Result<Authorization, JobError> {
-    let right = CString::new(format!("sys.openfile.readwrite.{path}"))
-        .map_err(|_| JobError::Protocol("device path contains NUL".into()))?;
-    let mut item = AuthorizationItem {
-        name: right.as_ptr(),
-        value_length: 0,
-        value: std::ptr::null_mut(),
-        flags: 0,
-    };
-    let rights = AuthorizationItemSet {
-        count: 1,
-        items: &mut item,
-    };
-    let mut authorization: AuthorizationRef = std::ptr::null();
-    // SAFETY: `rights` points to one live item whose name outlives the call;
-    // `authorization` is written on success.
-    let status = unsafe {
-        AuthorizationCreate(
-            &rights,
-            std::ptr::null(),
-            INTERACTION_ALLOWED | EXTEND_RIGHTS | PREAUTHORIZE,
-            &mut authorization,
-        )
-    };
-    if status != ERR_AUTHORIZATION_SUCCESS || authorization.is_null() {
-        return Err(JobError::AuthorizationDenied);
-    }
-    Ok(Authorization(authorization))
-}
-
-fn open_with_authopen(path: &str, authorization: &Authorization) -> Result<File, JobError> {
-    let mut external = AuthorizationExternalForm { bytes: [0; 32] };
-    // SAFETY: `authorization` is live; `external` is a writable 32-byte form.
-    if unsafe { AuthorizationMakeExternalForm(authorization.0, &mut external) }
-        != ERR_AUTHORIZATION_SUCCESS
-    {
-        return Err(JobError::AuthorizationDenied);
-    }
+/// authopen shows the system password dialog itself and passes the opened
+/// descriptor back over the socket.
+fn open_with_authopen(path: &str) -> Result<File, JobError> {
     let (ours, theirs) = UnixStream::pair()?;
     // The Command is dropped at the end of this block, closing our copy of
     // `theirs`; otherwise a failed authopen would never show up as EOF.
     let mut child = {
         let mut command = Command::new("/usr/libexec/authopen");
         command
-            .args(["-stdoutpipe", "-extauth", "-o"])
+            .args(["-stdoutpipe", "-o"])
             .arg(libc::O_RDWR.to_string())
             .arg(path)
-            .stdin(Stdio::piped())
+            .stdin(Stdio::null())
             .stdout(Stdio::from(OwnedFd::from(theirs)))
             .stderr(Stdio::null());
         command.spawn()?
     };
-    if let Some(mut stdin) = child.stdin.take() {
-        stdin.write_all(&external.bytes)?;
-    }
     let received = receive_fd(&ours);
     let status = child.wait()?;
     match received? {
         Some(fd) => Ok(File::from(fd)),
         None if status.success() => Err(JobError::Protocol("authopen sent no descriptor".into())),
-        None => Err(JobError::AuthorizationDenied),
+        None => {
+            eprintln!("authopen({path}) exited with {status} and sent no descriptor");
+            Err(JobError::AuthorizationDenied)
+        }
     }
 }
 
@@ -179,15 +92,14 @@ pub(crate) fn run_privileged(
 ) -> Result<JobReport, JobError> {
     progress(Stage::Prepare, 0, 1);
     validate(job, &list_drives()?)?;
-    let authorization = authorize(&job.target.os_path)?;
     // Registered before the unmount and kept past the eject, so macOS never
     // gets a window to mount the card and write its own files to it.
     let guard = MountGuard::register(&job.target.id)?;
     guard.unmount()?;
-    // Drives can be swapped while the password dialog is open.
+    let file = open_with_authopen(&job.target.os_path)?;
+    // Drives can be swapped while the password dialog is open; nothing is
+    // written before this check.
     validate(job, &list_drives()?)?;
-    let file = open_with_authopen(&job.target.os_path, &authorization)?;
-    drop(authorization);
     // run_on_device closes the descriptor before returning; eject fails while
     // it is open.
     let mut report = run_on_device(job, RawDevice::from_file(file)?, progress)?;

@@ -226,11 +226,27 @@ impl MountGuard {
 
     /// Unmounts every volume of the disk.
     pub(crate) fn unmount(&self) -> Result<(), JobError> {
-        self.call(|disk, callback, context| {
+        let first = self.call(|disk, callback, context| {
             // SAFETY: `disk` is live; `context` is consumed by `callback`.
             unsafe { DADiskUnmount(disk, DA_DISK_UNMOUNT_OPTION_WHOLE, callback, context) }
-        })
-        .map_err(JobError::Unmount)
+        });
+        let Err(first) = first else { return Ok(()) };
+        // On macOS 26 a card in the built-in reader is mounted through FSKit and
+        // DiskArbitration refuses the unmount from this process with
+        // kDAReturnNotPrivileged (0xf8da0009), while diskutil is allowed to.
+        // The guard is already registered, so nothing can remount it meanwhile.
+        let whole = self.whole.to_string_lossy();
+        match std::process::Command::new("/usr/sbin/diskutil")
+            .args(["unmountDisk", &whole])
+            .output()
+        {
+            Ok(out) if out.status.success() => Ok(()),
+            Ok(out) => Err(JobError::Unmount(format!(
+                "{first}; diskutil: {}",
+                String::from_utf8_lossy(&out.stderr).trim()
+            ))),
+            Err(e) => Err(JobError::Unmount(format!("{first}; diskutil: {e}"))),
+        }
     }
 
     /// Ejects the disk. Close every descriptor to it first.
