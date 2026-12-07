@@ -1,0 +1,77 @@
+id: logos/mst2-station-db
+title:
+  en: Install a radio station logo database on MIB2 Standard
+  uk: Встановлення бази логотипів радіостанцій на MIB2 Standard
+applies_to:
+  families: [mib2_standard]
+steps:
+  - id: card_ready
+    type: prepare
+    text:
+      en: The database file VW_STL_DB.sqlite (or stl.1vw) must sit in the folder custom/stationdb on the card that holds the olli991 toolbox. VAG FIX writes it there. The toolbox must already be installed on the unit.
+      uk: Файл бази VW_STL_DB.sqlite (або stl.1vw) має лежати в папці custom/stationdb на картці з тулбоксом olli991. VAG FIX записує його туди. Тулбокс уже має бути встановлений на магнітолі.
+    sources:
+      - https://github.com/olli991/mib-std2-pq-zr-toolbox/blob/master/cpu/onlineservices/1/default/tsd/etc/persistence/esd/scripts/copy_stationdb.sh
+  - id: region_warning
+    type: warning
+    text:
+      en: On a unit converted from CN, RoW or US to EU, the MIB wiki points to the logo database version 1.10.52 and not the latest official one. Check the version page before you use another database.
+      uk: Для магнітоли, переробленої з CN, RoW або US на EU, вікі MIB вказує версію бази логотипів 1.10.52, а не останню офіційну. Перевірте сторінку версій, перш ніж брати іншу базу.
+    sources:
+      - https://github.com/LateAlways/mibwiki-mirror/blob/main/docs/General%20information/RadioStationLogo%20%20RSDB/index.md
+  - id: insert_card
+    type: car_action
+    text:
+      en: Insert the card, open the green engineering menu and start the toolbox.
+      uk: Вставте картку, відкрийте зелене інженерне меню й запустіть тулбокс.
+    sources:
+      - https://github.com/olli991/mib-std2-pq-zr-toolbox/blob/master/README.md
+  - id: copy_db
+    type: menu_path
+    text:
+      en: Run "Copy radio station logo DB to unit". The script saves a backup of the current database to the card, copies the new one to /tsd/etc/stationdb/ and deletes the logo cache.
+      uk: Запустіть "Copy radio station logo DB to unit". Скрипт зберігає на картці резервну копію поточної бази, копіює нову в /tsd/etc/stationdb/ і видаляє кеш логотипів.
+    menu: ["customization", "advanced", "Copy radio station logo DB to unit"]
+    sources:
+      - https://github.com/olli991/mib-std2-pq-zr-toolbox/blob/master/cpu/onlineservices/1/default/tsd/etc/persistence/esd/scripts/copy_stationdb.sh
+      - https://github.com/olli991/mib-std2-pq-zr-toolbox/blob/master/toolbox/gem/cpu/onlineservices/1/default/tsd/etc/persistence/esd/mibstd2-advanced.esd
+  - id: restart
+    type: car_action
+    text:
+      en: When the script says it is done, restart the unit.
+      uk: Коли скрипт повідомить про завершення, перезапустіть магнітолу.
+    sources:
+      - https://github.com/olli991/mib-std2-pq-zr-toolbox/blob/master/cpu/onlineservices/1/default/tsd/etc/persistence/esd/scripts/copy_stationdb.sh
+if_it_fails:
+  steps:
+    - id: not_found
+      type: decision
+      text:
+        en: If the script says the database file is not found, check that the file is named VW_STL_DB.sqlite or stl.1vw and lies in custom/stationdb on the card that has the toolbox folder.
+        uk: Якщо скрипт повідомляє, що файл бази не знайдено, перевірте, що файл називається VW_STL_DB.sqlite або stl.1vw і лежить у custom/stationdb на картці, де є папка toolbox.
+      sources:
+        - https://github.com/olli991/mib-std2-pq-zr-toolbox/blob/master/cpu/onlineservices/1/default/tsd/etc/persistence/esd/scripts/copy_stationdb.sh
+    - id: restore
+      type: menu_path
+      text:
+        en: To go back to the previous database, run "Restore radio station logo DB from backup".
+        uk: Щоб повернути попередню базу, запустіть "Restore radio station logo DB from backup".
+      menu: ["customization", "advanced", "Restore radio station logo DB from backup"]
+      sources:
+        - https://github.com/olli991/mib-std2-pq-zr-toolbox/blob/master/toolbox/gem/cpu/onlineservices/1/default/tsd/etc/persistence/esd/mibstd2-advanced.esd
+after_update:
+  steps:
+    - id: presets
+      type: car_action
+      text:
+        en: If logos are missing, press and hold each radio preset so the station is saved again and its logo is taken from the database.
+        uk: Якщо логотипів немає, натисніть і утримуйте кожну збережену станцію, щоб вона зберіглася знову й логотип підтягнувся з бази.
+      sources:
+        - https://github.com/LateAlways/mibwiki-mirror/blob/main/docs/General%20information/RadioStationLogo%20%20RSDB/index.md
+sources:
+  - source: olli991_toolbox
+    url: https://github.com/olli991/mib-std2-pq-zr-toolbox
+  - source: mibwiki_mirror
+    url: https://github.com/LateAlways/mibwiki-mirror/blob/main/docs/General%20information/RadioStationLogo%20%20RSDB/index.md
+checked: 2026-12-07
+todo: "The menu path customization / advanced follows the toolbox README and the name of mibstd2-advanced.esd; the nesting of the menu was not seen on a unit. Which region to set is not stated by the toolbox; only the wiki remark about converted units is quoted. Owner to check on a real unit."

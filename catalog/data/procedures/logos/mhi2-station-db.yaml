@@ -1,0 +1,69 @@
+id: logos/mhi2-station-db
+title:
+  en: Install a radio station logo database on MIB2 High
+  uk: Встановлення бази логотипів радіостанцій на MIB2 High
+applies_to:
+  families: [mib2_high]
+steps:
+  - id: card_ready
+    type: prepare
+    text:
+      en: The database file VW_STL_DB.sqlite must sit in the folder Radiostations on the card that holds the MIB2 High toolbox. VAG FIX writes it there. The toolbox must already be installed on the unit.
+      uk: Файл бази VW_STL_DB.sqlite має лежати в папці Radiostations на картці з тулбоксом MIB2 High. VAG FIX записує його туди. Тулбокс уже має бути встановлений на магнітолі.
+    sources:
+      - https://github.com/jilleb/mib2-toolbox/blob/master/Toolbox/scripts/install_rsdb.sh
+  - id: region_warning
+    type: warning
+    text:
+      en: For MHI2Q and for units converted from CN, RoW or US to EU, the MIB wiki points to the logo database version 1.10.52 and not the latest official one. Check the version page before you use another database.
+      uk: Для MHI2Q та магнітол, перероблених із CN, RoW або US на EU, вікі MIB вказує версію бази логотипів 1.10.52, а не останню офіційну. Перевірте сторінку версій, перш ніж брати іншу базу.
+    sources:
+      - https://github.com/LateAlways/mibwiki-mirror/blob/main/docs/General%20information/RadioStationLogo%20%20RSDB/index.md
+  - id: insert_card
+    type: car_action
+    text:
+      en: Insert the card, open the green engineering menu and start the toolbox.
+      uk: Вставте картку, відкрийте зелене інженерне меню й запустіть тулбокс.
+    sources:
+      - https://github.com/jilleb/mib2-toolbox/blob/master/README.md
+  - id: install_db
+    type: menu_path
+    text:
+      en: Run "Install new Radio Station DB". The script saves a backup of the current database and copies the new one to /net/mmx/mnt/boardbook/RSDB/.
+      uk: Запустіть "Install new Radio Station DB". Скрипт зберігає резервну копію поточної бази й копіює нову в /net/mmx/mnt/boardbook/RSDB/.
+    menu: ["Various", "Install new Radio Station DB"]
+    sources:
+      - https://github.com/jilleb/mib2-toolbox/blob/master/Toolbox/scripts/install_rsdb.sh
+      - https://github.com/jilleb/mib2-toolbox/blob/master/Toolbox/GEM/mqb-various.esd
+  - id: restart
+    type: car_action
+    text:
+      en: When the script says it is done, restart the unit.
+      uk: Коли скрипт повідомить про завершення, перезапустіть магнітолу.
+    sources:
+      - https://github.com/jilleb/mib2-toolbox/blob/master/Toolbox/scripts/install_rsdb.sh
+if_it_fails:
+  steps:
+    - id: backup
+      type: decision
+      text:
+        en: The toolbox makes a backup of the old database on the card before it copies the new one. Keep the card until you are sure the logos work.
+        uk: Тулбокс робить на картці резервну копію старої бази перед копіюванням нової. Зберігайте картку, доки не переконаєтеся, що логотипи працюють.
+      sources:
+        - https://github.com/jilleb/mib2-toolbox/blob/master/Toolbox/scripts/install_rsdb.sh
+after_update:
+  steps:
+    - id: presets
+      type: car_action
+      text:
+        en: If logos are missing, press and hold each radio preset so the station is saved again and its logo is taken from the database.
+        uk: Якщо логотипів немає, натисніть і утримуйте кожну збережену станцію, щоб вона зберіглася знову й логотип підтягнувся з бази.
+      sources:
+        - https://github.com/LateAlways/mibwiki-mirror/blob/main/docs/General%20information/RadioStationLogo%20%20RSDB/index.md
+sources:
+  - source: jilleb_mib2_toolbox
+    url: https://github.com/jilleb/mib2-toolbox
+  - source: mibwiki_mirror
+    url: https://github.com/LateAlways/mibwiki-mirror/blob/main/docs/General%20information/RadioStationLogo%20%20RSDB/index.md
+checked: 2026-12-07
+todo: "The entry sits in the Various submenu according to the toolbox README (Various tweaks) and mqb-various.esd; its place was not seen on a unit. The script only copies the file; which region to set is not stated by the toolbox. The restore entry for the station database was not found in the MIB2 High toolbox. Owner to check on a real unit."
