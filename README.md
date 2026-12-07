@@ -1,5 +1,7 @@
 <div align="center">
 
+<img src="docs/assets/icon.svg" alt="VAG Flash icon" width="128" height="128">
+
 # VAG Flash
 
 **Prepare infotainment updates for Volkswagen Group cars in minutes, not evenings.**
