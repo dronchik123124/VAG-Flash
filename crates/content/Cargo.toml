@@ -7,7 +7,9 @@ repository.workspace = true
 publish.workspace = true
 
 [dependencies]
+calamine = "0.40.0"
 csv = "1.4"
+image = { version = "0.25.10", default-features = false, features = ["png"] }
 resvg = { version = "0.50", default-features = false }
 rusqlite = { version = "0.43", features = ["bundled"] }
 serde_json = "1"

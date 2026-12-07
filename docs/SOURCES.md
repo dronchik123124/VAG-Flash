@@ -138,7 +138,32 @@ Personal POI is supported on MIB2 Standard and MIB2 High (VW, Škoda, SEAT, Audi
 | [radio-logos-belarus](https://github.com/dzmitry-rudnouski/radio-logos-belarus) | Example logo pack | none | no | Good template: 160×120, 8-bit RGBA. |
 | [MIB wiki RSDB pages (mirror)](https://github.com/LateAlways/mibwiki-mirror) | Database versions, schema notes, modding guide | none | — | — |
 
+### Ukrainian station data and logo sources (checked 2026-12-07)
+
+| Source | Content | License / terms | Status |
+|---|---|---|---|
+| [NRADA register of media subjects](https://webportal.nrada.gov.ua/derzhavnyj-reyestr-sub-yektiv-informatsijnoyi-diyalnosti-u-sferi-telebachennya-i-radiomovlennya/) (XLSX "as of 01.11.2026", `.../wp-content/uploads/2026/11/dodatok_perelik-subyektiv-u-sferi-media-stanom-na-01.11.2026.xlsx`) | Licensee, licence id, programme name, settlement, oblast, technology (`МГц` or `T-DAB`), frequency. 1481 FM rows over 527 licences, 5 T-DAB rows (all Kyiv, 11D, 222.064 MHz). No PI, PS or DAB service id. By oblast: Lviv 99, Dnipropetrovsk 80, Poltava 80, Odesa 73, Vinnytsia 71, Kyiv oblast 62, Kharkiv 61; by city: Kyiv 35, Vinnytsia 22, Lviv 25, Odesa 29, Kharkiv 25, Dnipro 30. | The page states Creative Commons Attribution 4.0 for its content; the file itself carries no separate notice. `robots.txt` disallows only `/wp-admin/`. Attribute the regulator. | Downloaded and parsed (1.2 MB). Needs deduplication (Radio Roks 100.8 twice in Zaporizhzhia), a frequency check (one Chernivtsi row is an AM value tagged MHz), cleaning of programme names, and dropping Crimea, Donetsk, Luhansk and Kherson. Programme names are licence call signs and often differ from the transmitted PS. |
+| [FMLIST](https://www.fmlist.org/) and FMSCAN | Transmitter database with PI | Free use only for private, personal and non-commercial purposes; derivative works and software need written authorisation; scraping is forbidden ([notice](https://www.fmlist.org/fmlist_copyright_disclaimer_legal_notice.php)) | Not used. Bulk data is offered on request. |
+| [Wikimedia Commons: Radio station logos of Ukraine](https://commons.wikimedia.org/wiki/Category:Radio_station_logos_of_Ukraine) | 94 files, mostly national and Kyiv stations; few regional ones | Per file: 43 CC BY-SA 4.0, 23 public domain, 13 CC BY 4.0, 11 CC0, 3 CC BY-SA 3.0, 1 Free Art Licence; 11 carry the trademark tag | Licence tags read through the API. Uploader provenance not checked: some free tags are set by someone who is not the rights holder. A free image licence does not cover the trademark. |
+| [WorldDAB Ukraine](https://worlddab.org/countries/ukraine) and the [NRADA digital radio page](https://webportal.nrada.gov.ua/tsyfrove-radiomovlennya-v-ukrayini/) | Kyiv multiplex 11D; six stations on air (Ukrainske Radio, Promin, Kultura, Radio Maria, Armiya FM, TEREN) | WorldDAB: own site; NRADA: CC BY 4.0 | No service ids on either page; the WorldDAB status text is from 2021. |
+| RadioDNS UK logo pack, seatcupra.net "Radio logos" | UK stations | Non-commercial personal use | Not relevant to Ukraine. |
+
+No Ukraine-specific logo database for car units was found beyond the ones listed above (search result only, not proof). Station logos stay out of the repository until each image has a documented licence or permission (M5.5).
+
+Toolbox scripts that install the database (read 2026-12-07, MIT): [olli991 `copy_stationdb.sh`](https://github.com/olli991/mib-std2-pq-zr-toolbox/blob/master/cpu/onlineservices/1/default/tsd/etc/persistence/esd/scripts/copy_stationdb.sh) (MST2: `custom/stationdb/VW_STL_DB.sqlite` or `stl.1vw` to `/tsd/etc/stationdb/`, then deletes `slPresets_1.slp`), [jilleb `install_rsdb.sh`](https://github.com/jilleb/mib2-toolbox/blob/master/Toolbox/scripts/install_rsdb.sh) (MHI2: `Radiostations/VW_STL_DB.sqlite` to `/net/mmx/mnt/boardbook/RSDB/`). The M.I.B. script (GPL-2.0, `mod/rsdb/`) was only read. Neither toolbox sets a region. See `catalog/data/procedures/logos/`.
+
 How logos work per family is summarised in [PLAN.md](PLAN.md#radio-station-logos).
+
+### Station logo database format
+
+Read from the guide "Mod Database SQLite radio logos stations" (Mich795, v1.01, 2022-04-02, tested on MHI2), the PDF attached to the MIB wiki page [How to mod Radio station logo database](https://github.com/LateAlways/mibwiki-mirror/tree/main/docs/General%20information/RadioStationLogo%20%20RSDB/How%20to%20mod%20Radio%20station%20logo%20database); checked 2026-12-07. The file is `VW_STL_DB.sqlite` (`STL_DB.sqlite` on MH2p and MS2p). VAG Flash never ships or downloads it; the user supplies their own copy.
+
+- `Stations`: `stationId`, `country`, `ecc`, `piSid`, `linkedPi`, `ensembleId`, `scidi`, `subChannelId`, `frequency`, `longName`, `shortName`, `type` (`FM` or `DAB`), `logoId`, `regionalScope`, `networkStatus`, `gpsPosition`, `power`, `height`. FM rows hold the PI in `piSid` as a decimal number and the frequency in kHz (99.8 MHz is `99800`); `linkedPi`, `ensembleId`, `scidi` and `subChannelId` are -1. DAB rows hold the service id in `piSid`, the ensemble id in `ensembleId` and -1 in `frequency`. Several rows of one station share a `logoId`. The guide's screenshots show `longName` empty and the station name in `shortName`.
+- `StationLogos`: `logoId`, `country`, `isOnPreset`, `fileName`, `stationLogo` (PNG blob). New logos use -1 in `country` and `fileName`. The guide imports 320x240 PNGs and says the unit reduces them to 160x120; the screenshots of existing rows show 320x240 as well.
+- `CountryRegionData.countryId` numbers the countries (Italy is 14 in the guide's database); `logoId` values of a country run in a range (21xxx and 22xxx for Italy) and a new one is the last plus one.
+- `DatabaseVersion`: `versionRevision` (raised by one after a change) and `creationDate`. The date format is not stated.
+- Not in the guide: the full column list with types and constraints, the `type` values other than `FM` and `DAB`, the country id of Ukraine, and what the unit does with a logo of another size. The builder checks the columns it writes and refuses a database that lacks them.
+
 
 ## Knowledge sources for instructions
 

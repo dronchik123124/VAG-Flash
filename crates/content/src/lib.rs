@@ -1,3 +1,4 @@
-//! Content builders: personal POI packages now, station databases later.
+//! Content builders: personal POI packages and station logo databases.
 
 pub mod poi;
+pub mod station;
