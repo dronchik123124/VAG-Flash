@@ -5977,6 +5977,7 @@ version = "0.1.0"
 name = "vagflash-app"
 version = "0.1.0"
 dependencies = [
+ "image",
  "serde",
  "serde_json",
  "sha2 0.11.3",
@@ -5998,6 +5999,7 @@ dependencies = [
  "tracing-subscriber",
  "uuid",
  "vagflash-catalog",
+ "vagflash-content",
  "vagflash-core",
  "vagflash-elevate",
  "vagflash-fetch",
@@ -6036,7 +6038,9 @@ dependencies = [
  "quick-xml",
  "resvg",
  "rusqlite",
+ "serde",
  "serde_json",
+ "serde_yaml_ng",
  "sha1",
  "tempfile",
  "thiserror 2.0.21",

@@ -321,7 +321,7 @@ fn tempfile_dir(out: &Path, name: &str) -> Result<PathBuf> {
 }
 
 /// Files sorted by path with a fixed timestamp, so the same input gives the same bytes.
-fn write_zip(dir: &Path, zip_path: &Path) -> Result<()> {
+pub(crate) fn write_zip(dir: &Path, zip_path: &Path) -> Result<()> {
     let mut files = Vec::new();
     collect(dir, dir, &mut files)?;
     files.sort();
@@ -355,7 +355,7 @@ fn collect(root: &Path, dir: &Path, out: &mut Vec<String>) -> Result<()> {
     Ok(())
 }
 
-fn hex(bytes: &[u8]) -> String {
+pub(crate) fn hex(bytes: &[u8]) -> String {
     bytes.iter().map(|b| format!("{b:02x}")).collect()
 }
 

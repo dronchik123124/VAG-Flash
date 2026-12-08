@@ -2,6 +2,7 @@ use clap::{Parser, Subcommand};
 
 mod catalog;
 mod lint_ui;
+mod logos;
 mod poi;
 mod writer;
 
@@ -21,6 +22,11 @@ enum Command {
     },
     /// Check UI sources and messages against the product rules.
     LintUi(lint_ui::Args),
+    /// Check and package the station logo image pack.
+    Logos {
+        #[command(subcommand)]
+        command: logos::Command,
+    },
     /// Build the monthly POI packages.
     Poi {
         #[command(subcommand)]
@@ -34,6 +40,7 @@ fn main() -> anyhow::Result<()> {
     match Cli::parse().command {
         Command::Catalog { command } => catalog::run(command),
         Command::LintUi(args) => lint_ui::run(args),
+        Command::Logos { command } => logos::run(command, &repo_root()),
         Command::Poi { command } => poi::run(command, &repo_root()),
         Command::Writer(args) => writer::run(args, &repo_root()),
     }

@@ -6,6 +6,8 @@ use std::path::{Path, PathBuf};
 use std::sync::atomic::AtomicBool;
 
 use vagflash_catalog::Content;
+use vagflash_content::logopack;
+use vagflash_content::station::LogoSize;
 use vagflash_core::compat::{MediumMode, PackageKind};
 use vagflash_core::media_plan::{PlannedDrive, role_label};
 use vagflash_elevate::{Identity, Job, Operation, Target};
@@ -121,6 +123,19 @@ fn check_metainfo(dir: &Path) -> CommandResult<()> {
     Ok(())
 }
 
+// The manual import menu of the units that take this pack shows 160x120 images.
+fn check_logo_pack(dir: &Path) -> CommandResult<()> {
+    logopack::validate_card(dir, LogoSize::Mib2)
+        .map(drop)
+        .map_err(|e| {
+            let error = CommandError::new(e.code()).with("count", e.problems().len().max(1));
+            match e.problems().first() {
+                Some(first) => error.with("first", first),
+                None => error,
+            }
+        })
+}
+
 /// Builds the drive's tree in `dir`, which must not exist yet. Archives are
 /// unpacked, other files copied, OS junk dropped, and a firmware package's
 /// `metainfo2.txt` checked against the unpacked files before anything is
@@ -141,8 +156,10 @@ pub fn stage_drive(
     let scratch = dir.with_extension("unpack");
     let result = (|| {
         let mut has_firmware = false;
+        let mut has_logos = false;
         for package_id in &drive.packages {
             has_firmware |= kinds(package_id) == Some(PackageKind::Firmware);
+            has_logos |= kinds(package_id) == Some(PackageKind::Logos);
             let package = content
                 .packages
                 .iter()
@@ -179,6 +196,9 @@ pub fn stage_drive(
         remove_junk(dir)?;
         if has_firmware {
             check_metainfo(dir)?;
+        }
+        if has_logos {
+            check_logo_pack(dir)?;
         }
         let plan = plan_tree(dir).map_err(|e| CommandError::new(e.code()))?;
         let manifest = hash_tree(&plan).map_err(|e| CommandError::new(e.code()))?;

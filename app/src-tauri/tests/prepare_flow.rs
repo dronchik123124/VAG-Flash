@@ -99,6 +99,58 @@ struct Fixture {
     toolbox_zip: Vec<u8>,
     maps_zip: Vec<u8>,
     poi_zip: Vec<u8>,
+    logos_zip: Vec<u8>,
+}
+
+/// A logo pack release the way `cargo xtask logos pack` writes it: the card tree, zipped.
+/// With `unlisted`, one more image sits in the folder without a provenance entry.
+fn logos_zip(unlisted: bool) -> Vec<u8> {
+    let dir = tempfile::tempdir().unwrap();
+    let (repo, card) = (dir.path().join("repo"), dir.path().join("card"));
+    std::fs::create_dir_all(repo.join("logos")).unwrap();
+    let mut png = std::io::Cursor::new(Vec::new());
+    image::RgbaImage::from_pixel(200, 100, image::Rgba([10, 120, 200, 255]))
+        .write_to(&mut png, image::ImageFormat::Png)
+        .unwrap();
+    let png = png.into_inner();
+    std::fs::write(repo.join("logos/alpha.png"), &png).unwrap();
+    std::fs::write(
+        repo.join("PROVENANCE.yaml"),
+        "schema_version: 1
+images:
+  - file: alpha.png
+    station: Alpha FM
+    source_url: https://example.test/alpha
+    basis: permission
+    terms: Allowed by the station
+    date: 2026-12-07
+",
+    )
+    .unwrap();
+    vagflash_content::logopack::build_card(&repo, &card, vagflash_content::station::LogoSize::Mib2)
+        .unwrap();
+    if unlisted {
+        std::fs::copy(card.join("logos/alpha.png"), card.join("logos/stray.png")).unwrap();
+    }
+    let mut names: Vec<_> = std::fs::read_dir(card.join("logos"))
+        .unwrap()
+        .map(|e| e.unwrap().file_name().to_string_lossy().into_owned())
+        .collect();
+    names.sort();
+    let data: Vec<(String, Vec<u8>)> = names
+        .iter()
+        .map(|n| {
+            (
+                format!("logos/{n}"),
+                std::fs::read(card.join("logos").join(n)).unwrap(),
+            )
+        })
+        .collect();
+    let files: Vec<(&str, &[u8])> = data
+        .iter()
+        .map(|(n, d)| (n.as_str(), d.as_slice()))
+        .collect();
+    zip_of(&files)
 }
 
 fn fixture() -> Fixture {
@@ -123,6 +175,7 @@ fn fixture() -> Fixture {
             ("metainfo2.txt", b"[common]\nrelease = \"POI 29.10.2026\"\n"),
             ("PersonalPOI/Package/0/default/poidata.db", &[0x50; 20_000]),
         ]),
+        logos_zip: logos_zip(false),
     }
 }
 
@@ -261,12 +314,27 @@ fn catalog(f: &Fixture, server: &support::Server) -> Content {
                 fat32(MediumRole::Extras, MediumMode::Format, None),
                 "poi/install",
             )),
+            package(
+                "logos",
+                PackageKind::Logos,
+                "logos.zip",
+                &f.logos_zip,
+                server.url("/logos.zip"),
+                "MHI2_*",
+                fat32(MediumRole::Extras, MediumMode::Format, None),
+                "logos/install",
+            ),
         ],
         procedures: vec![
             prepare,
             toolbox,
             maps,
             procedure("recovery", vec![step("retry", "Try another card.")], false),
+            procedure(
+                "logos/install",
+                vec![step("assign", "Assign the images from {extras_label}.")],
+                false,
+            ),
             procedure(
                 "poi/install",
                 vec![step("start", "Install the POI from {extras_label}.")],
@@ -415,11 +483,17 @@ fn kind_of(record: &JobRecord) -> impl Fn(&str) -> Option<CoreKind> + '_ {
 }
 
 async fn start_server(f: &Fixture) -> support::Server {
-    let (toolbox, maps, poi) = (f.toolbox_zip.clone(), f.maps_zip.clone(), f.poi_zip.clone());
+    let (toolbox, maps, poi, logos) = (
+        f.toolbox_zip.clone(),
+        f.maps_zip.clone(),
+        f.poi_zip.clone(),
+        f.logos_zip.clone(),
+    );
     support::Server::start(move |req, _| match req.path.as_str() {
         "/toolbox.zip" => support::serve_file(req, &toolbox, "\"t1\"", true),
         "/maps.zip" => support::serve_file(req, &maps, "\"m1\"", true),
         "/poi.zip" => support::serve_file(req, &poi, "\"p1\"", true),
+        "/logos.zip" => support::serve_file(req, &logos, "\"l1\"", true),
         _ => support::Reply::status(404),
     })
     .await
@@ -766,4 +840,115 @@ async fn poi_without_size_or_checksum_reaches_the_card() {
             .iter()
             .any(|s| s.text == "Install the POI from VAGFIX_EXT.")
     );
+}
+
+/// The pack goes from the catalog source to a card as the manual import menu expects it,
+/// and its provenance travels with the images.
+#[tokio::test(flavor = "multi_thread")]
+async fn logo_pack_is_checked_and_reaches_the_card() {
+    let f = fixture();
+    let server = start_server(&f).await;
+    let content = catalog(&f, &server);
+    let env = env();
+
+    let car = car("MHI2_ER_VWG11_K4526");
+    let planned = plan_for(&content, &car, &[Goal::Logos], false).unwrap();
+    let mut record = JobRecord::new(
+        uuid::Uuid::new_v4().to_string(),
+        car.id.clone(),
+        car.train.clone(),
+        vec![Goal::Logos],
+        false,
+        planned,
+        &now(),
+    );
+    env.store.save(&mut record).unwrap();
+    download(&env, &content, &record.id, true).await;
+    let record = env.store.get(&record.id).unwrap();
+
+    let planned = &record.plan.media.drives[0];
+    let (cache, _) = Cache::open(&env.cache_root).unwrap();
+    let staged = stage_drive(
+        planned,
+        &kind_of(&record),
+        &content,
+        &cache,
+        &env.root.join("staging/0"),
+        &AtomicBool::new(false),
+        &mut |_, _| {},
+    )
+    .unwrap();
+    assert_eq!(staged.top_level, ["logos"]);
+    let image = env.root.join("stick.img");
+    ImageFile::create(&image, 2304 * MIB, 512).unwrap();
+    let job = drive_job(JobInput {
+        planned,
+        drive: &drive(&image, 2304 * MIB),
+        staged: &staged,
+        confirm: &Confirm::default(),
+        backup_markers: vec![],
+        saved_backup: None,
+        volume_id: 9,
+    })
+    .unwrap();
+    let report = run_on_device(
+        &job,
+        ImageFile::open(&image, 512).unwrap(),
+        &mut |_, _, _| {},
+    )
+    .unwrap();
+    assert!(report.verify.is_clean(), "{:?}", report.verify);
+    assert_eq!(
+        files_on(&image),
+        [
+            "logos",
+            "logos/ATTRIBUTION.txt",
+            "logos/PROVENANCE.yaml",
+            "logos/alpha.png"
+        ]
+    );
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn logo_pack_with_an_image_without_provenance_is_not_staged() {
+    let f = fixture();
+    let server = start_server(&f).await;
+    let content = catalog(&f, &server);
+    let env = env();
+    let car = car("MHI2_ER_VWG11_K4526");
+    let planned = plan_for(&content, &car, &[Goal::Logos], false).unwrap();
+    let record = JobRecord::new(
+        uuid::Uuid::new_v4().to_string(),
+        car.id.clone(),
+        car.train.clone(),
+        vec![Goal::Logos],
+        false,
+        planned,
+        &now(),
+    );
+
+    let bad = env.root.join("logos.zip");
+    std::fs::write(&bad, logos_zip(true)).unwrap();
+    let (mut cache, _) = Cache::open(&env.cache_root).unwrap();
+    cache
+        .insert("logos", "logos.zip", &bad, &sha(&logos_zip(true)))
+        .unwrap();
+
+    let staging = env.root.join("staging/0");
+    let error = stage_drive(
+        &record.plan.media.drives[0],
+        &kind_of(&record),
+        &content,
+        &cache,
+        &staging,
+        &AtomicBool::new(false),
+        &mut |_, _| {},
+    )
+    .unwrap_err();
+    assert_eq!(error.code, "logopack_invalid");
+    assert_eq!(
+        error.params.get("first").unwrap(),
+        "stray.png: no provenance entry"
+    );
+    assert!(!staging.exists(), "a refused tree is not left behind");
 }
