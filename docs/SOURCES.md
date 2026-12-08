@@ -165,6 +165,20 @@ Read from the guide "Mod Database SQLite radio logos stations" (Mich795, v1.01, 
 - Not in the guide: the full column list with types and constraints, the `type` values other than `FM` and `DAB`, the country id of Ukraine, and what the unit does with a logo of another size. The builder checks the columns it writes and refuses a database that lacks them.
 
 
+## Gracenote databases
+
+Checked 2026-12-08, public pages only, nothing downloaded. The single list of package names is the MIB wiki mirror page [Gracenote DB](https://github.com/LateAlways/mibwiki-mirror/blob/main/docs/General%20information/Parameterization%20Study/Gracenote%20DB/index.md) (mirror page last changed 2026-07-31). No source gives a size, a checksum, a direct URL or a date; the packages' own `metainfo2.txt` has no file checks (harman-f, [M.I.B. discussion 211](https://github.com/Mr-MIBonk/M.I.B._More-Incredible-Bash/discussions/211)). Redistribution terms are not stated anywhere; the catalog holds links only.
+
+| Family | Package (name as written) | Host | Notes |
+|---|---|---|---|
+| MHI2, MHI2Q (MHS2 needs its own toolbox) | `GN2_gdb-EU-v24-0010-1.1.1.3119-20231019.zip` ("2023 database", EU only) | MEGA link on the wiki page, repeated in [M.I.B. issue 357](https://github.com/Mr-MIBonk/M.I.B._More-Incredible-Bash/issues/357) | In the catalog as `mhi2_gracenote2_eu_v24`. The wiki says the packages install like regular software updates; one forum user in issue 357 says through the unit's own software update function, not the red menu. Users there also report that an older version than the installed one is greyed out. |
+| same | `GN2_gdb-EU-v25-...-20241019_V03959800GL`, `GN2_gdb-EU-v26-...-20251025_V03959800GM` | the wiki gives both the same MEGA link | Not in the catalog: one of the two names is wrong. |
+| same | `Gracenote2 EU V23-...-20230223.7z`, V22 (20220316), `Gracenote2_AIO_payload.7z` | MIB Solution (down) | Not in the catalog. The AIO firmware template says the payload is extracted to `/Gracenote2/` on the firmware card ([harman-f AIO installation](https://github.com/harman-f/MHI2_MIB2_AIO_FW_Update_Template/wiki/AIO-installation)). |
+| MH2p, MHI3, MPR3 | `mh2p_mhi3_mpr3_gdb-EU-0010-1.1.1.2679-20220316.7z` | MIB Solution folder, no link | Installed by a toolbox; the Q3Team MH2p GEM script `q3t_update_gracenotedb.sh` copies `gracenotedb/*` from the card (CC BY-NC-SA 4.0, only read). Not in the catalog. |
+| MIB2 Standard (MST2) | none found | n/a | One forum moderator says MIB2 Standard has no Gracenote; no package or page found. Nothing is offered. |
+
+MIB Vault has Gracenote folder pages (`/files/MHI2%20-%20HARMAN/Gracenote`) but every request returned the Vercel challenge, so sizes there are unread. MEGA's `robots.txt` disallows generic agents, so the app never fetches a MEGA link itself: the user opens it in the browser and the app picks the file up from Downloads (source `mega`, `access: browser`). jilleb's `import_gracenote.sh` copies a `Gracenote` folder from the card to `/net/mmx/mnt/gracenotedb` (toolbox route, not used).
+
 ## Knowledge sources for instructions
 
 | Source | Language | Automated access | Reuse | Use in VAG Flash |

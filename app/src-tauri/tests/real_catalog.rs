@@ -136,3 +136,22 @@ fn poi_for_mib2_high_and_standard_but_not_mib25() {
     let audi = car("MHI2Q_ER_AUG22_P5092", Brand::Audi);
     assert!(plan_for(&content, &audi, &[Goal::Poi], false).is_err());
 }
+
+#[test]
+fn gracenote_for_mhi2_and_mhi2q_but_not_mib2_standard() {
+    let content = content();
+    for train in ["MHI2_ER_VWG11_K4526", "MHI2Q_ER_AUG22_P5092"] {
+        let keys = render(
+            &content,
+            &car(train, Brand::Volkswagen),
+            &[Goal::Gracenote],
+            false,
+        );
+        assert!(
+            keys.iter().any(|k| k.starts_with("gracenote/install/")),
+            "{train}"
+        );
+    }
+    let mst2 = car("MST2_EU_VW_ZR_P0480T", Brand::Volkswagen);
+    assert!(plan_for(&content, &mst2, &[Goal::Gracenote], false).is_err());
+}

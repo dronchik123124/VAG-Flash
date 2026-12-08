@@ -1,0 +1,25 @@
+id: mhi2_gracenote2_eu_v24
+kind: gracenote
+name:
+  en: Gracenote2 music database Europe for MIB2 High (v24, 2023-10-19)
+  uk: Музична база Gracenote2 Європа для MIB2 High (v24, 19.10.2023)
+version: v24
+files:
+  - name: GN2_gdb-EU-v24-0010-1.1.1.3119-20231019.zip
+sources:
+  - source: mega
+    url: https://mega.nz/file/I85jiTaA#_O9j1BLcGZMqdeMefJ_P2JsvR9vdwPPx11-xZWTWaTw
+compatible:
+  trains: ["MHI2_ER_*", "MHI2Q_ER_*"]
+medium:
+  role: extras
+  filesystem: fat32
+  mode: format
+procedure: gracenote/install
+citations:
+  - source: mibwiki_mirror
+    url: https://github.com/LateAlways/mibwiki-mirror/blob/main/docs/General%20information/Parameterization%20Study/Gracenote%20DB/index.md
+  - source: mib_toolbox
+    url: https://github.com/Mr-MIBonk/M.I.B._More-Incredible-Bash/issues/357
+checked: 2026-12-08
+todo: "No size and no checksum: no source publishes one (the package's own metainfo2.txt has no file checks, per harman-f in M.I.B. discussion 211). The only address is a MEGA link from the MIB wiki, repeated in M.I.B. issue 357. The wiki lists v25 (3392, 2024-10-19) and v26 (3664, 2025-10-25) too, but gives both the same MEGA link, so one of the two names is wrong and neither is added until that is clear. The wiki says EU region only; the ER region code in the train patterns is assumed as for the map packages. No Gracenote package for MIB2 Standard is documented anywhere found, so none is offered. Mirror page last changed 2026-07-31. Owner to confirm on a unit."

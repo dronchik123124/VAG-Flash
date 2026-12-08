@@ -1,7 +1,8 @@
 # Every source in docs/SOURCES.md (last full review 2026-11-30).
 # robots_allowed is true only where SOURCES.md says automated access is allowed
 # (GitHub, driver.top, the forums); everything else stays false until checked.
-# Not here: excluded sources, ad-hoc MEGA/Google Drive links, myAudi, mibspeedcam
+# MEGA is here only as a browser-assisted host for the one package that has no other address.
+# Not here: excluded sources, other ad-hoc MEGA/Google Drive links, myAudi, mibspeedcam
 # and the Telegram/Discord groups, because SOURCES.md gives them no URL or bars them.
 
 - id: mibsolution
@@ -463,3 +464,12 @@
   checked: 2026-11-30
   robots_allowed: true
   notes: "Adaptation channels, fault codes. Allowed except SEO bots; users keep copyright."
+- id: mega
+  name: "MEGA file links"
+  url: "https://mega.nz"
+  kind: archive
+  access: browser
+  status: unchecked
+  checked: 2026-12-08
+  robots_allowed: false
+  notes: "Used only for files that a community page links to and that have no other host. The link carries the decryption key, so the file is opened in the user's browser and picked up from Downloads; never fetched by the app. robots.txt (read 2026-12-08) disallows everything except the landing page for generic agents."
