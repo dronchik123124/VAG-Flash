@@ -33,13 +33,14 @@ pub struct BuildArgs {
     /// Build date, YYYY-MM-DD; today (UTC) by default.
     #[arg(long)]
     date: Option<String>,
-    /// Overpass endpoint. The main instance (overpass-api.de) is for OSM community use
-    /// only, so a monthly build that serves navigation data uses an instance that allows
-    /// any project.
+    /// Overpass endpoints, comma-separated, tried in order. The main instance
+    /// (overpass-api.de) is for OSM community use only, so a monthly build that
+    /// serves navigation data uses instances that allow any project. The first one
+    /// answered with a database error on 2026-12-06, hence the fallback.
     #[arg(
         long,
         env = "OVERPASS_URL",
-        default_value = "https://overpass.private.coffee/api/interpreter"
+        default_value = "https://overpass.private.coffee/api/interpreter,https://overpass.kumi.systems/api/interpreter"
     )]
     overpass_url: String,
     /// Environment variable holding an Open Charge Map API key. Without a value,
@@ -193,7 +194,26 @@ fn load_sources(args: &BuildArgs, cache: &Path) -> Result<Sources> {
                 if !first {
                     std::thread::sleep(PAUSE_BETWEEN_QUERIES);
                 }
-                overpass_query(&client, &args.overpass_url, query)
+                let mut last = None;
+                for url in args
+                    .overpass_url
+                    .split(',')
+                    .map(str::trim)
+                    .filter(|u| !u.is_empty())
+                {
+                    match overpass_query(&client, url, query) {
+                        Ok(text) if poi::parse_overpass(&text).is_ok() => return Ok(text),
+                        Ok(_) => {
+                            println!("{url}: answer is not Overpass JSON, trying the next server");
+                            last = Some(anyhow::anyhow!("{url}: answer is not Overpass JSON"));
+                        }
+                        Err(error) => {
+                            println!("{url}: {error}, trying the next server");
+                            last = Some(error);
+                        }
+                    }
+                }
+                Err(last.unwrap_or_else(|| anyhow::anyhow!("no Overpass server given")))
             },
             &|text| poi::parse_overpass(text).is_ok(),
         )
