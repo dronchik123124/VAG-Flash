@@ -4,6 +4,8 @@
 //! (lists), `trains/<family>.yaml` (`trains` and `builds` lists),
 //! `packages/<kind>/<id>.yaml`, `procedures/<id>.yaml` (the id may contain `/`)
 //! and `notes/<id>.yaml` (one entity each). Every file is optional.
+//! `notes/drafts/` holds unreviewed drafts from `cargo xtask notes draft` and is
+//! never loaded.
 
 use std::path::{Path, PathBuf};
 
@@ -42,6 +44,9 @@ impl Loaded {
         });
     }
 }
+
+/// Unreviewed note drafts, relative to the data directory.
+pub const DRAFTS: &str = "notes/drafts/";
 
 fn walk(dir: &Path, out: &mut Vec<PathBuf>) -> std::io::Result<()> {
     let mut entries = std::fs::read_dir(dir)?
@@ -156,6 +161,9 @@ pub fn load(dir: &Path) -> Loaded {
 
     for path in paths {
         let file = relative(dir, &path);
+        if file.starts_with(DRAFTS) {
+            continue;
+        }
         let Some(stem) = file.strip_suffix(".yaml") else {
             loaded.problem(&file, "unexpected file; catalog data files end in .yaml");
             continue;
@@ -285,5 +293,20 @@ fn load_trains(loaded: &mut Loaded, file: &str, family: &str, value: &Value) {
     if let Some(builds) = map.get("builds") {
         let builds: Vec<Build> = list(loaded, file, "/builds", builds, Entity::Build);
         loaded.content.builds.extend(builds);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn note_drafts_are_not_loaded() {
+        let dir = tempfile::tempdir().unwrap();
+        std::fs::create_dir_all(dir.path().join("notes/drafts")).unwrap();
+        std::fs::write(dir.path().join("notes/drafts/x.yaml"), "not: [a note").unwrap();
+        let loaded = load(dir.path());
+        assert!(loaded.problems.is_empty(), "{:?}", loaded.problems);
+        assert!(loaded.files.is_empty());
     }
 }

@@ -9,11 +9,15 @@ publish.workspace = true
 [dependencies]
 anyhow = "1"
 clap = { version = "4", features = ["derive", "env"] }
+dom_query = { version = "0.30.0", default-features = false }
 minisign = "0.10.0"
 regex = "1"
 reqwest = { version = "0.13.5", features = ["blocking", "form"] }
 serde_json = "1"
+serde_yaml_ng = "0.10.0"
 sha2 = "0.11.3"
+tokio = { version = "1.54.1", features = ["rt", "net", "time"] }
+vagflash-ai = { version = "0.1.0", path = "../crates/ai" }
 vagflash-catalog = { version = "0.1.0", path = "../crates/catalog", features = ["compile", "schema"] }
 vagflash-content = { version = "0.1.0", path = "../crates/content" }
 zip = { version = "9.9.0", default-features = false, features = ["deflate-flate2-zlib-rs"] }

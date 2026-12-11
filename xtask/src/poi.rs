@@ -373,6 +373,13 @@ fn today() -> Result<Date> {
     Date::new(y as u16, m as u8, d as u8).context("clock gives a date outside 2000-2999")
 }
 
+/// Today (UTC) as YYYY-MM-DD.
+pub(crate) fn today_text() -> Result<String> {
+    let secs = SystemTime::now().duration_since(UNIX_EPOCH)?.as_secs();
+    let (y, m, d) = civil_from_days((secs / 86_400) as i64);
+    Ok(format!("{y:04}-{m:02}-{d:02}"))
+}
+
 /// Days since 1970-01-01 to a calendar date (Howard Hinnant's algorithm).
 fn civil_from_days(days: i64) -> (i64, i64, i64) {
     let z = days + 719_468;

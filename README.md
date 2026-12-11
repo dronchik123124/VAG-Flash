@@ -102,7 +102,7 @@ Details and the reasoning are in [docs/PLAN.md](docs/PLAN.md#7-architecture).
 | M3 | Downloads, mirrors, package verification | In progress |
 | M4 | End-to-end flows for MIB2 High / MIB2.5 and MIB2 Standard Technisat | In progress |
 | M5 | Ukrainian POI and station logos, Gracenote | In progress (POI builder, monthly POI build, station table, station logo database builder and logo image pack tooling written, none tried on a unit) |
-| M6 | AI assistant and knowledge pipeline | Planned |
+| M6 | AI assistant and knowledge pipeline | In progress (photo reading, recipe questions, error explanations and the note drafting tool written, none tried with a real key yet) |
 | M7 | MIB3, Audi MMI 3G / 3G+, Audi MIB2+ | Planned |
 | M8 | Signed installers, auto-update, documentation site: release 1.0 | Planned |
 

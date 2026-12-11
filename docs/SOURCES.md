@@ -202,6 +202,8 @@ MIB Vault has Gracenote folder pages (`/files/MHI2%20-%20HARMAN/Gracenote`) but 
 | [forums.ross-tech.com](https://forums.ross-tech.com/) | English | Allowed except SEO bots | Users keep copyright | Adaptation channels, fault codes. |
 | Official VW and Audi guides, NHTSA-published TSBs | English, German | Fetchable | Copyrighted, citable | Authoritative card, map and recovery rules. |
 
+`cargo xtask notes draft` (checked 2026-12-11) fetches one page only when its site is a source in `catalog/data/sources.yaml` with `robots_allowed: true` and `access: auto`. Before the page it reads the live `robots.txt` (as `VAG-FIX-notes/<version>`, falling back to the `*` group), stops on a disallow or on `Content-Signal: ai-input=no`, and waits a few seconds. Redirects to another host are not followed. For driver.top it sends the post and the comment texts with every commenter name on the page replaced by `[user]`; other sites get the page's readable text. Drafts go to `catalog/data/notes/drafts/`, which the app never loads.
+
 ## Excluded sources
 
 | Source | Reason |
