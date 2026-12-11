@@ -126,6 +126,11 @@ export const commands = {
 	 *  No tokens are spent.
 	 */
 	aiTestKey: (options?: InvokeOptions) => typedError<null, CommandError>(__TAURI_INVOKE("ai_test_key", undefined, options)),
+	/**
+	 *  `data` is the cropped, downscaled image as base64. Nothing is saved:
+	 *  the UI fills the form and the user confirms.
+	 */
+	aiReadPhoto: (mediaType: string, data: string, options?: InvokeOptions) => typedError<PhotoResult_Serialize, CommandError>(__TAURI_INVOKE("ai_read_photo", { mediaType, data }, options)),
 };
 
 /** Events */
@@ -142,6 +147,12 @@ export type AiStatus = {
 	keychain_available: boolean,
 	model: string,
 	models: string[],
+};
+
+export type AiUsage = {
+	input_tokens: number,
+	output_tokens: number,
+	cache_read_tokens: number,
 };
 
 /**  Empty lists mean "any". */
@@ -705,6 +716,55 @@ export type PendingFile_Serialize = {
 	browser: BrowserSource[],
 	/**  Set when the file could not be fetched at all. */
 	error: CommandError | null,
+};
+
+export type PhotoConfidence = "high" | "medium" | "low";
+
+/**  One value read from the photo and how our own parser judged it. */
+export type PhotoField = PhotoField_Serialize | PhotoField_Deserialize;
+
+/**  One value read from the photo and how our own parser judged it. */
+export type PhotoField_Deserialize = {
+	/**  As the model read it. */
+	read: string,
+	/**  Our canonical form, when our parser accepts it. */
+	value?: string | null,
+	error?: CommandError | null,
+};
+
+/**  One value read from the photo and how our own parser judged it. */
+export type PhotoField_Serialize = {
+	/**  As the model read it. */
+	read: string,
+	/**  Our canonical form, when our parser accepts it. */
+	value: string | null,
+	error: CommandError | null,
+};
+
+export type PhotoResult = PhotoResult_Serialize | PhotoResult_Deserialize;
+
+export type PhotoResult_Deserialize = {
+	refused: boolean,
+	train?: PhotoField_Deserialize | null,
+	train_decoded?: DecodedTrain_Deserialize | null,
+	mu_version?: PhotoField_Deserialize | null,
+	hardware_part_numbers: PhotoField_Deserialize[],
+	software_part_number?: string | null,
+	confidence?: PhotoConfidence | null,
+	unreadable_reason?: string | null,
+	usage: AiUsage,
+};
+
+export type PhotoResult_Serialize = {
+	refused: boolean,
+	train: PhotoField_Serialize | null,
+	train_decoded: DecodedTrain_Serialize | null,
+	mu_version: PhotoField_Serialize | null,
+	hardware_part_numbers: PhotoField_Serialize[],
+	software_part_number: string | null,
+	confidence: PhotoConfidence | null,
+	unreadable_reason: string | null,
+	usage: AiUsage,
 };
 
 export type PlannedDriveView = PlannedDriveView_Serialize | PlannedDriveView_Deserialize;

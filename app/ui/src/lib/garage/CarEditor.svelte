@@ -8,6 +8,8 @@
   import Select from '#lib/components/Select.svelte';
   import TextField from '#lib/components/TextField.svelte';
   import { catalog } from '#lib/catalog.svelte.ts';
+  import type { PhotoValues } from '#lib/ai/image.ts';
+  import PhotoReader from '#lib/ai/PhotoReader.svelte';
   import FindTrainPanel from '#lib/garage/FindTrainPanel.svelte';
   import TrainDetails from '#lib/garage/TrainDetails.svelte';
   import JobHistory from '#lib/prepare/JobHistory.svelte';
@@ -48,6 +50,19 @@
   let saving = $state(false);
   let touched = $state({ name: false, year: false });
   let showHelp = $state(false);
+  /** Fields filled from a photo; the user checks them before saving. */
+  let fromPhoto = $state({ train: false, muVersion: false, hardwarePartNumber: false });
+
+  function applyPhoto(values: PhotoValues) {
+    if (values.train) form.train = values.train;
+    if (values.muVersion) form.muVersion = values.muVersion;
+    if (values.hardwarePartNumber) form.hardwarePartNumber = values.hardwarePartNumber;
+    fromPhoto = {
+      train: values.train !== undefined,
+      muVersion: values.muVersion !== undefined,
+      hardwarePartNumber: values.hardwarePartNumber !== undefined
+    };
+  }
 
   let decoded = $state<DecodedTrain | null>(null);
   let trainError = $state<CommandError | null>(null);
@@ -215,26 +230,34 @@
 
         <Card title={m['garage.unit_title']()}>
           <div class="fields">
+            {#if fromPhoto.train || fromPhoto.muVersion || fromPhoto.hardwarePartNumber}
+              <Alert tone="warning" title={m['photo.filled_title']()}>
+                {m['photo.filled_body']()}
+              </Alert>
+            {/if}
             <div class="train">
               <TextField
                 label={m['garage.train']()}
-                hint={m['garage.train_hint']()}
+                hint={fromPhoto.train ? m['photo.filled_hint']() : m['garage.train_hint']()}
                 bind:value={form.train}
                 error={trainError ? errorMessage(trainError.code, trainError.params) : undefined}
                 mono
                 required
                 autocomplete="off"
               />
-              <Button
-                variant="ghost"
-                size="sm"
-                icon={CircleHelp}
-                aria-expanded={showHelp}
-                aria-controls="find-train"
-                onclick={() => (showHelp = !showHelp)}
-              >
-                {m['garage.where_title']()}
-              </Button>
+              <div class="train-actions">
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  icon={CircleHelp}
+                  aria-expanded={showHelp}
+                  aria-controls="find-train"
+                  onclick={() => (showHelp = !showHelp)}
+                >
+                  {m['garage.where_title']()}
+                </Button>
+                <PhotoReader onresult={applyPhoto} />
+              </div>
             </div>
 
             <div aria-live="polite">
@@ -254,7 +277,9 @@
             <div class="row">
               <TextField
                 label={m['garage.mu_version']()}
-                hint={m['garage.mu_version_hint']()}
+                hint={fromPhoto.muVersion
+                  ? m['photo.filled_hint']()
+                  : m['garage.mu_version_hint']()}
                 bind:value={form.muVersion}
                 error={muError ?? undefined}
                 mono
@@ -262,7 +287,9 @@
               />
               <TextField
                 label={m['garage.hardware_part_number']()}
-                hint={m['garage.hardware_part_number_hint']()}
+                hint={fromPhoto.hardwarePartNumber
+                  ? m['photo.filled_hint']()
+                  : m['garage.hardware_part_number_hint']()}
                 bind:value={form.hardwarePartNumber}
                 error={partError ?? undefined}
                 mono
@@ -348,6 +375,12 @@
 
   .train > :global(:first-child) {
     align-self: stretch;
+  }
+
+  .train-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
   }
 
   .actions {

@@ -69,6 +69,7 @@ pub fn builder() -> Builder<Wry> {
             ai::ai_remove_key::<Wry>,
             ai::ai_set_model::<Wry>,
             ai::ai_test_key::<Wry>,
+            ai::ai_read_photo::<Wry>,
         ])
         .events(collect_events![
             catalog::CatalogUpdated,

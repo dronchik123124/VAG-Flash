@@ -6,8 +6,10 @@
 
 mod client;
 mod error;
+pub mod photo;
 mod stream;
 mod types;
+pub mod vin;
 
 pub use client::{ApiKey, Client, ClientConfig, KeyError};
 pub use error::AiError;

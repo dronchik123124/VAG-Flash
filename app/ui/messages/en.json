@@ -374,6 +374,30 @@
     "model_sonnet": "Claude Sonnet 5.5",
     "model_opus": "Claude Opus 5.5"
   },
+  "photo": {
+    "open": "Read from photo",
+    "title": "Read the version screen from a photo",
+    "description": "Take a photo of the unit's version screen, then crop it to the text.",
+    "no_key": "Reading photos needs an Anthropic API key.",
+    "choose": "Photo",
+    "crop_hint": "Drag over the image to crop it to the version screen. A click keeps the whole photo.",
+    "preview_alt": "The chosen photo",
+    "what_is_sent": "Only the cropped area is sent, as a JPEG of at most 1568 pixels on the long side, to Anthropic's API ({model}). Leave out anything else, such as the VIN plate.",
+    "send": "Read photo",
+    "refused": "The model declined to read this photo. Enter the values by hand.",
+    "software_part_number": "Software part number",
+    "confidence_high": "Read clearly",
+    "confidence_medium": "Some characters were hard to read",
+    "confidence_low": "Unsure this is a version screen",
+    "unreadable": "Nothing could be read from this photo.",
+    "fill": "Fill in the form",
+    "filled_title": "Check the values from the photo",
+    "filled_body": "Compare every marked field with the screen before you save. Nothing has been saved yet.",
+    "filled_hint": "Read from the photo. Compare it with the screen."
+  },
+  "explain": {
+    "open_settings": "Open Settings"
+  },
   "settings": {
     "subtitle": "Appearance, language and downloads.",
     "appearance": "Appearance",
@@ -574,7 +598,10 @@
     "ai_timeout": "The request took too long. Check the connection and try again.",
     "ai_network": "The connection to Anthropic's API failed. Check the internet connection.",
     "ai_decode": "The answer could not be read. Try again.",
-    "ai_stream": "The answer stopped with an error. Try again."
+    "ai_stream": "The answer stopped with an error. Try again.",
+    "ai_image_type": "Use a JPEG, PNG or WebP photo.",
+    "ai_image_too_large": "The photo is too large. Crop it to the version screen.",
+    "ai_image_empty": "Choose a photo first."
   },
   "example_drive_count": [
     {

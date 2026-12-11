@@ -2,6 +2,7 @@ use std::time::Duration;
 
 use super::keys::MemoryStore;
 use super::*;
+use vagflash_ai::photo::Reading;
 
 const SECRET: &str = "sk-ant-api03-never-shown-again";
 
@@ -68,6 +69,78 @@ fn command_surface_never_returns_the_key() {
         .find(|l| l.trim_start().starts_with("aiTestKey:"))
         .unwrap();
     assert!(test.contains("typedError<null, CommandError>"), "{test}");
+}
+
+fn reading(train: Option<&str>, mu: Option<&str>, hw: &[&str]) -> photo::Outcome {
+    photo::Outcome::Read(Reading {
+        train: train.map(str::to_owned),
+        mu_version: mu.map(str::to_owned),
+        hardware_part_numbers: hw.iter().map(|s| (*s).to_owned()).collect(),
+        software_part_number: None,
+        confidence: Confidence::High,
+        unreadable_reason: None,
+    })
+}
+
+#[test]
+fn good_photo_reading_is_parsed_with_our_own_parsers() {
+    let r = photo_result(
+        reading(Some("MHI2_ER_VWG11_K3342"), Some("1329"), &["3G0 035 816"]),
+        AiUsage::default(),
+    );
+    let train = r.train.unwrap();
+    assert_eq!(train.value.as_deref(), Some("MHI2_ER_VWG11_K3342"));
+    assert_eq!(r.train_decoded.unwrap().family, "mib2_high");
+    assert_eq!(r.mu_version.unwrap().value.as_deref(), Some("MU1329"));
+    assert_eq!(
+        r.hardware_part_numbers[0].value.as_deref(),
+        Some("3G0035816")
+    );
+    assert_eq!(r.confidence, Some(PhotoConfidence::High));
+    assert!(!r.refused);
+}
+
+#[test]
+fn partial_and_unreadable_photos_keep_what_was_read() {
+    let r = photo_result(
+        reading(Some("MHI2_ER_VWG11_X1"), None, &[]),
+        AiUsage::default(),
+    );
+    let train = r.train.unwrap();
+    assert_eq!(train.read, "MHI2_ER_VWG11_X1");
+    assert_eq!(train.value, None);
+    assert_eq!(train.error.unwrap().code, "train_invalid_build");
+    assert!(r.train_decoded.is_none());
+    assert!(r.mu_version.is_none());
+
+    let r = photo_result(
+        photo::Outcome::Read(Reading {
+            train: None,
+            mu_version: None,
+            hardware_part_numbers: vec![],
+            software_part_number: None,
+            confidence: Confidence::Low,
+            unreadable_reason: Some("The photo is blurred.".into()),
+        }),
+        AiUsage::default(),
+    );
+    assert!(r.train.is_none());
+    assert_eq!(
+        r.unreadable_reason.as_deref(),
+        Some("The photo is blurred.")
+    );
+}
+
+#[test]
+fn refused_photo_has_no_values() {
+    let r = photo_result(
+        photo::Outcome::Refused {
+            category: Some("cyber".into()),
+        },
+        AiUsage::default(),
+    );
+    assert!(r.refused);
+    assert!(r.train.is_none() && r.confidence.is_none());
 }
 
 #[test]

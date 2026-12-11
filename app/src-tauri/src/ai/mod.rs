@@ -7,10 +7,12 @@ use std::sync::Arc;
 
 use serde::Serialize;
 use tauri::{AppHandle, Manager, Runtime};
-use vagflash_ai::{AiError, ApiKey, Client, ClientConfig, KeyError};
+use vagflash_ai::photo::{self, Confidence, ImageError};
+use vagflash_ai::{AiError, ApiKey, Client, ClientConfig, KeyError, Reply};
 
 use self::keys::{KeyStore, KeyStoreError, Keychain};
 use crate::error::{CommandError, CommandResult};
+use crate::identify::{self, DecodedTrain};
 use crate::settings;
 
 const MODEL_KEY: &str = "ai_model";
@@ -153,6 +155,153 @@ pub async fn ai_test_key<R: Runtime>(app: AppHandle<R>) -> CommandResult<()> {
         .check_model(&key, &model(&app))
         .await
         .map_err(|e| ai_error(&e))
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, specta::Type)]
+pub struct AiUsage {
+    pub input_tokens: u32,
+    pub output_tokens: u32,
+    pub cache_read_tokens: u32,
+}
+
+fn usage(reply: &Reply) -> AiUsage {
+    let n = |v: u64| u32::try_from(v).unwrap_or(u32::MAX);
+    AiUsage {
+        input_tokens: n(reply.usage.input_tokens + reply.usage.cache_creation_input_tokens),
+        output_tokens: n(reply.usage.output_tokens),
+        cache_read_tokens: n(reply.usage.cache_read_input_tokens),
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, specta::Type)]
+#[serde(rename_all = "snake_case")]
+pub enum PhotoConfidence {
+    High,
+    Medium,
+    Low,
+}
+
+/// One value read from the photo and how our own parser judged it.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, specta::Type)]
+pub struct PhotoField {
+    /// As the model read it.
+    pub read: String,
+    /// Our canonical form, when our parser accepts it.
+    pub value: Option<String>,
+    pub error: Option<CommandError>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, specta::Type)]
+pub struct PhotoResult {
+    pub refused: bool,
+    pub train: Option<PhotoField>,
+    pub train_decoded: Option<DecodedTrain>,
+    pub mu_version: Option<PhotoField>,
+    pub hardware_part_numbers: Vec<PhotoField>,
+    pub software_part_number: Option<String>,
+    pub confidence: Option<PhotoConfidence>,
+    pub unreadable_reason: Option<String>,
+    pub usage: AiUsage,
+}
+
+pub fn photo_result(outcome: photo::Outcome, usage: AiUsage) -> PhotoResult {
+    let empty = PhotoResult {
+        refused: false,
+        train: None,
+        train_decoded: None,
+        mu_version: None,
+        hardware_part_numbers: Vec::new(),
+        software_part_number: None,
+        confidence: None,
+        unreadable_reason: None,
+        usage,
+    };
+    let reading = match outcome {
+        photo::Outcome::Refused { .. } => {
+            return PhotoResult {
+                refused: true,
+                ..empty
+            };
+        }
+        photo::Outcome::Read(r) => r,
+    };
+    let (train, train_decoded) = match reading.train {
+        Some(read) => match identify::decode(&read) {
+            Ok(decoded) => (
+                Some(PhotoField {
+                    value: Some(decoded.canonical.clone()),
+                    read,
+                    error: None,
+                }),
+                Some(decoded),
+            ),
+            Err(e) => (
+                Some(PhotoField {
+                    read,
+                    value: None,
+                    error: Some(e),
+                }),
+                None,
+            ),
+        },
+        None => (None, None),
+    };
+    let field = |read: String, check: fn(String) -> CommandResult<String>| {
+        let result = check(read.clone());
+        PhotoField {
+            read,
+            value: result.as_ref().ok().cloned(),
+            error: result.err(),
+        }
+    };
+    PhotoResult {
+        refused: false,
+        train,
+        train_decoded,
+        mu_version: reading
+            .mu_version
+            .map(|m| field(m, identify::check_mu_version)),
+        hardware_part_numbers: reading
+            .hardware_part_numbers
+            .into_iter()
+            .map(|p| field(p, identify::check_hardware_part_number))
+            .collect(),
+        software_part_number: reading.software_part_number,
+        confidence: Some(match reading.confidence {
+            Confidence::High => PhotoConfidence::High,
+            Confidence::Medium => PhotoConfidence::Medium,
+            Confidence::Low => PhotoConfidence::Low,
+        }),
+        unreadable_reason: reading.unreadable_reason,
+        usage,
+    }
+}
+
+/// `data` is the cropped, downscaled image as base64. Nothing is saved:
+/// the UI fills the form and the user confirms.
+#[tauri::command]
+#[specta::specta]
+pub async fn ai_read_photo<R: Runtime>(
+    app: AppHandle<R>,
+    media_type: String,
+    data: String,
+) -> CommandResult<PhotoResult> {
+    let ai = state(&app)?;
+    let key = load_key(ai.keys.as_ref())?;
+    let request = photo::request(&model(&app), &media_type, &data).map_err(|e| {
+        CommandError::new(match e {
+            ImageError::MediaType => "ai_image_type",
+            ImageError::TooLarge => "ai_image_too_large",
+            ImageError::Empty => "ai_image_empty",
+        })
+    })?;
+    let reply = ai
+        .client
+        .create(&key, &request)
+        .await
+        .map_err(|e| ai_error(&e))?;
+    let outcome = photo::parse(&reply).map_err(|e| ai_error(&e))?;
+    Ok(photo_result(outcome, usage(&reply)))
 }
 
 #[cfg(test)]
