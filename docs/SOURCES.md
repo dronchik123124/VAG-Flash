@@ -37,7 +37,7 @@ Known pitfall: at least one archive file was labelled with a different build tha
 
 | Project | Families | License | Latest release (2026-11-30) | Install medium |
 |---|---|---|---|---|
-| [M.I.B. – More Incredible Bash](https://github.com/Mr-MIBonk/M.I.B._More-Incredible-Bash) | MHIG, MHI2, MHI2Q (Harman) | GPL-2.0 plus "not for commercial use" | V3.6.0 stable (2023-06-08), V3.8.0 pre-release (2026-10-07) | Full-size SD, FAT32, slot SD1 |
+| [M.I.B. - More Incredible Bash](https://github.com/Mr-MIBonk/M.I.B._More-Incredible-Bash) | MHIG, MHI2, MHI2Q (Harman) | GPL-2.0 plus "not for commercial use" | V3.6.0 stable (2023-06-08), V3.8.0 pre-release (2026-10-07) | Full-size SD, FAT32, slot SD1 |
 | [jilleb/mib2-toolbox](https://github.com/jilleb/mib2-toolbox) | MIB2 High, MIB2.5 High | MIT | v4.1 (2021-02-27); master is V4.11, pushed 2026-08-24 | SD, FAT32, over 1 GB |
 | [olli991/mib-std2-pq-zr-toolbox](https://github.com/olli991/mib-std2-pq-zr-toolbox) | MIB2 Standard Technisat/Preh (MST2 PQ/ZR). Not Delphi. | MIT | v1.5.1 (2026-11-03) | SD, FAT32, over 1 GB; USB for some methods |
 | [jilleb/mib1-toolbox](https://github.com/jilleb/mib1-toolbox) | MIB1 High | MIT | none (last push 2020-05-27) | SD, FAT32 |
@@ -62,7 +62,7 @@ Because of the non-commercial clauses on M.I.B. and the MH2p kits, VAG Flash dow
 | MIB2 Standard (Discover Media 2, Amundsen, Navi System) | TomTom | 2710 / V24 ("2027"), June 2026 | EU-AS about 16 GB; ECE 2 and ECE 7 about 7 GB each | In EU-AS, ECE 2 and ECE 7 |
 | MIB2 High / MIB2.5 (Discover Pro, Columbus, Navi System Plus, Audi MHI2) | HERE | P470 ("2027"), August 2026 (`P470_N60S5MIBH3_EU.7z`); RoW 453 in September 2026 | about 15 GB | Navigable in HERE routing; depth on the head unit unverified |
 | MIB3 (MOI3) | HERE | `OI_P177_EU_202630_Offline_Update.zip` ("ECE 2026.06"), August 2026 | 31,362,367,193 bytes; 32,670,401,824 bytes unpacked | Included in EU |
-| Audi MMI 3G+ | — | Europe 6.36.0 (part 8R0051884KL, seen on a reseller page 2023-03-17) | — | Dealer SD card only: Audi TSB 2037809/4 says MMI 3G+ has no myAudi map download. Link only. |
+| Audi MMI 3G+ | - | Europe 6.36.0 (part 8R0051884KL, seen on a reseller page 2023-03-17) | - | Dealer SD card only: Audi TSB 2037809/4 says MMI 3G+ has no myAudi map download. Link only. |
 
 Map releases come out twice a year, around June and November. The best release tracker is the [seatcupra.net MIB2 maps resource](https://www.seatcupra.net/forums/resources/updating-the-inbuilt-mib2-satnav-mib2-tricks-and-mib1.60/) and its [MIB3 counterpart](https://www.seatcupra.net/forums/threads/updating-the-inbuilt-mib3-mib-4-satnav-offline.472408/).
 
@@ -137,9 +137,9 @@ Personal POI is supported on MIB2 Standard and MIB2 High (VW, Škoda, SEAT, Audi
 | [FM-DX maps API](https://maps.fmdx.org/api/?qth=50.45,30.52) | Transmitters with PI, frequency and PS name | unstated | 1,937 active entries, 1,015 with a real PI | Only 226 distinct PI values, many reused. Includes Russian 7xxx PI codes in occupied territories, which must be filtered out. |
 | [tef.noobish.eu/logos/UKR](https://tef.noobish.eu/logos/UKR/) | About 280 logos keyed by PI | unlicensed | yes | Includes occupation stations. Reference only. |
 | [radio-browser](https://api.radio-browser.info/) | Station names and logo URLs | data license unstated | 292 stations, 168 with logos | No PI or frequency, name matching only. |
-| [WorldDAB Ukraine](https://www.worlddab.org/countries/ukraine/multiplexes) | DAB+ multiplexes | — | Kyiv 11D, 14 services | DAB SId country nibble 6, ECC E4. |
+| [WorldDAB Ukraine](https://www.worlddab.org/countries/ukraine/multiplexes) | DAB+ multiplexes | - | Kyiv 11D, 14 services | DAB SId country nibble 6, ECC E4. |
 | [radio-logos-belarus](https://github.com/dzmitry-rudnouski/radio-logos-belarus) | Example logo pack | none | no | Good template: 160×120, 8-bit RGBA. |
-| [MIB wiki RSDB pages (mirror)](https://github.com/LateAlways/mibwiki-mirror) | Database versions, schema notes, modding guide | none | — | — |
+| [MIB wiki RSDB pages (mirror)](https://github.com/LateAlways/mibwiki-mirror) | Database versions, schema notes, modding guide | none | - | - |
 
 ### Ukrainian station data and logo sources (checked 2026-12-07)
 

@@ -23,7 +23,7 @@ pub use backup::{
     verify_saved_backup,
 };
 pub use block::{BlockDevice, ImageFile, MemoryDevice};
-pub use capacity::{CAPACITY_BLOCK_SIZE, CAPACITY_BLOCKS, check_capacity};
+pub use capacity::{CAPACITY_BLOCK_SIZE, CAPACITY_BLOCKS, CapacityReport, check_capacity};
 pub use clean::{CleanReport, CleanStage, VolumeIdentity, clean_volume, read_identity};
 pub use drives::{
     Bus, DriveInfo, DriveWatcher, DrivesResult, POLL_INTERVAL, is_target, list_drives, list_targets,

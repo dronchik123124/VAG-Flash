@@ -28,7 +28,7 @@
   import { commands, unwrap } from '#lib/ipc/index.ts';
   import MessageSquare from '@lucide/svelte/icons/message-square';
   import X from '@lucide/svelte/icons/x';
-  import { stepStates, visibleGoals, WIZARD_STEPS } from '#lib/prepare/wizard.ts';
+  import { stepStates, WIZARD_STEPS } from '#lib/prepare/wizard.ts';
   import ArrowLeft from '@lucide/svelte/icons/arrow-left';
   import ArrowRight from '@lucide/svelte/icons/arrow-right';
   import CarIcon from '@lucide/svelte/icons/car';
@@ -59,6 +59,15 @@
   function closeSide() {
     side = null;
   }
+
+  // Goals depend on the unit and on expert mode; reload when either changes.
+  let goalsLoadedFor = '';
+  $effect(() => {
+    const key = `${prepare.step}|${prepare.carId ?? ''}|${String(prepare.expert)}`;
+    if (prepare.step !== 'goals' || key === goalsLoadedFor) return;
+    goalsLoadedFor = key;
+    void prepare.loadGoals();
+  });
 
   onMount(async () => {
     void ai.load();
@@ -191,8 +200,16 @@
       <h2 id="goals-title">
         {car ? m['prepare.goals_title_car']({ car: car.name }) : m['prepare.goals_title']()}
       </h2>
+      {#if prepare.goalsBlocked}
+        <Alert
+          tone="info"
+          title={errorMessage(prepare.goalsBlocked.code, prepare.goalsBlocked.params)}
+        />
+      {:else if prepare.goalOptions !== null && prepare.goalOptions.length === 0}
+        <Alert tone="info" title={m['prepare.goals_none']()} />
+      {/if}
       <ul class="goals">
-        {#each visibleGoals(prepare.expert) as goal (goal)}
+        {#each prepare.goalOptions ?? [] as goal (goal)}
           <li class="goal">
             <Checkbox
               label={goalLabel(goal)}

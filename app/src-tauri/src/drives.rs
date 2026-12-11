@@ -166,6 +166,11 @@ pub struct JobResult {
     pub mismatched: Vec<MismatchView>,
     pub unexpected: Vec<UnexpectedView>,
     pub ejected: bool,
+    /// The job ran a capacity check and it passed.
+    pub capacity_checked: bool,
+    /// Bytes the capacity check confirmed; 0 when none ran.
+    #[specta(type = specta_typescript::Number)]
+    pub capacity_bytes: u64,
 }
 
 impl JobResult {
@@ -196,6 +201,8 @@ impl JobResult {
                 })
                 .collect(),
             ejected: report.ejected,
+            capacity_checked: report.capacity.is_some(),
+            capacity_bytes: report.capacity.map_or(0, |c| c.verified),
         }
     }
 }
@@ -322,14 +329,17 @@ fn media_error(error: &MediaError) -> CommandError {
 }
 
 pub fn job_error(error: &JobError) -> CommandError {
-    let base = CommandError::new(error.code());
+    let mut base = CommandError::new(error.code());
+    for (key, value) in error.params() {
+        base = base.with(key, value);
+    }
     match error {
         JobError::DriveChanged { field } => base.with("field", field),
         JobError::Media(MediaError::BackupNotSaved { found }) => {
             base.with("found", found.join(", "))
         }
         JobError::OsFormat(detail) => base.with("detail", detail),
-        JobError::Helper { code, detail } if code == "os_format_failed" => {
+        JobError::Helper { code, detail, .. } if code == "os_format_failed" => {
             base.with("detail", detail)
         }
         _ => base,

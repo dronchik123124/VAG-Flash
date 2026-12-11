@@ -20,7 +20,7 @@ use vagflash_fetch::{
 use vagflash_media::Manifest;
 
 use super::fetch::{Fetched, check_cache, fetch};
-use super::plan::{Goal, RecipeView, plan_for, recipe_view};
+use super::plan::{Goal, GoalsView, RecipeView, goals_for, plan_for, recipe_view};
 use super::record::{DriveRecord, JobRecord, JobStore, JobView, PrepareOutcome, PrepareStage, now};
 use super::report::{ReportView, report};
 use super::stage::{Confirm, JobInput, Staged, drive_job, stage_drive};
@@ -100,6 +100,15 @@ fn throttled<T>(mut send: impl FnMut(T)) -> impl FnMut(T, bool) {
             send(value);
         }
     }
+}
+
+/// The goals that fit a car's unit, for the Goals step.
+#[tauri::command]
+#[specta::specta]
+pub fn prepare_goals<R: Runtime>(app: AppHandle<R>, car_id: String) -> CommandResult<GoalsView> {
+    let expert = crate::settings::expert(&app);
+    let catalog = catalog(&app)?;
+    Ok(goals_for(&catalog.content, &car(&app, &car_id)?, expert))
 }
 
 /// The recipe for a car and goals, for the Recipe step. Nothing is saved
@@ -606,7 +615,7 @@ pub async fn prepare_write_drive<R: Runtime>(
     })
 }
 
-/// For drives VAG FIX cannot write itself (exFAT): builds the files in a
+/// For drives VAG Flash cannot write itself (exFAT): builds the files in a
 /// folder and shows it, so the user copies them to a drive they formatted.
 #[tauri::command]
 #[specta::specta]

@@ -71,6 +71,10 @@ class PrepareState {
   expert = $state(false);
   carId = $state<string | null>(null);
   goals = $state<Goal[]>([]);
+  /** Goals the catalog has something for on this car's unit; null while loading. */
+  goalOptions = $state<Goal[] | null>(null);
+  /** Why no goal can be offered for this unit at all. */
+  goalsBlocked = $state<IpcError | null>(null);
   recipe = $state<RecipeView | null>(null);
   planning = $state(false);
   error = $state<IpcError | null>(null);
@@ -114,6 +118,24 @@ class PrepareState {
     this.drives = {};
     this.steps = [];
     this.stepsLanguage = null;
+  }
+
+  /** Asks the backend which goals fit the chosen car and drops the others. */
+  async loadGoals(): Promise<void> {
+    const carId = this.carId;
+    this.goalOptions = null;
+    this.goalsBlocked = null;
+    if (!inTauri || carId === null) return;
+    try {
+      const view = unwrap(await commands.prepareGoals(carId));
+      if (this.carId !== carId) return;
+      this.goalOptions = view.available;
+      this.goalsBlocked = view.blocked ? new IpcError(view.blocked) : null;
+      this.goals = this.goals.filter((g) => view.available.includes(g));
+    } catch (error) {
+      this.goalOptions = [];
+      this.goalsBlocked = asIpcError(error);
+    }
   }
 
   /** Opens the wizard at Goals for a car, from the garage. */

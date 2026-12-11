@@ -8,8 +8,8 @@ steps:
   - id: card_ready
     type: prepare
     text:
-      en: The database file VW_STL_DB.sqlite must sit in the folder Radiostations on the card that holds the MIB2 High toolbox. VAG FIX writes it there. The toolbox must already be installed on the unit.
-      uk: Файл бази VW_STL_DB.sqlite має лежати в папці Radiostations на картці з тулбоксом MIB2 High. VAG FIX записує його туди. Тулбокс уже має бути встановлений на магнітолі.
+      en: The database file VW_STL_DB.sqlite must sit in the folder Radiostations on the card that holds the MIB2 High toolbox. VAG Flash writes it there. The toolbox must already be installed on the unit.
+      uk: Файл бази VW_STL_DB.sqlite має лежати в папці Radiostations на картці з тулбоксом MIB2 High. VAG Flash записує його туди. Тулбокс уже має бути встановлений на магнітолі.
     sources:
       - https://github.com/jilleb/mib2-toolbox/blob/master/Toolbox/scripts/install_rsdb.sh
   - id: region_warning

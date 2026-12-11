@@ -8,8 +8,8 @@ steps:
   - id: card_ready
     type: prepare
     text:
-      en: The database file VW_STL_DB.sqlite (or stl.1vw) must sit in the folder custom/stationdb on the card that holds the olli991 toolbox. VAG FIX writes it there. The toolbox must already be installed on the unit.
-      uk: Файл бази VW_STL_DB.sqlite (або stl.1vw) має лежати в папці custom/stationdb на картці з тулбоксом olli991. VAG FIX записує його туди. Тулбокс уже має бути встановлений на магнітолі.
+      en: The database file VW_STL_DB.sqlite (or stl.1vw) must sit in the folder custom/stationdb on the card that holds the olli991 toolbox. VAG Flash writes it there. The toolbox must already be installed on the unit.
+      uk: Файл бази VW_STL_DB.sqlite (або stl.1vw) має лежати в папці custom/stationdb на картці з тулбоксом olli991. VAG Flash записує його туди. Тулбокс уже має бути встановлений на магнітолі.
     sources:
       - https://github.com/olli991/mib-std2-pq-zr-toolbox/blob/master/cpu/onlineservices/1/default/tsd/etc/persistence/esd/scripts/copy_stationdb.sh
   - id: region_warning

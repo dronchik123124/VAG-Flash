@@ -206,6 +206,15 @@
       <p class="muted">{m['drives.job_running_hint']()}</p>
     {/if}
 
+    {#if work?.result?.capacity_checked}
+      <Alert
+        tone="success"
+        title={m['drives.capacity_ok']({
+          size: formatBytes(work.result.capacity_bytes, i18n.current)
+        })}
+      />
+    {/if}
+
     {#if work?.result && !work.verified}
       <Alert tone="danger" title={m['drives.verify_failed']()}>
         <ul>

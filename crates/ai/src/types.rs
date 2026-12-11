@@ -1,4 +1,4 @@
-//! Request and response shapes, limited to the fields VAG FIX uses.
+//! Request and response shapes, limited to the fields VAG Flash uses.
 
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};

@@ -8,8 +8,8 @@ steps:
   - id: card_ready
     type: prepare
     text:
-      en: VAG FIX has formatted the card as FAT32 and put the Gracenote package in its root. The package contains a metainfo2.txt, so the unit installs it like a normal software update. Eject the card safely before you take it out of the computer.
-      uk: VAG FIX відформатував картку у FAT32 і поклав пакет Gracenote в її корінь. Пакет містить metainfo2.txt, тому магнітола встановлює його як звичайне оновлення ПЗ. Безпечно вийміть картку з комп'ютера.
+      en: VAG Flash has formatted the card as FAT32 and put the Gracenote package in its root. The package contains a metainfo2.txt, so the unit installs it like a normal software update. Eject the card safely before you take it out of the computer.
+      uk: VAG Flash відформатував картку у FAT32 і поклав пакет Gracenote в її корінь. Пакет містить metainfo2.txt, тому магнітола встановлює його як звичайне оновлення ПЗ. Безпечно вийміть картку з комп'ютера.
     sources:
       - https://github.com/LateAlways/mibwiki-mirror/blob/main/docs/General%20information/Parameterization%20Study/Gracenote%20DB/index.md
   - id: start_update
@@ -32,8 +32,8 @@ if_it_fails:
     - id: not_offered
       type: decision
       text:
-        en: If the unit does not offer the update, check that the card is FAT32, that the package files are in the root of the card and that no other files were added after VAG FIX wrote it. An equal or older version is not offered.
-        uk: Якщо магнітола не пропонує оновлення, перевірте, що картка у FAT32, що файли пакета лежать у корені картки й що після запису VAG FIX на ній не з'явилися інші файли. Рівну або старішу версію магнітола не пропонує.
+        en: If the unit does not offer the update, check that the card is FAT32, that the package files are in the root of the card and that no other files were added after VAG Flash wrote it. An equal or older version is not offered.
+        uk: Якщо магнітола не пропонує оновлення, перевірте, що картка у FAT32, що файли пакета лежать у корені картки й що після запису VAG Flash на ній не з'явилися інші файли. Рівну або старішу версію магнітола не пропонує.
       sources:
         - https://github.com/Mr-MIBonk/M.I.B._More-Incredible-Bash/issues/357
 after_update:
@@ -53,4 +53,4 @@ sources:
   - source: mib_toolbox
     url: https://github.com/Mr-MIBonk/M.I.B._More-Incredible-Bash/discussions/211
 checked: 2026-12-11
-todo: "No source gives the update menu path on VW, Skoda or Seat units, so none is written. The 'user settings, not the red menu' wording and Systempflege come from users in M.I.B. issue 357 and discussion 211, both on patched units; nothing confirms the update starts on a stock unit. FAT32 in the root is VAG FIX's firmware-card layout; no source states the card format for Gracenote. The cover-art check is generic, from the wiki's description of Gracenote2. Owner to check on a unit."
+todo: "No source gives the update menu path on VW, Skoda or Seat units, so none is written. The 'user settings, not the red menu' wording and Systempflege come from users in M.I.B. issue 357 and discussion 211, both on patched units; nothing confirms the update starts on a stock unit. FAT32 in the root is VAG Flash's firmware-card layout; no source states the card format for Gracenote. The cover-art check is generic, from the wiki's description of Gracenote2. Owner to check on a unit."

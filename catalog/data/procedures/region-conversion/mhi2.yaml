@@ -10,8 +10,8 @@ steps:
   - id: risk
     type: warning
     text:
-      en: The conversion changes the train, variant, coding, adaptations and language of the unit. VAG FIX does not perform it; the M.I.B. toolbox does. Read the toolbox documentation before you start.
-      uk: Конвертація змінює трейн, варіант, кодування, адаптації та мову магнітоли. VAG FIX її не виконує; це робить тулбокс M.I.B. Перед початком прочитайте документацію тулбокса.
+      en: The conversion changes the train, variant, coding, adaptations and language of the unit. VAG Flash does not perform it; the M.I.B. toolbox does. Read the toolbox documentation before you start.
+      uk: Конвертація змінює трейн, варіант, кодування, адаптації та мову магнітоли. VAG Flash її не виконує; це робить тулбокс M.I.B. Перед початком прочитайте документацію тулбокса.
     sources:
       - https://github.com/Mr-MIBonk/M.I.B._More-Incredible-Bash/blob/main/esd/Launcher-sda0.esd
       - https://github.com/LateAlways/mibwiki-mirror/blob/main/docs/MHI2%20MHI2Q%20Harman%20Aisin/Recovery/Conversion%20%26%20Cross-flashing/Conversion%20of%20CN%20JP%20KR%20TW%20US%20to%20EU/index.md

@@ -39,7 +39,7 @@ steps:
     type: wait
     text:
       en: The unit restarts 2 or 3 times while it installs build {target_build}.
-      uk: Під час встановлення збірки {target_build} магнітола перезапуститься 2–3 рази.
+      uk: Під час встановлення збірки {target_build} магнітола перезапуститься 2-3 рази.
     sources:
       - https://github.com/LateAlways/mibwiki-mirror/blob/main/docs/MST2%20TechniSat%20Preh/02xx%20to%2004xx%20firmware%20update/index.md
   - id: close

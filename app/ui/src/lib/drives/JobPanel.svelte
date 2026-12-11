@@ -6,7 +6,8 @@
   import Select from '#lib/components/Select.svelte';
   import Stepper from '#lib/components/Stepper.svelte';
   import { garage } from '#lib/garage/garage.svelte.ts';
-  import { errorMessage } from '#lib/i18n.svelte.ts';
+  import { formatBytes } from './bytes.ts';
+  import { errorMessage, i18n } from '#lib/i18n.svelte.ts';
   import { m } from '#lib/paraglide/messages.js';
   import HardDriveDownload from '@lucide/svelte/icons/hard-drive-download';
   import RotateCcw from '@lucide/svelte/icons/rotate-ccw';
@@ -105,6 +106,14 @@
       <Button variant="ghost" onclick={ondismiss}>{m['common.close']()}</Button>
     </div>
   {:else if result}
+    {#if result.capacity_checked}
+      <Alert
+        tone="success"
+        title={m['drives.capacity_ok']({
+          size: formatBytes(result.capacity_bytes, i18n.current)
+        })}
+      />
+    {/if}
     {#if clean}
       <Alert tone="success" title={m['drives.verify_clean']()} />
     {:else}

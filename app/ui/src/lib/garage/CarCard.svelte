@@ -76,6 +76,13 @@
 
   <p class={['status', status.kind]}>{statusText}</p>
 
+  {#if car.notes.trim() !== ''}
+    <section class="notes" aria-label={m['garage.notes']()}>
+      <h3>{m['garage.notes']()}</h3>
+      <p>{car.notes.trim()}</p>
+    </section>
+  {/if}
+
   <div class="actions">
     <Button
       variant="primary"
@@ -163,6 +170,30 @@
 
   .no_data {
     color: var(--color-text-muted);
+  }
+
+  .notes {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+    padding: var(--space-3);
+    border-radius: var(--radius-md);
+    background: var(--color-bg-subtle);
+  }
+
+  .notes h3 {
+    margin: 0;
+    color: var(--color-text-muted);
+    font-size: var(--font-size-xs);
+    line-height: var(--line-height-xs);
+    font-weight: var(--weight-medium);
+  }
+
+  .notes p {
+    font-size: var(--font-size-sm);
+    line-height: var(--line-height-sm);
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
   }
 
   .actions {

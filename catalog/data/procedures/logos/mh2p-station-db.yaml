@@ -9,7 +9,7 @@ steps:
     type: prepare
     text:
       en: This needs the Q3Team GEM screens on the unit (a ModKit fork) and the green engineering menu, which needs developer mode and FEC 00000700 in 5F. The database file VW_STL_DB.sqlite must sit at the root of the card, with logos at 320 by 240.
-      uk: Для цього на магнітолі мають бути екрани GEM від Q3Team (форк ModKit) і зелене інженерне меню, для якого потрібні режим розробника та FEC 00000700 у 5F. Файл бази VW_STL_DB.sqlite має лежати в корені карти, логотипи в ньому — 320 на 240.
+      uk: Для цього на магнітолі мають бути екрани GEM від Q3Team (форк ModKit) і зелене інженерне меню, для якого потрібні режим розробника та FEC 00000700 у 5F. Файл бази VW_STL_DB.sqlite має лежати в корені карти, логотипи в ньому - 320 на 240.
     sources:
       - https://github.com/t0chk/Q3Team-MH2p-GEM/blob/main/README.md
       - https://github.com/t0chk/Q3Team-MH2p-GEM/blob/main/Storage/gemfiles/scripts/q3t_update_rsdb.sh

@@ -49,8 +49,8 @@ if_it_fails:
     - id: not_recognised
       type: decision
       text:
-        en: If the unit does not see the maps, prepare the stick again with VAG FIX. Hidden files that macOS adds make the unit ignore the stick; VAG FIX removes them and checks the stick before it is ejected.
-        uk: Якщо магнітола не бачить карти, підготуйте накопичувач ще раз через VAG FIX. Приховані файли, які додає macOS, змушують магнітолу ігнорувати накопичувач; VAG FIX видаляє їх і перевіряє накопичувач перед вилученням.
+        en: If the unit does not see the maps, prepare the stick again with VAG Flash. Hidden files that macOS adds make the unit ignore the stick; VAG Flash removes them and checks the stick before it is ejected.
+        uk: Якщо магнітола не бачить карти, підготуйте накопичувач ще раз через VAG Flash. Приховані файли, які додає macOS, змушують магнітолу ігнорувати накопичувач; VAG Flash видаляє їх і перевіряє накопичувач перед вилученням.
       sources:
         - https://www.myvolkswagen.net/weatweb/feature-apps/nmu/assets/installationGuides/en/discoverProGen3-en-202045.pdf
 after_update:

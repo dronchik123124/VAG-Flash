@@ -9,7 +9,7 @@ steps:
     type: warning
     text:
       en: If the unit language is Ukrainian, switch it to English before you start and back afterwards. Units without a Ukrainian voice package can refuse the map install.
-      uk: Якщо мова магнітоли українська, перед початком перемкніть її на англійську, а після встановлення — назад. Магнітоли без українського голосового пакета можуть відмовитися встановлювати карти.
+      uk: Якщо мова магнітоли українська, перед початком перемкніть її на англійську, а після встановлення - назад. Магнітоли без українського голосового пакета можуть відмовитися встановлювати карти.
     sources:
       - https://driver.top/exp/470587/
   - id: insert

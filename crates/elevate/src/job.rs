@@ -1,11 +1,12 @@
+use std::collections::BTreeMap;
 use std::path::PathBuf;
 
 use serde::{Deserialize, Serialize};
 use vagflash_media::{
-    BlockDevice, DriveInfo, FormatOptions, Manifest, MediaError, VerifyReport, VolumeIdentity,
-    VolumeLabel, check_backup_saved, check_capacity, check_format, clean_volume, format_fat32,
-    hash_tree, is_target, open_volume, plan_partition, plan_tree, read_identity, save_backup,
-    verify_volume, write_partition_table, write_tree,
+    BlockDevice, CapacityReport, DriveInfo, FormatOptions, Manifest, MediaError, VerifyReport,
+    VolumeIdentity, VolumeLabel, check_backup_saved, check_capacity, check_format, clean_volume,
+    format_fat32, hash_tree, is_target, open_volume, plan_partition, plan_tree, read_identity,
+    save_backup, verify_volume, write_partition_table, write_tree,
 };
 
 /// Everything the writer needs, sent from the app to the privileged side.
@@ -118,6 +119,9 @@ pub struct JobReport {
     /// What [`Operation::ReadIdentity`] found.
     #[serde(default)]
     pub identity: Option<Identity>,
+    /// What the capacity check measured, when the job ran one and it passed.
+    #[serde(default)]
+    pub capacity: Option<CapacityReport>,
 }
 
 #[derive(Debug, thiserror::Error)]
@@ -141,7 +145,11 @@ pub enum JobError {
     Media(#[from] MediaError),
     /// A failure reported by the writer process.
     #[error("{code}: {detail}")]
-    Helper { code: String, detail: String },
+    Helper {
+        code: String,
+        detail: String,
+        params: BTreeMap<String, String>,
+    },
     #[error("writer protocol: {0}")]
     Protocol(String),
     #[error(transparent)]
@@ -163,6 +171,19 @@ impl JobError {
             JobError::Helper { code, .. } => code.clone(),
             JobError::Protocol(_) => "writer_protocol".into(),
             JobError::Io(_) => "io".into(),
+        }
+    }
+
+    /// Values the UI message for [`Self::code`] needs, kept across the
+    /// writer process boundary.
+    pub fn params(&self) -> BTreeMap<String, String> {
+        match self {
+            JobError::Media(MediaError::FakeCapacity { offset, size }) => BTreeMap::from([
+                ("verified_bytes".to_owned(), offset.to_string()),
+                ("size_bytes".to_owned(), size.to_string()),
+            ]),
+            JobError::Helper { params, .. } => params.clone(),
+            _ => BTreeMap::new(),
         }
     }
 }
@@ -270,11 +291,13 @@ pub fn run_on_device<D: BlockDevice>(
                 &options,
             )?;
             check_backup_saved(&mut device, backup_markers, saved_backup.as_deref())?;
-            if *capacity_check {
-                check_capacity(&mut device, random_id(), |done, total| {
+            let capacity = if *capacity_check {
+                Some(check_capacity(&mut device, random_id(), |done, total| {
                     progress(Stage::Capacity, done, total)
-                })?;
-            }
+                })?)
+            } else {
+                None
+            };
 
             progress(Stage::Format, 0, 1);
             let partition = write_partition_table(&mut device, volume_id.to_le_bytes())?;
@@ -292,6 +315,7 @@ pub fn run_on_device<D: BlockDevice>(
             check_manifest(&written, job)?;
             Ok(JobReport {
                 verify,
+                capacity,
                 ..JobReport::default()
             })
         }

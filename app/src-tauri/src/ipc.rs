@@ -47,6 +47,7 @@ pub fn builder() -> Builder<Wry> {
             library::library_verify_cancel::<Wry>,
             library::library_reveal::<Wry>,
             library::library_delete::<Wry>,
+            prepare::prepare_goals::<Wry>,
             prepare::prepare_plan::<Wry>,
             prepare::prepare_start::<Wry>,
             prepare::prepare_get::<Wry>,

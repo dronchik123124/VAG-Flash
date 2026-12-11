@@ -373,9 +373,9 @@
   status: up
   checked: 2026-12-06
   robots_allowed: true
-  notes: "Ukrainian POI and speed cameras, about 49,000 points in 35 categories, rebuilt every few months (29.10.2026 at the check). Zips per platform: audi.zip, mib-high.zip, mib-tsd.zip (three releases: High, Standard Delphi, Standard TechniSat), rns-510.zip, garmin.zip. The page says the data is free to use however you like. The author allows VAG FIX to download and install the packages (confirmed to the repository owner on 2026-12-06). robots.txt allows everything. Files change at the same address, so the catalog pins no checksum."
+  notes: "Ukrainian POI and speed cameras, about 49,000 points in 35 categories, rebuilt every few months (29.10.2026 at the check). Zips per platform: audi.zip, mib-high.zip, mib-tsd.zip (three releases: High, Standard Delphi, Standard TechniSat), rns-510.zip, garmin.zip. The page says the data is free to use however you like. The author allows VAG Flash to download and install the packages (confirmed to the repository owner on 2026-12-06). robots.txt allows everything. Files change at the same address, so the catalog pins no checksum."
 - id: vagfix_poi
-  name: "VAG FIX monthly POI releases"
+  name: "VAG Flash monthly POI releases"
   url: "https://github.com/dronchik123124/VAG-Flash/releases"
   kind: dataset
   access: auto

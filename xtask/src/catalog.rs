@@ -131,6 +131,12 @@ pub fn check(data: &Path, schema: &Path) -> Result<(Loaded, Vec<String>)> {
                 u32::from(c)
             ));
         }
+        for (line, c) in lint_ui::find_long_dashes(&text) {
+            problems.push(format!(
+                "{file}:{line}: long dash U+{:04X} is not allowed, use -",
+                u32::from(c)
+            ));
+        }
     }
     Ok((loaded, problems))
 }

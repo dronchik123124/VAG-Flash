@@ -14,11 +14,13 @@
   import { errorMessage, i18n } from '#lib/i18n.svelte.ts';
   import { m } from '#lib/paraglide/messages.js';
   import Eraser from '@lucide/svelte/icons/eraser';
+  import Gauge from '@lucide/svelte/icons/gauge';
   import Icon from '@lucide/svelte/icons/hard-drive';
   import { onMount } from 'svelte';
 
   let selectedId = $state<string | null>(null);
   let formatting = $state(false);
+  let checkingCapacity = $state(false);
   let lastRequest = $state<FormatRequest | null>(null);
 
   onMount(() => {
@@ -143,8 +145,19 @@
             >
               {m['drives.format_action']()}
             </Button>
+            <Button
+              icon={Gauge}
+              disabled={drives.busy}
+              onclick={() => {
+                checkingCapacity = true;
+                formatting = true;
+              }}
+            >
+              {m['drives.check_capacity_action']()}
+            </Button>
           </div>
           <p class="muted">{m['drives.format_action_hint']()}</p>
+          <p class="muted">{m['drives.check_capacity_hint']()}</p>
         </section>
       {/if}
     </div>
@@ -178,8 +191,15 @@
 <FormatDialog
   open={formatting}
   drive={selected}
-  onclose={() => (formatting = false)}
-  onconfirm={startFormat}
+  checkCapacity={checkingCapacity}
+  onclose={() => {
+    formatting = false;
+    checkingCapacity = false;
+  }}
+  onconfirm={(request: FormatRequest) => {
+    checkingCapacity = false;
+    startFormat(request);
+  }}
 />
 
 <style>

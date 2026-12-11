@@ -2,7 +2,6 @@
   import Alert from '#lib/components/Alert.svelte';
   import Badge from '#lib/components/Badge.svelte';
   import Button from '#lib/components/Button.svelte';
-  import Checkbox from '#lib/components/Checkbox.svelte';
   import ProgressBar from '#lib/components/ProgressBar.svelte';
   import { openExternal } from '#lib/external.ts';
   import type { StepView_Serialize as StepView } from '#lib/ipc/index.ts';
@@ -37,11 +36,23 @@
     )
   );
   const step = $derived(steps[Math.min(index, steps.length - 1)]);
-  const ticked = $derived(step ? done.includes(step.key) : false);
   const doneCount = $derived(steps.filter((s) => done.includes(s.key)).length);
+  const last = $derived(index >= steps.length - 1);
+
+  // Moving on means the step was done; going back never undoes it.
+  function markDone() {
+    if (step && !done.includes(step.key)) ontoggle(step.key, true);
+  }
 
   function go(next: number) {
-    index = Math.min(steps.length - 1, Math.max(0, next));
+    const target = Math.min(steps.length - 1, Math.max(0, next));
+    if (target > index) markDone();
+    index = target;
+  }
+
+  function forward() {
+    if (last) markDone();
+    else go(index + 1);
   }
 
   function onkeydown(event: KeyboardEvent) {
@@ -56,10 +67,12 @@
     }
     if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(event.key)) {
       event.preventDefault();
-      index = moveStep(index, steps.length, event.key);
-    } else if (event.key === ' ' && step) {
-      event.preventDefault();
-      ontoggle(step.key, !ticked);
+      const next = moveStep(index, steps.length, event.key);
+      if (next === index && last && (event.key === 'ArrowRight' || event.key === 'ArrowDown')) {
+        markDone();
+      } else {
+        go(next);
+      }
     }
   }
 
@@ -68,7 +81,7 @@
   }
 </script>
 
-<!-- The whole step area takes arrow keys and Space, so it is focusable. -->
+<!-- The whole step area takes arrow keys, so it is focusable. -->
 <!-- svelte-ignore a11y_no_noninteractive_tabindex, a11y_no_noninteractive_element_interactions -->
 <section class="steps" aria-label={title} tabindex="0" {onkeydown} data-print="hide">
   <div class="top">
@@ -154,14 +167,6 @@
           </Button>
         </div>
       {/if}
-
-      <Checkbox
-        label={m['steps.tick']()}
-        checked={ticked}
-        onchange={(e: Event & { currentTarget: HTMLInputElement }) => {
-          ontoggle(step.key, e.currentTarget.checked);
-        }}
-      />
     </article>
 
     <div class="nav">
@@ -175,14 +180,8 @@
         {m['steps.previous']()}
       </Button>
       <span class="hint">{m['steps.keyboard_hint']()}</span>
-      <Button
-        variant="primary"
-        disabled={index >= steps.length - 1}
-        onclick={() => {
-          go(index + 1);
-        }}
-      >
-        {m['steps.next']()}
+      <Button variant="primary" disabled={last && doneCount === steps.length} onclick={forward}>
+        {last ? m['steps.finish']() : m['steps.next']()}
       </Button>
     </div>
   {/if}

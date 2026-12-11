@@ -20,7 +20,7 @@ steps:
       uk: Якщо сталася помилка читання, залиште магнітолу в режимі оновлення, вийміть карту, підготуйте ті самі файли на іншій карті, вставте її та натисніть Retry.
     detail:
       en: Bad SD cards are the most common cause of failed updates.
-      uk: Неякісні SD-карти — найчастіша причина невдалих оновлень.
+      uk: Неякісні SD-карти - найчастіша причина невдалих оновлень.
     sources:
       - https://github.com/LateAlways/mibwiki-mirror/blob/main/docs/MHI2%20MHI2Q%20Harman%20Aisin/Recovery/Conversion%20%26%20Cross-flashing/FW%20Update%20-%20SWDL/MHI2%20Q%20%20screens/index.md
       - https://github.com/harman-f/MHI2_MIB2_AIO_FW_Update_Template/wiki/Trouble-shooting

@@ -18,11 +18,20 @@
     drive: Drive | null;
     onclose: () => void;
     onconfirm: (request: FormatRequest) => void;
+    /** Opens with the capacity check already ticked. */
+    checkCapacity?: boolean;
     /** Clock for the two-step confirmation; tests pass their own. */
     now?: () => number;
   }
 
-  let { open, drive, onclose, onconfirm, now = () => Date.now() }: Props = $props();
+  let {
+    open,
+    drive,
+    onclose,
+    onconfirm,
+    checkCapacity = false,
+    now = () => Date.now()
+  }: Props = $props();
 
   type Cluster = '32768' | '4096';
 
@@ -30,6 +39,10 @@
   let cluster = $state<Cluster>('32768');
   let capacityCheck = $state(false);
   let armed = $state(false);
+
+  $effect(() => {
+    if (open) capacityCheck = checkCapacity;
+  });
   const confirm = new ArmedConfirm(() => now());
   let disarmTimer: ReturnType<typeof setTimeout> | undefined;
 

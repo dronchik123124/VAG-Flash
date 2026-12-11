@@ -28,7 +28,7 @@ steps:
     type: menu_path
     text:
       en: Open the versions screen and select the current firmware version. The train starts with MST2; a T at the end means a Technisat/Preh unit, a D means Delphi.
-      uk: Відкрийте екран версій і виберіть поточну версію прошивки. Трейн починається з MST2; літера T у кінці означає магнітолу Technisat/Preh, D — Delphi.
+      uk: Відкрийте екран версій і виберіть поточну версію прошивки. Трейн починається з MST2; літера T у кінці означає магнітолу Technisat/Preh, D - Delphi.
     menu: ["Software update/versions", "Versions"]
     when:
       families: [mib2_standard]

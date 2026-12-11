@@ -5,7 +5,7 @@
 use std::path::Path;
 
 use vagflash_app::garage::Car;
-use vagflash_app::prepare::plan::{Goal, plan_for};
+use vagflash_app::prepare::plan::{Goal, goals_for, plan_for};
 use vagflash_app::prepare::record::{JobRecord, now};
 use vagflash_app::prepare::steps::{GuideLanguage, steps};
 use vagflash_catalog::Content;
@@ -221,4 +221,42 @@ fn mh2p_modkit() {
         keys.iter()
             .any(|k| k.starts_with("toolbox/mh2p-modkit-install/"))
     );
+}
+
+#[test]
+fn goals_follow_the_unit() {
+    let content = content();
+
+    let delphi = goals_for(&content, &car("MST2_US_VW_P0635D", Brand::Skoda), true);
+    assert!(delphi.available.is_empty(), "{:?}", delphi.available);
+    assert_eq!(
+        delphi.blocked.map(|e| e.code),
+        Some("recipe_supplier_not_supported".to_owned())
+    );
+
+    let mib3 = goals_for(
+        &content,
+        &car("MOI3_EU_VW_R9690L", Brand::Volkswagen),
+        false,
+    );
+    assert!(mib3.blocked.is_none());
+    assert!(
+        !mib3.available.contains(&Goal::Toolbox),
+        "{:?}",
+        mib3.available
+    );
+    assert!(mib3.available.contains(&Goal::Maps), "{:?}", mib3.available);
+
+    let technisat = goals_for(
+        &content,
+        &car("MST2_EU_VW_ZR_P0480T", Brand::Volkswagen),
+        false,
+    );
+    assert!(
+        technisat.available.contains(&Goal::Toolbox),
+        "{:?}",
+        technisat.available
+    );
+    assert!(!technisat.available.contains(&Goal::RegionConversion));
+    assert!(!technisat.available.contains(&Goal::Gracenote));
 }

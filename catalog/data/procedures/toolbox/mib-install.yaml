@@ -54,7 +54,7 @@ steps:
     type: wait
     text:
       en: The unit restarts three times. This takes about 5 to 10 minutes.
-      uk: Магнітола перезапуститься тричі. Це триває приблизно 5–10 хвилин.
+      uk: Магнітола перезапуститься тричі. Це триває приблизно 5-10 хвилин.
     duration: 10
     sources:
       - https://github.com/Mr-MIBonk/M.I.B._More-Incredible-Bash/wiki/Prepare-M.I.B-SD-card-&-install-M.I.B

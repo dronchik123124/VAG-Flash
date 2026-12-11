@@ -54,8 +54,8 @@
     en: The map release carries its own activation codes (FECs). Forum users say it needs the lifelong navigation activation, and that some brands' codes were dropped from earlier releases.
     uk: Реліз карт має власні коди активації (FEC). Користувачі форуму пишуть, що потрібна довічна активація навігації і що коди деяких марок вилучали з попередніх релізів.
   fix:
-    en: Check that your unit has a navigation activation that covers this release before you download it. VAG FIX does not create activation codes.
-    uk: Перш ніж завантажувати реліз, перевірте, що в магнітолі є активація навігації, яка його охоплює. VAG FIX не створює коди активації.
+    en: Check that your unit has a navigation activation that covers this release before you download it. VAG Flash does not create activation codes.
+    uk: Перш ніж завантажувати реліз, перевірте, що в магнітолі є активація навігації, яка його охоплює. VAG Flash не створює коди активації.
   severity: warning
   sources:
     - source: seatcupra
@@ -75,8 +75,8 @@
     en: The firmware update overwrites the place where the toolbox was installed. On MIB2 Standard this happens when the esd_sec module stays ticked.
     uk: Оновлення прошивки перезаписує місце, куди було встановлено тулбокс. На MIB2 Standard це стається, якщо модуль esd_sec лишається позначеним.
   fix:
-    en: Install the toolbox again after the firmware update. VAG FIX puts firmware before the toolbox in a recipe for this reason.
-    uk: Встановіть тулбокс знову після оновлення прошивки. Саме тому VAG FIX ставить прошивку перед тулбоксом у рецепті.
+    en: Install the toolbox again after the firmware update. VAG Flash puts firmware before the toolbox in a recipe for this reason.
+    uk: Встановіть тулбокс знову після оновлення прошивки. Саме тому VAG Flash ставить прошивку перед тулбоксом у рецепті.
   severity: warning
   sources:
     - source: olli991_toolbox
@@ -91,13 +91,13 @@
     package_kinds: [firmware]
   symptom:
     en: The unit shows the new language, but the instrument cluster does not.
-    uk: Магнітола показує нову мову, а приладова панель — ні.
+    uk: Магнітола показує нову мову, а приладова панель - ні.
   cause:
     en: The instrument cluster has its own firmware with its own languages. Reported for an Audi virtual cockpit.
     uk: Приладова панель має власну прошивку з власним набором мов. Про це повідомляли для Audi virtual cockpit.
   fix:
-    en: The cluster needs a separate firmware update. VAG FIX does not flash instrument clusters.
-    uk: Для панелі потрібне окреме оновлення прошивки. VAG FIX не прошиває приладові панелі.
+    en: The cluster needs a separate firmware update. VAG Flash does not flash instrument clusters.
+    uk: Для панелі потрібне окреме оновлення прошивки. VAG Flash не прошиває приладові панелі.
   severity: info
   sources:
     - source: driver_top
@@ -113,10 +113,10 @@
     uk: Магнітола не бачить карту або оновлення зупиняється з помилкою читання.
   cause:
     en: Bad or fake SD cards are the most common cause. Other causes are a microSD card in an adapter, a filesystem other than FAT32, a write-protected card and hidden files that macOS adds.
-    uk: Найчастіша причина — неякісні або підроблені SD-карти. Серед інших причин — microSD в адаптері, файлова система не FAT32, захист від запису і приховані файли, які додає macOS.
+    uk: Найчастіша причина - неякісні або підроблені SD-карти. Серед інших причин - microSD в адаптері, файлова система не FAT32, захист від запису і приховані файли, які додає macOS.
   fix:
-    en: Use a full-size card from a known brand, turn on the capacity check when VAG FIX formats it, and prepare the files again on a second card if the first one fails.
-    uk: Використовуйте повнорозмірну карту відомого виробника, увімкніть перевірку ємності, коли VAG FIX її форматує, і якщо перша карта не спрацювала, підготуйте файли ще раз на іншій.
+    en: Use a full-size card from a known brand, turn on the capacity check when VAG Flash formats it, and prepare the files again on a second card if the first one fails.
+    uk: Використовуйте повнорозмірну карту відомого виробника, увімкніть перевірку ємності, коли VAG Flash її форматує, і якщо перша карта не спрацювала, підготуйте файли ще раз на іншій.
   severity: warning
   sources:
     - source: mib_toolbox_wiki
@@ -140,8 +140,8 @@
     en: MIB2 Standard accepts only VW-approved SD-CDA map cards, and reformatting can change the cluster size the unit expects.
     uk: MIB2 Standard приймає лише схвалені VW SD-CDA карти, а переформатування може змінити розмір кластера, який очікує магнітола.
   fix:
-    en: Keep the original card. VAG FIX deletes the old map files and writes the new ones without formatting. If the card was reformatted, use FAT32 with 4096-byte clusters.
-    uk: Залиште оригінальну карту. VAG FIX видаляє старі файли карт і записує нові без форматування. Якщо карту вже переформатували, використовуйте FAT32 з кластером 4096 байт.
+    en: Keep the original card. VAG Flash deletes the old map files and writes the new ones without formatting. If the card was reformatted, use FAT32 with 4096-byte clusters.
+    uk: Залиште оригінальну карту. VAG Flash видаляє старі файли карт і записує нові без форматування. Якщо карту вже переформатували, використовуйте FAT32 з кластером 4096 байт.
   severity: info
   sources:
     - source: vw_guide_discover_media_gen2
@@ -160,8 +160,8 @@
     en: MIB3 software comes over the air or from a workshop. The dealer procedure in the VW bulletin uses a service stick and the service mode, which owners do not have.
     uk: Програмне забезпечення MIB3 надходить через інтернет або в сервісі. Дилерська процедура з бюлетеня VW використовує сервісний накопичувач і сервісний режим, яких у власників немає.
   fix:
-    en: Install updates when the car offers them, or ask a workshop. VAG FIX prepares maps and the logo database for MIB3, not firmware.
-    uk: Встановлюйте оновлення, коли машина їх пропонує, або зверніться до сервісу. VAG FIX готує для MIB3 карти та базу логотипів, але не прошивку.
+    en: Install updates when the car offers them, or ask a workshop. VAG Flash prepares maps and the logo database for MIB3, not firmware.
+    uk: Встановлюйте оновлення, коли машина їх пропонує, або зверніться до сервісу. VAG Flash готує для MIB3 карти та базу логотипів, але не прошивку.
   severity: info
   sources:
     - source: nhtsa_tsb
@@ -194,8 +194,8 @@
     families: [audi_mmi3g_basic, audi_mmi3g_high, audi_mmi3g_plus]
     package_kinds: [maps, firmware]
   symptom:
-    en: VAG FIX offers no maps or firmware for MMI 3G and 3G+.
-    uk: VAG FIX не пропонує карт чи прошивки для MMI 3G і 3G+.
+    en: VAG Flash offers no maps or firmware for MMI 3G and 3G+.
+    uk: VAG Flash не пропонує карт чи прошивки для MMI 3G і 3G+.
   cause:
     en: Audi sells MMI 3G+ maps on SD cards through dealers, and firmware comes on dealer media or through the dealer SD Creator; there is no owner download.
     uk: Audi продає карти MMI 3G+ на SD-картах через дилерів, а прошивка постачається на дилерських носіях або через дилерський SD Creator; завантаження для власників немає.
@@ -220,8 +220,8 @@
     en: MMI 3G and 3G+ read SDHC cards only (up to 32 GB, FAT32). SDXC cards formatted as exFAT work in MIB units but not in MMI 3G+.
     uk: MMI 3G і 3G+ читають лише SDHC-карти (до 32 ГБ, FAT32). SDXC-карти в exFAT працюють у магнітолах MIB, але не в MMI 3G+.
   fix:
-    en: Use an SDHC card of 32 GB or less. VAG FIX refuses larger cards for these units.
-    uk: Використовуйте SDHC-карту на 32 ГБ або менше. Більші карти VAG FIX для цих магнітол не приймає.
+    en: Use an SDHC card of 32 GB or less. VAG Flash refuses larger cards for these units.
+    uk: Використовуйте SDHC-карту на 32 ГБ або менше. Більші карти VAG Flash для цих магнітол не приймає.
   severity: warning
   sources:
     - source: nhtsa_tsb
@@ -241,8 +241,8 @@
     en: Audi says the unit must already run software 2711, 2716 or 2718 before this update.
     uk: Audi зазначає, що перед цим оновленням на магнітолі вже має бути програмне забезпечення 2711, 2716 або 2718.
   fix:
-    en: Check the software version first and switch off automatic online map updates, as the bulletin says. VAG FIX offers no MH2p firmware.
-    uk: Спершу перевірте версію програмного забезпечення та вимкніть автоматичне онлайн-оновлення карт, як сказано в бюлетені. VAG FIX не пропонує прошивки для MH2p.
+    en: Check the software version first and switch off automatic online map updates, as the bulletin says. VAG Flash offers no MH2p firmware.
+    uk: Спершу перевірте версію програмного забезпечення та вимкніть автоматичне онлайн-оновлення карт, як сказано в бюлетені. VAG Flash не пропонує прошивки для MH2p.
   severity: danger
   sources:
     - source: nhtsa_tsb

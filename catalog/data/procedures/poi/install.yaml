@@ -8,8 +8,8 @@ steps:
   - id: card_ready
     type: prepare
     text:
-      en: VAG FIX has formatted the card as FAT32 and put the POI package in its root. Eject it safely before you take it out of the computer.
-      uk: VAG FIX відформатував картку у FAT32 і поклав пакет POI в її корінь. Безпечно вийміть її з комп'ютера.
+      en: VAG Flash has formatted the card as FAT32 and put the POI package in its root. Eject it safely before you take it out of the computer.
+      uk: VAG Flash відформатував картку у FAT32 і поклав пакет POI в її корінь. Безпечно вийміть її з комп'ютера.
     sources:
       - https://chefranov.name/poi/
   - id: start_update
@@ -38,8 +38,8 @@ if_it_fails:
     - id: not_found
       type: decision
       text:
-        en: If the unit does not offer the update, check that the card is FAT32, that the package files are in the root of the card and not inside a folder, and that no other files were added after VAG FIX wrote it.
-        uk: Якщо магнітола не пропонує оновлення, перевірте, що картка у FAT32, що файли пакета лежать у корені картки, а не в папці, і що після запису VAG FIX на ній не з'явилися інші файли.
+        en: If the unit does not offer the update, check that the card is FAT32, that the package files are in the root of the card and not inside a folder, and that no other files were added after VAG Flash wrote it.
+        uk: Якщо магнітола не пропонує оновлення, перевірте, що картка у FAT32, що файли пакета лежать у корені картки, а не в папці, і що після запису VAG Flash на ній не з'явилися інші файли.
       sources:
         - https://chefranov.name/poi/
 after_update:

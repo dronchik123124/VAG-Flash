@@ -1,5 +1,5 @@
 //! Writing through a volume the operating system has mounted, for
-//! filesystems VAG FIX cannot format itself (exFAT). The OS formats and
+//! filesystems VAG Flash cannot format itself (exFAT). The OS formats and
 //! mounts; this module copies the tree, sweeps what the OS added and reads
 //! everything back.
 

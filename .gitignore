@@ -28,6 +28,10 @@ Thumbs.db
 CLAUDE.md
 docs/PLAN.md
 docs/TASKS.md
+docs/testing/AGENT_TEST_PLAN.md
+docs/testing/AGENT_FINDINGS.md
+docs/testing/agent-screenshots/
+docs/testing/photos/
 
 # Local Claude Code config
 .claude/

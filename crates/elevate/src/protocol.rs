@@ -1,6 +1,7 @@
 //! JSON lines between the app and the writer: the app sends one job, the
 //! writer answers with progress messages and one final result.
 
+use std::collections::BTreeMap;
 use std::io::{self, BufRead, Write};
 
 use serde::{Deserialize, Serialize};
@@ -11,9 +12,20 @@ use crate::job::{Job, JobError, JobReport, Stage, run_on_device, validate};
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(tag = "type", rename_all = "snake_case")]
 pub enum Message {
-    Progress { stage: Stage, done: u64, total: u64 },
-    Finished { report: JobReport },
-    Failed { code: String, detail: String },
+    Progress {
+        stage: Stage,
+        done: u64,
+        total: u64,
+    },
+    Finished {
+        report: JobReport,
+    },
+    Failed {
+        code: String,
+        detail: String,
+        #[serde(default)]
+        params: BTreeMap<String, String>,
+    },
 }
 
 pub fn send(output: &mut impl Write, message: &Message) -> io::Result<()> {
@@ -68,6 +80,7 @@ pub fn serve_with(
         Err(error) => Message::Failed {
             code: error.code(),
             detail: error.to_string(),
+            params: error.params(),
         },
     };
     send(&mut output, &message)
@@ -86,7 +99,17 @@ pub fn receive(
         match serde_json::from_str(&line).map_err(|e| JobError::Protocol(e.to_string()))? {
             Message::Progress { stage, done, total } => progress(stage, done, total),
             Message::Finished { report } => return Ok(report),
-            Message::Failed { code, detail } => return Err(JobError::Helper { code, detail }),
+            Message::Failed {
+                code,
+                detail,
+                params,
+            } => {
+                return Err(JobError::Helper {
+                    code,
+                    detail,
+                    params,
+                });
+            }
         }
     }
     Err(JobError::Protocol(

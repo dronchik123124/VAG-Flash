@@ -58,7 +58,7 @@ steps:
     type: wait
     text:
       en: A standard update takes about 20 minutes, a full one with every package set to Y about 40 minutes. The unit restarts several times.
-      uk: Стандартне оновлення триває приблизно 20 хвилин, повне з усіма пакетами Y — приблизно 40 хвилин. Магнітола кілька разів перезапуститься.
+      uk: Стандартне оновлення триває приблизно 20 хвилин, повне з усіма пакетами Y - приблизно 40 хвилин. Магнітола кілька разів перезапуститься.
     duration: 40
     sources:
       - https://github.com/LateAlways/mibwiki-mirror/blob/main/docs/MHI2%20MHI2Q%20Harman%20Aisin/Recovery/Conversion%20%26%20Cross-flashing/FW%20Update%20-%20SWDL/MHI2%20Q%20%20screens/index.md

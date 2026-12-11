@@ -49,9 +49,9 @@ Planned for 1.0:
 |---|---|:---:|:---:|:---:|:---:|:---:|
 | MIB2 High / MIB2.5 (Harman MHI2, MHI2Q) | VW Discover Pro, Škoda Columbus, SEAT Navi System Plus, Audi MMI (MIB2) | ● | ● | ● | ● ¹ | ● |
 | MIB2 Standard, Technisat/Preh (MST2) | VW Discover Media, Composition Media, Škoda Amundsen, Bolero, SEAT Navi System | ● | ● | ● | ● | ● |
-| MIB3 | VW, Škoda, SEAT, CUPRA and Audi MIB3 | — ³ | — | ● | — | ● ² |
-| Audi MMI 3G / 3G+ | Audi 2009–2018, VW Touareg RNS-850 | — ⁴ | ● | link ⁴ | ? | — |
-| Audi MIB2+ (MH2p) | Audi A6, A7, A8, Q8, e-tron, Q3, Q7 (2019+) | ? | ● | ? | — | ● |
+| MIB3 | VW, Škoda, SEAT, CUPRA and Audi MIB3 | - ³ | - | ● | - | ● ² |
+| Audi MMI 3G / 3G+ | Audi 2009-2018, VW Touareg RNS-850 | - ⁴ | ● | link ⁴ | ? | - |
+| Audi MIB2+ (MH2p) | Audi A6, A7, A8, Q8, e-tron, Q3, Q7 (2019+) | ? | ● | ? | - | ● |
 
 ¹ MHI2 only; MIB2.5 units do not support personal POI. ² Official logo database only; the MIB3 database cannot be modified. ³ There is no owner download: MIB3 firmware comes over the air or from a workshop. ⁴ Audi supplies MMI 3G firmware and maps through dealers only. ? means no public source has been found yet.
 
@@ -123,7 +123,7 @@ Commits follow [Conventional Commits](https://www.conventionalcommits.org/). Cod
 
 VAG Flash stands on years of community work, in particular:
 
-- [M.I.B. – More Incredible Bash](https://github.com/Mr-MIBonk/M.I.B._More-Incredible-Bash)
+- [M.I.B. - More Incredible Bash](https://github.com/Mr-MIBonk/M.I.B._More-Incredible-Bash)
 - [jilleb/mib2-toolbox](https://github.com/jilleb/mib2-toolbox) and the other toolboxes by [jilleb](https://github.com/jilleb)
 - [olli991/mib-std2-pq-zr-toolbox](https://github.com/olli991/mib-std2-pq-zr-toolbox)
 - [MMI3G-Toolkit](https://github.com/dspl1236/MMI3G-Toolkit) and [MH2p SD ModKit](https://github.com/LawPaul/MH2p_SD_ModKit)

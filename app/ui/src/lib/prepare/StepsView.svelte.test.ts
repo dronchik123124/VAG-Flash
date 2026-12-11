@@ -46,35 +46,48 @@ describe('StepsView', () => {
     expect(screen.queryByRole('button', { name: /alert/ })).not.toBeInTheDocument();
   });
 
-  it('moves with arrow keys and ticks with Space', async () => {
+  it('marks a step done when moving on with the arrow keys', async () => {
     const { user, ontoggle } = setup();
     screen.getByRole('region', { name: 'Steps' }).focus();
     await user.keyboard('{ArrowRight}');
     expect(screen.getByText('Step 2 of 3')).toBeInTheDocument();
+    expect(ontoggle).toHaveBeenCalledWith('toolbox/install/steps/a', true);
     // Warnings are shown in an alert.
     expect(screen.getByRole('alert')).toHaveTextContent('Do not turn off the ignition');
-    await user.keyboard('{ArrowRight}{ArrowRight}');
+    await user.keyboard('{ArrowRight}');
     expect(screen.getByText('Step 3 of 3')).toBeInTheDocument();
     expect(screen.getByText('If it fails')).toBeInTheDocument();
     expect(screen.getByRole('list', { name: 'Menu path' })).toHaveTextContent(/Setup\s*Software/);
-    await user.keyboard(' ');
+    // Past the last step, the last one is marked too.
+    await user.keyboard('{ArrowRight}');
     expect(ontoggle).toHaveBeenCalledWith('toolbox/install/steps/c', true);
+    ontoggle.mockClear();
     await user.keyboard('{ArrowLeft}');
     expect(screen.getByText('Step 2 of 3')).toBeInTheDocument();
+    expect(ontoggle).not.toHaveBeenCalled();
   });
 
-  it('moves with the buttons and ticks with the checkbox', async () => {
+  it('marks steps with the buttons and finishes on the last one', async () => {
     const { user, ontoggle } = setup();
+    expect(screen.queryByRole('checkbox')).not.toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Next' }));
     expect(screen.getByText('Step 2 of 3')).toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: 'Previous' }));
-    await user.click(screen.getByRole('checkbox', { name: 'Done' }));
     expect(ontoggle).toHaveBeenCalledWith('toolbox/install/steps/a', true);
+    await user.click(screen.getByRole('button', { name: 'Next' }));
+    await user.click(screen.getByRole('button', { name: 'Finish' }));
+    expect(ontoggle).toHaveBeenCalledWith('toolbox/install/steps/c', true);
   });
 
-  it('shows a ticked step as ticked', () => {
+  it('does not mark a step again or when going back', async () => {
+    const { user, ontoggle } = setup(['toolbox/install/steps/a']);
+    await user.click(screen.getByRole('button', { name: 'Previous' }));
+    await user.click(screen.getByRole('button', { name: 'Next' }));
+    expect(ontoggle).not.toHaveBeenCalled();
+  });
+
+  it('shows how many steps are done', () => {
     setup(['toolbox/install/steps/a', 'toolbox/install/steps/b', 'toolbox/install/steps/c']);
-    expect(screen.getByRole('checkbox', { name: 'Done' })).toBeChecked();
     expect(screen.getByRole('progressbar', { name: '3 of 3 steps done' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Finish' })).toBeDisabled();
   });
 });

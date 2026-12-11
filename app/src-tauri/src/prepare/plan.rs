@@ -157,6 +157,62 @@ pub fn plan_for(
     })
 }
 
+/// The goals the Goals step offers for a car.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, specta::Type)]
+pub struct GoalsView {
+    /// In install order.
+    pub available: Vec<Goal>,
+    /// Why nothing can be offered for this unit at all, for example an
+    /// unsupported supplier.
+    pub blocked: Option<CommandError>,
+}
+
+const ALL_GOALS: [Goal; 7] = [
+    Goal::Firmware,
+    Goal::Toolbox,
+    Goal::Maps,
+    Goal::Poi,
+    Goal::Logos,
+    Goal::Gracenote,
+    Goal::RegionConversion,
+];
+
+/// Plans each goal on its own and keeps those the catalog has something
+/// for, so a unit without a toolbox (Delphi, MIB3) is never offered one.
+/// A goal that only needs more details from the user or a firmware update
+/// first still counts: the Recipe step explains what is missing.
+pub fn goals_for(content: &Content, car: &Car, expert: bool) -> GoalsView {
+    let mut available = Vec::new();
+    for goal in ALL_GOALS {
+        if goal == Goal::RegionConversion && !expert {
+            continue;
+        }
+        match plan_for(content, car, &[goal], expert) {
+            Ok(_) => available.push(goal),
+            Err(error) => match error.code.as_str() {
+                "recipe_needs_mu_version"
+                | "recipe_needs_hardware_part_number"
+                | "recipe_needs_build"
+                | "recipe_build_unknown" => available.push(goal),
+                "recipe_supplier_not_supported"
+                | "recipe_family_not_supported"
+                | "garage_invalid_train"
+                | "catalog_invalid" => {
+                    return GoalsView {
+                        available: Vec::new(),
+                        blocked: Some(error),
+                    };
+                }
+                _ => {}
+            },
+        }
+    }
+    GoalsView {
+        available,
+        blocked: None,
+    }
+}
+
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, specta::Type)]
 #[serde(rename_all = "snake_case")]
 pub enum ReasonView {

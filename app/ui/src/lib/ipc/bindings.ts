@@ -69,6 +69,8 @@ export const commands = {
 	/**  Opens the system file manager with the package's first file selected. */
 	libraryReveal: (packageId: string, options?: InvokeOptions) => typedError<null, CommandError>(__TAURI_INVOKE("library_reveal", { packageId }, options)),
 	libraryDelete: (packageId: string, options?: InvokeOptions) => typedError<LibraryInfo_Serialize, CommandError>(__TAURI_INVOKE("library_delete", { packageId }, options)),
+	/**  The goals that fit a car's unit, for the Goals step. */
+	prepareGoals: (carId: string, options?: InvokeOptions) => typedError<GoalsView_Serialize, CommandError>(__TAURI_INVOKE("prepare_goals", { carId }, options)),
 	/**
 	 *  The recipe for a car and goals, for the Recipe step. Nothing is saved
 	 *  and nothing is downloaded.
@@ -101,7 +103,7 @@ export const commands = {
 	 */
 	prepareWriteDrive: (jobId: string, index: number, driveId: string, request: WriteRequest_Deserialize, onStage: Channel<StageProgress>, onProgress: Channel<JobProgress>, options?: InvokeOptions) => typedError<WriteResult_Serialize, CommandError>(__TAURI_INVOKE("prepare_write_drive", { jobId, index, driveId, request, onStage, onProgress }, options)),
 	/**
-	 *  For drives VAG FIX cannot write itself (exFAT): builds the files in a
+	 *  For drives VAG Flash cannot write itself (exFAT): builds the files in a
 	 *  folder and shows it, so the user copies them to a drive they formatted.
 	 */
 	prepareStageManual: (jobId: string, index: number, onStage: Channel<StageProgress>, options?: InvokeOptions) => typedError<string, CommandError>(__TAURI_INVOKE("prepare_stage_manual", { jobId, index, onStage }, options)),
@@ -448,7 +450,7 @@ export type DriveRecord_Deserialize = {
 	label?: string | null,
 	/**  Bytes of the whole drive; unknown for drives the user prepared. */
 	size?: number | null,
-	/**  Prepared by the user from the staged files, not written by VAG FIX. */
+	/**  Prepared by the user from the staged files, not written by VAG Flash. */
 	manual: boolean,
 	/**  Read back and compared with the staged files. */
 	verified: boolean,
@@ -462,7 +464,7 @@ export type DriveRecord_Serialize = {
 	label: string | null,
 	/**  Bytes of the whole drive; unknown for drives the user prepared. */
 	size: number | null,
-	/**  Prepared by the user from the staged files, not written by VAG FIX. */
+	/**  Prepared by the user from the staged files, not written by VAG Flash. */
 	manual: boolean,
 	/**  Read back and compared with the staged files. */
 	verified: boolean,
@@ -562,6 +564,31 @@ export type Goal = "firmware" | "toolbox" | "maps" | "poi" | "logos" | "gracenot
 /**  A procedure, not a package; expert mode only. */
 "region_conversion";
 
+/**  The goals the Goals step offers for a car. */
+export type GoalsView = GoalsView_Serialize | GoalsView_Deserialize;
+
+/**  The goals the Goals step offers for a car. */
+export type GoalsView_Deserialize = {
+	/**  In install order. */
+	available: Goal[],
+	/**
+	 *  Why nothing can be offered for this unit at all, for example an
+	 *  unsupported supplier.
+	 */
+	blocked?: CommandError | null,
+};
+
+/**  The goals the Goals step offers for a car. */
+export type GoalsView_Serialize = {
+	/**  In install order. */
+	available: Goal[],
+	/**
+	 *  Why nothing can be offered for this unit at all, for example an
+	 *  unsupported supplier.
+	 */
+	blocked: CommandError | null,
+};
+
 export type GuideLanguage = "en" | "uk";
 
 export type IdentityView = {
@@ -600,6 +627,10 @@ export type JobResult = {
 	mismatched: MismatchView[],
 	unexpected: UnexpectedView[],
 	ejected: boolean,
+	/**  The job ran a capacity check and it passed. */
+	capacity_checked: boolean,
+	/**  Bytes the capacity check confirmed; 0 when none ran. */
+	capacity_bytes: number,
 };
 
 export type JobStage = "prepare" | "capacity" | "format" | "write" | "verify" | "eject";

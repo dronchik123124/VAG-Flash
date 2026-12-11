@@ -1,4 +1,4 @@
-//! Jobs for drives the operating system formats (exFAT). VAG FIX cannot
+//! Jobs for drives the operating system formats (exFAT). VAG Flash cannot
 //! write exFAT structures itself, so the OS formatter makes the volume and
 //! the files go through the mounted filesystem (PLAN §5.6). The steps around
 //! the OS calls are the same on every platform and are tested with a fake

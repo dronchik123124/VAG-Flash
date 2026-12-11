@@ -52,7 +52,7 @@ pub struct DriveRecord {
     /// Bytes of the whole drive; unknown for drives the user prepared.
     #[specta(type = Option<specta_typescript::Number>)]
     pub size: Option<u64>,
-    /// Prepared by the user from the staged files, not written by VAG FIX.
+    /// Prepared by the user from the staged files, not written by VAG Flash.
     pub manual: bool,
     /// Read back and compared with the staged files.
     pub verified: bool,

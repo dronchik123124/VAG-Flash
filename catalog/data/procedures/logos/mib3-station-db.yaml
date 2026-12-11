@@ -54,8 +54,8 @@ if_it_fails:
     - id: not_offered
       type: decision
       text:
-        en: If the unit does not offer the update, check that the folders Data and Meta sit at the root of the stick and that the database matches your unit (LG or Preh/Joynext). Prepare the stick again with VAG FIX.
-        uk: Якщо магнітола не пропонує оновлення, перевірте, що папки Data і Meta лежать у корені накопичувача і що база підходить до вашої магнітоли (LG або Preh/Joynext). Підготуйте накопичувач ще раз через VAG FIX.
+        en: If the unit does not offer the update, check that the folders Data and Meta sit at the root of the stick and that the database matches your unit (LG or Preh/Joynext). Prepare the stick again with VAG Flash.
+        uk: Якщо магнітола не пропонує оновлення, перевірте, що папки Data і Meta лежать у корені накопичувача і що база підходить до вашої магнітоли (LG або Preh/Joynext). Підготуйте накопичувач ще раз через VAG Flash.
       sources:
         - https://www.phonostar.de/download/vw/MQB3_Stationlogos_CustomerUpdate.pdf
         - https://www.phonostar.de/vw/en/download

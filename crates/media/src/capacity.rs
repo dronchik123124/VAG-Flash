@@ -9,6 +9,17 @@ use crate::error::MediaError;
 pub const CAPACITY_BLOCKS: u64 = 64;
 pub const CAPACITY_BLOCK_SIZE: u64 = 1 << 20;
 
+/// What a passed check measured. A failed check returns
+/// [`MediaError::FakeCapacity`] with the same numbers instead.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+pub struct CapacityReport {
+    /// Bytes the drive reports.
+    pub size: u64,
+    /// Bytes below the first sample that did not keep its data. Equal to
+    /// `size` when every sample held.
+    pub verified: u64,
+}
+
 /// Writes every sample block first and reads them back only afterwards, so a
 /// later write that wrapped onto an earlier block shows up as a mismatch.
 /// `progress` gets steps done out of twice the block count.
@@ -16,8 +27,9 @@ pub fn check_capacity<D: BlockDevice>(
     mut device: D,
     job_id: u64,
     mut progress: impl FnMut(u64, u64),
-) -> Result<(), MediaError> {
-    let offsets = sample_offsets(device.len(), device.sector_size());
+) -> Result<CapacityReport, MediaError> {
+    let size = device.len();
+    let offsets = sample_offsets(size, device.sector_size());
     let total = 2 * offsets.len() as u64;
     let mut step = 0;
     progress(step, total);
@@ -30,19 +42,53 @@ pub fn check_capacity<D: BlockDevice>(
     }
     device.flush()?;
     let mut expected = vec![0u8; CAPACITY_BLOCK_SIZE as usize];
+    // Which sample's pattern each address returned; `None` for garbage.
+    let mut seen = Vec::with_capacity(offsets.len());
     for (index, &offset) in offsets.iter().enumerate() {
         device.read_at(offset, &mut block)?;
         fill(&mut expected, job_id, index as u64, offset);
-        if block != expected {
-            return Err(MediaError::FakeCapacity {
-                offset,
-                size: device.len(),
-            });
-        }
+        seen.push(if block == expected {
+            Some(index)
+        } else {
+            other_sample(&block, job_id, &offsets, index)
+        });
         step += 1;
         progress(step, total);
     }
-    Ok(())
+    // Addresses that return the same pattern are one physical place. Only
+    // the lowest of them is real; the others wrapped onto it, including the
+    // one whose own pattern is there, since its reads wrap the same way.
+    let mut lost: Vec<bool> = seen.iter().map(Option::is_none).collect();
+    for (index, key) in seen.iter().enumerate() {
+        let Some(key) = key else { continue };
+        let lowest = seen.iter().position(|other| other == &Some(*key));
+        if lowest != Some(index) {
+            lost[index] = true;
+        }
+    }
+    match offsets.iter().zip(&lost).find(|(_, lost)| **lost) {
+        Some((&offset, _)) => Err(MediaError::FakeCapacity { offset, size }),
+        None => Ok(CapacityReport {
+            size,
+            verified: size,
+        }),
+    }
+}
+
+fn other_sample(block: &[u8], job_id: u64, offsets: &[u64], index: usize) -> Option<usize> {
+    let read = |at: usize| -> Option<u64> {
+        Some(u64::from_le_bytes(block.get(at..at + 8)?.try_into().ok()?))
+    };
+    if read(8)? != job_id {
+        return None;
+    }
+    let other = usize::try_from(read(0)?).ok()?;
+    if other == index {
+        return None;
+    }
+    let mut expected = vec![0u8; block.len()];
+    fill(&mut expected, job_id, other as u64, *offsets.get(other)?);
+    (expected == block).then_some(other)
 }
 
 /// Up to 64 non-overlapping block offsets on a power-of-two grid that
@@ -178,15 +224,75 @@ mod tests {
     }
 
     #[test]
-    fn real_sizes_on_the_grid_are_detected() {
+    fn real_sizes_on_the_grid_are_measured() {
         // 64 GiB claimed uses a 1 GiB grid; any real size that is a whole
-        // number of GiB lands a sample on block 0.
+        // number of GiB lands a sample on block 0, and that sample's offset
+        // is the real size.
         for real in [60 * GIB, 33 * GIB, 62 * GIB, GIB] {
             let err = check_capacity(FakeCard::new(real, 64 * GIB), 1, |_, _| {}).unwrap_err();
             match err {
-                MediaError::FakeCapacity { offset, .. } => assert_eq!(offset, 0, "{real}"),
+                MediaError::FakeCapacity { offset, size } => {
+                    assert_eq!(offset, real, "{real}");
+                    assert_eq!(size, 64 * GIB);
+                }
                 other => panic!("{other:?}"),
             }
+        }
+    }
+
+    #[test]
+    fn a_genuine_card_reports_its_size() {
+        let device = MemoryDevice::new(64 * MIB, 512).unwrap();
+        let report = check_capacity(device, 3, |_, _| {}).unwrap();
+        assert_eq!(
+            report,
+            CapacityReport {
+                size: 64 * MIB,
+                verified: 64 * MIB
+            }
+        );
+    }
+
+    /// A card that returns zeros past its real size instead of wrapping.
+    struct DroppingCard {
+        inner: MemoryDevice,
+        claimed: u64,
+    }
+
+    impl BlockDevice for DroppingCard {
+        fn sector_size(&self) -> u32 {
+            512
+        }
+        fn len(&self) -> u64 {
+            self.claimed
+        }
+        fn read_at(&mut self, offset: u64, buf: &mut [u8]) -> io::Result<()> {
+            if offset >= self.inner.len() {
+                buf.fill(0);
+                return Ok(());
+            }
+            self.inner.read_at(offset, buf)
+        }
+        fn write_at(&mut self, offset: u64, buf: &[u8]) -> io::Result<()> {
+            if offset >= self.inner.len() {
+                return Ok(());
+            }
+            self.inner.write_at(offset, buf)
+        }
+        fn flush(&mut self) -> io::Result<()> {
+            Ok(())
+        }
+    }
+
+    #[test]
+    fn a_card_that_drops_writes_is_measured() {
+        let card = DroppingCard {
+            inner: MemoryDevice::new(256 * MIB, 512).unwrap(),
+            claimed: GIB,
+        };
+        match check_capacity(card, 5, |_, _| {}).unwrap_err() {
+            MediaError::FakeCapacity { offset, .. } => assert_eq!(offset, 256 * MIB),
+            other => panic!("{other:?}"),
         }
     }
 

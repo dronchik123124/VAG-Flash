@@ -62,6 +62,8 @@ pub enum MediaError {
     InvalidMarker { marker: String, reason: NameError },
     #[error("{0:?} is not a valid car id")]
     InvalidCarId(String),
+    /// `offset` is the first sampled byte that did not keep its data, so it
+    /// is also how much of the drive was shown to work.
     #[error(
         "the drive does not hold what was written at byte {offset}; it is probably smaller than the {size} bytes it reports"
     )]

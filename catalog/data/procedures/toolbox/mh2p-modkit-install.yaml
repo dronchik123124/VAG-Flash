@@ -8,8 +8,8 @@ steps:
   - id: build
     type: prepare
     text:
-      en: Pick your brand and mods in the MH2p ModKit web builder and download the bundle. VAG FIX imports it from Downloads, checks that Data and Meta are at its root and writes it to {toolbox_label}.
-      uk: Виберіть марку й моди у вебзбирачі MH2p ModKit і завантажте пакет. VAG FIX імпортує його з Downloads, перевіряє, що Data і Meta лежать у корені, і записує його на {toolbox_label}.
+      en: Pick your brand and mods in the MH2p ModKit web builder and download the bundle. VAG Flash imports it from Downloads, checks that Data and Meta are at its root and writes it to {toolbox_label}.
+      uk: Виберіть марку й моди у вебзбирачі MH2p ModKit і завантажте пакет. VAG Flash імпортує його з Downloads, перевіряє, що Data і Meta лежать у корені, і записує його на {toolbox_label}.
     sources:
       - https://lawpaul.github.io/MH2p_SD_ModKit_Site/
   - id: unlock
@@ -45,8 +45,8 @@ if_it_fails:
     - id: not_supported
       type: decision
       text:
-        en: '"update not supported" or no reaction means the card format or the folder layout is wrong. Prepare it again with VAG FIX.'
-        uk: '"update not supported" або відсутність реакції означає неправильний формат карти чи структуру папок. Підготуйте її ще раз через VAG FIX.'
+        en: '"update not supported" or no reaction means the card format or the folder layout is wrong. Prepare it again with VAG Flash.'
+        uk: '"update not supported" або відсутність реакції означає неправильний формат карти чи структуру папок. Підготуйте її ще раз через VAG Flash.'
       sources:
         - https://lawpaul.github.io/MH2p_SD_ModKit_Site/
     - id: bem_level

@@ -6,7 +6,7 @@ use std::sync::Mutex;
 
 use vagflash_ai::ApiKey;
 
-pub const SERVICE: &str = "VAG FIX";
+pub const SERVICE: &str = "VAG Flash";
 pub const ACCOUNT: &str = "anthropic-api-key";
 
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]

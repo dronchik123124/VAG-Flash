@@ -2,6 +2,7 @@ import { commands, inTauri, unwrap, type Locale } from '#lib/ipc/index.ts';
 import { m } from '#lib/paraglide/messages.js';
 import { locales, setLocale } from '#lib/paraglide/runtime.js';
 import { localeFromTag } from '#lib/locale.ts';
+import { formatBytes } from '#lib/drives/bytes.ts';
 
 function isLocale(value: unknown): value is Locale {
   return locales.includes(value as Locale);
@@ -45,5 +46,15 @@ type MessageFn = (inputs?: Record<string, string>) => string;
 export function errorMessage(code: string, params: Partial<Record<string, string>> = {}): string {
   const messages = m as unknown as Record<string, MessageFn | undefined>;
   const message = messages[`error.${code}`] ?? m['error.unknown'];
-  return message(params);
+  // The backend sends sizes as `<name>_bytes`; messages use `{name}`.
+  const inputs: Record<string, string> = {};
+  for (const [key, value] of Object.entries(params)) {
+    if (value === undefined) continue;
+    inputs[key] = value;
+    const bytes = Number(value);
+    if (key.endsWith('_bytes') && Number.isFinite(bytes)) {
+      inputs[key.slice(0, -'_bytes'.length)] = formatBytes(bytes, i18n.current);
+    }
+  }
+  return message(inputs);
 }

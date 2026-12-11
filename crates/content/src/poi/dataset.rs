@@ -488,7 +488,7 @@ pub fn ukraine_set(sources: &Sources, date: Date) -> PoiSet {
 pub fn attribution(set: &PoiSet, sources: &Sources) -> String {
     let mut out = String::new();
     out.push_str(&format!(
-        "VAG FIX personal POI for Ukraine, {}\n\n",
+        "VAG Flash personal POI for Ukraine, {}\n\n",
         set.date.display()
     ));
     out.push_str(&format!(
@@ -519,6 +519,6 @@ pub fn attribution(set: &PoiSet, sources: &Sources) -> String {
         out.push_str("  Data Open Charge Map imported from third parties keeps its own terms.\n\n");
     }
     out.push_str("Icons: Lucide, ISC license, https://lucide.dev\n\n");
-    out.push_str("Built by VAG FIX. The data may be wrong or out of date; obey the speed limits and traffic rules.\n");
+    out.push_str("Built by VAG Flash. The data may be wrong or out of date; obey the speed limits and traffic rules.\n");
     out
 }

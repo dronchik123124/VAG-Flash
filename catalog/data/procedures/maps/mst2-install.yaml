@@ -8,8 +8,8 @@ steps:
   - id: approved_card
     type: warning
     text:
-      en: The unit accepts only the VW-approved SD map card, so VAG FIX updates that card in place instead of formatting it. Use the card that came with the car.
-      uk: Магнітола приймає лише схвалену VW SD-карту з картами, тож VAG FIX оновлює цю карту на місці, а не форматує її. Використовуйте карту, яка була в автомобілі.
+      en: The unit accepts only the VW-approved SD map card, so VAG Flash updates that card in place instead of formatting it. Use the card that came with the car.
+      uk: Магнітола приймає лише схвалену VW SD-карту з картами, тож VAG Flash оновлює цю карту на місці, а не форматує її. Використовуйте карту, яка була в автомобілі.
     sources:
       - https://app-connect.volkswagen.com/mapupdates/manuals/Discover_Media_Gen.2_November_2020.pdf
       - https://www.seatcupra.net/forums/threads/updating-the-inbuilt-mib2-satnav-mib2-tricks-and-mib1.388586/page-164#post-5103328
@@ -24,8 +24,8 @@ steps:
   - id: insert
     type: car_action
     text:
-      en: After VAG FIX has updated the card, insert it into slot 2. The unit recognises it and the new maps become available.
-      uk: Коли VAG FIX оновить карту, вставте її у слот 2. Магнітола розпізнає її, і нові карти стануть доступні.
+      en: After VAG Flash has updated the card, insert it into slot 2. The unit recognises it and the new maps become available.
+      uk: Коли VAG Flash оновить карту, вставте її у слот 2. Магнітола розпізнає її, і нові карти стануть доступні.
     sources:
       - https://app-connect.volkswagen.com/mapupdates/manuals/Discover_Media_Gen.2_November_2020.pdf
   - id: first_start

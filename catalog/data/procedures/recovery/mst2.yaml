@@ -9,7 +9,7 @@ steps:
     type: decision
     text:
       en: If the unit does not read the card, prepare it again on another card. Bad and fake SD cards are the most common cause of failures.
-      uk: Якщо магнітола не читає карту, підготуйте її ще раз на іншій карті. Неякісні та підроблені SD-карти — найчастіша причина збоїв.
+      uk: Якщо магнітола не читає карту, підготуйте її ще раз на іншій карті. Неякісні та підроблені SD-карти - найчастіша причина збоїв.
     sources:
       - https://github.com/LateAlways/mibwiki-mirror/blob/main/docs/General%20information/Bench%20Setup%20%26%20Tools/SD%20card%20testing/index.md
   - id: skin_boot_loop

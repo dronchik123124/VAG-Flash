@@ -395,7 +395,7 @@ entity! {
         /// bundles from web builders, which have no fixed checksum.
         #[serde(default, skip_serializing_if = "Vec::is_empty")]
         pub expect: Vec<String>,
-        /// A VAG FIX logo pack, validated for provenance and image size.
+        /// A VAG Flash logo pack, validated for provenance and image size.
         #[serde(default, skip_serializing_if = "Option::is_none")]
         pub logo_pack: Option<LogoPackSize>,
         #[serde(default, skip_serializing_if = "is_false")]

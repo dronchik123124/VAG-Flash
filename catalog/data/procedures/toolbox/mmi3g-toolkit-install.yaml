@@ -8,8 +8,8 @@ steps:
   - id: build
     type: prepare
     text:
-      en: Pick the modules in the MMI3G-Toolkit web builder and save the card zip. VAG FIX imports it from Downloads, checks it and writes it to the SDHC card {toolbox_label}.
-      uk: Виберіть модулі у вебзбирачі MMI3G-Toolkit і збережіть zip карти. VAG FIX імпортує його з Downloads, перевіряє і записує на SDHC-карту {toolbox_label}.
+      en: Pick the modules in the MMI3G-Toolkit web builder and save the card zip. VAG Flash imports it from Downloads, checks it and writes it to the SDHC card {toolbox_label}.
+      uk: Виберіть модулі у вебзбирачі MMI3G-Toolkit і збережіть zip карти. VAG Flash імпортує його з Downloads, перевіряє і записує на SDHC-карту {toolbox_label}.
     detail:
       en: The unit reads SDHC cards up to 32 GB only, FAT32. SDXC cards do not work in MMI 3G+.
       uk: Магнітола читає лише SDHC-карти до 32 ГБ у FAT32. SDXC-карти в MMI 3G+ не працюють.

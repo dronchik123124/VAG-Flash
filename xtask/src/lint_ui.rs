@@ -192,8 +192,30 @@ pub fn check_emoji_dir(dir: &Path) -> Result<Vec<Problem>> {
                 message: format!("emoji U+{:04X} is not allowed", u32::from(c)),
             });
         }
+        for (line, c) in find_long_dashes(&text) {
+            problems.push(Problem {
+                file: file.clone(),
+                line: Some(line),
+                message: format!("long dash U+{:04X} is not allowed, use -", u32::from(c)),
+            });
+        }
     }
     Ok(problems)
+}
+
+/// The owner wants a plain hyphen everywhere instead of em and en dashes.
+const LONG_DASHES: [char; 2] = ['\u{2014}', '\u{2013}'];
+
+/// Line number and code point of every em or en dash in `text`.
+pub fn find_long_dashes(text: &str) -> Vec<(usize, char)> {
+    text.lines()
+        .enumerate()
+        .flat_map(|(i, line)| {
+            line.chars()
+                .filter(|c| LONG_DASHES.contains(c))
+                .map(move |c| (i + 1, c))
+        })
+        .collect()
 }
 
 /// Marks the following line as technical text (file names, identifiers).
@@ -385,6 +407,16 @@ pub fn check_svelte_dir(dir: &Path) -> Result<Vec<Problem>> {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn long_dashes_are_found() {
+        let text = "a - b\nc \u{2014} d \u{2013} e";
+        assert_eq!(
+            find_long_dashes(text),
+            vec![(2, '\u{2014}'), (2, '\u{2013}')]
+        );
+        assert_eq!(find_long_dashes("a - b"), vec![]);
+    }
+
     use super::*;
 
     fn fixture(path: &str) -> PathBuf {
