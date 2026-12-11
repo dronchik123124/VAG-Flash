@@ -1,3 +1,4 @@
+pub mod ai;
 mod boot;
 pub mod cache;
 pub mod catalog;
@@ -45,6 +46,7 @@ pub fn run() {
             garage::init(app.handle())?;
             drives::init(app.handle())?;
             prepare::commands::init(app.handle())?;
+            ai::init(app.handle())?;
             boot::create_main_window(app)?;
             Ok(())
         })

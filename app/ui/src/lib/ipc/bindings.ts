@@ -116,6 +116,16 @@ export const commands = {
 	prepareFinish: (jobId: string, outcome: PrepareOutcome, options?: InvokeOptions) => typedError<JobView_Serialize, CommandError>(__TAURI_INVOKE("prepare_finish", { jobId, outcome }, options)),
 	/**  The report text and issue URL; the UI shows the text before it opens the URL. */
 	prepareReport: (jobId: string, options?: InvokeOptions) => typedError<ReportView, CommandError>(__TAURI_INVOKE("prepare_report", { jobId }, options)),
+	aiStatus: (options?: InvokeOptions) => typedError<AiStatus, CommandError>(__TAURI_INVOKE("ai_status", undefined, options)),
+	/**  The key goes from the UI to the keychain once; it is never sent back. */
+	aiSaveKey: (key: string, options?: InvokeOptions) => typedError<AiStatus, CommandError>(__TAURI_INVOKE("ai_save_key", { key }, options)),
+	aiRemoveKey: (options?: InvokeOptions) => typedError<AiStatus, CommandError>(__TAURI_INVOKE("ai_remove_key", undefined, options)),
+	aiSetModel: (model: string, options?: InvokeOptions) => typedError<AiStatus, CommandError>(__TAURI_INVOKE("ai_set_model", { model }, options)),
+	/**
+	 *  Asks the Models API whether the key works and can use the chosen model.
+	 *  No tokens are spent.
+	 */
+	aiTestKey: (options?: InvokeOptions) => typedError<null, CommandError>(__TAURI_INVOKE("ai_test_key", undefined, options)),
 };
 
 /** Events */
@@ -125,6 +135,15 @@ export const events = {
 };
 
 /* Types */
+/**  What Settings shows. There is deliberately no field for the key itself. */
+export type AiStatus = {
+	has_key: boolean,
+	/**  False when the keychain could not be read. */
+	keychain_available: boolean,
+	model: string,
+	models: string[],
+};
+
 /**  Empty lists mean "any". */
 export type AppliesTo = AppliesTo_Serialize | AppliesTo_Deserialize;
 

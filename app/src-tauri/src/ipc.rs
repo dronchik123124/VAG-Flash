@@ -2,7 +2,9 @@ use tauri::Wry;
 use tauri_specta::{Builder, ErrorHandlingMode, collect_commands, collect_events};
 
 use crate::prepare::commands as prepare;
-use crate::{cache, catalog, drives, garage, identify, import, library, locale, settings, theme};
+use crate::{
+    ai, cache, catalog, drives, garage, identify, import, library, locale, settings, theme,
+};
 
 /// Every command the UI can call is registered here, so the generated
 /// bindings and the runtime handler never disagree.
@@ -62,6 +64,11 @@ pub fn builder() -> Builder<Wry> {
             prepare::prepare_set_stage::<Wry>,
             prepare::prepare_finish::<Wry>,
             prepare::prepare_report::<Wry>,
+            ai::ai_status::<Wry>,
+            ai::ai_save_key::<Wry>,
+            ai::ai_remove_key::<Wry>,
+            ai::ai_set_model::<Wry>,
+            ai::ai_test_key::<Wry>,
         ])
         .events(collect_events![
             catalog::CatalogUpdated,

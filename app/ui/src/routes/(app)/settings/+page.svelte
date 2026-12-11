@@ -6,6 +6,8 @@
   import { errorMessage, i18n } from '#lib/i18n.svelte.ts';
   import { commands, inTauri, IpcError, unwrap, type Locale, type Theme } from '#lib/ipc/index.ts';
   import { m } from '#lib/paraglide/messages.js';
+  import AiSection from '#lib/ai/AiSection.svelte';
+  import { ai } from '#lib/ai/ai.svelte.ts';
   import CacheSection from '#lib/settings/CacheSection.svelte';
   import { cache } from '#lib/settings/cache.svelte.ts';
   import { theme } from '#lib/theme.svelte.ts';
@@ -16,6 +18,7 @@
 
   onMount(async () => {
     void cache.load();
+    void ai.load();
     if (inTauri) expert = await commands.getExpertMode();
   });
 
@@ -48,6 +51,9 @@
 <Page title={m['nav.settings']()} subtitle={m['settings.subtitle']()}>
   {#if error}
     <p class="error" role="alert">{error}</p>
+  {/if}
+  {#if ai.error}
+    <p class="error" role="alert">{errorMessage(ai.error.code, ai.error.params)}</p>
   {/if}
   {#if cache.error}
     <p class="error" role="alert">{errorMessage(cache.error.code, cache.error.params)}</p>
@@ -87,6 +93,17 @@
     />
     <p class="hint">{m['settings.expert_hint']()}</p>
   </section>
+
+  <AiSection
+    status={ai.status}
+    busy={ai.busy}
+    test={ai.test}
+    testError={ai.testError}
+    onsave={(key: string) => ai.saveKey(key)}
+    onremove={() => void ai.removeKey()}
+    ontest={() => void ai.testKey()}
+    onmodel={(model: string) => void ai.setModel(model)}
+  />
 
   <CacheSection
     info={cache.info}
