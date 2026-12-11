@@ -13,10 +13,12 @@
 //! [`validate_card`] checks such a tree again after it has been downloaded and unpacked.
 //! An image without a provenance entry is never written to a card.
 
+mod cutout;
 mod error;
 mod pack;
 mod provenance;
 
+pub use cutout::{Background, Cutout, cutout};
 pub use error::LogoPackError;
 pub use pack::{
     ATTRIBUTION_FILE, CardReport, LOGOS_DIR, PROVENANCE_FILE, build_card, validate_card,

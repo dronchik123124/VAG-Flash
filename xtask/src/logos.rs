@@ -10,12 +10,17 @@ use vagflash_content::station::LogoSize;
 
 use crate::poi::{hex, write_zip};
 
+mod slukhay;
+
 #[derive(clap::Subcommand)]
 pub enum Command {
     /// Check that every image has a complete provenance entry and vice versa.
     Check(CheckArgs),
     /// Convert the images to the unit's size and write the release zip.
     Pack(PackArgs),
+    /// Download station logos from slukhay.com into the repository, with
+    /// transparent backgrounds and provenance entries.
+    FetchSlukhay(slukhay::FetchArgs),
 }
 
 #[derive(clap::Args)]
@@ -66,6 +71,7 @@ pub fn run(command: Command, root: &Path) -> Result<()> {
             Ok(())
         }
         Command::Pack(args) => pack(&resolve(&args.repo), &resolve(&args.out), args.size.into()),
+        Command::FetchSlukhay(args) => slukhay::run(args, resolve),
     }
 }
 

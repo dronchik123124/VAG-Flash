@@ -1,6 +1,6 @@
 use std::collections::HashSet;
 
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 
 use super::error::LogoPackError;
 use crate::poi::Date;
@@ -9,7 +9,7 @@ const MAX_BYTES: usize = 2 * 1024 * 1024;
 const SCHEMA_VERSION: u32 = 1;
 
 /// Why the image may be used.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum Basis {
     /// The rights holder allowed it; `terms` says who, when and how.
@@ -20,7 +20,7 @@ pub enum Basis {
     PublicDomain,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct ImageEntry {
     /// File name inside `logos/`.
@@ -31,10 +31,11 @@ pub struct ImageEntry {
     pub terms: String,
     /// When the source and the terms were checked, `YYYY-MM-DD`.
     pub date: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub attribution: Option<String>,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Provenance {
     pub schema_version: u32,
