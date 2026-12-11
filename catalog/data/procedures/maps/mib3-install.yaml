@@ -1,0 +1,72 @@
+id: maps/mib3-install
+title:
+  en: Install offline maps on MIB3
+  uk: Встановлення офлайн-карт на MIB3
+applies_to:
+  families: [mib3_standard]
+steps:
+  - id: insert
+    type: prepare
+    text:
+      en: Insert the {maps_label} stick into a USB port in the front of the car. Nothing else may be on the stick.
+      uk: Вставте накопичувач {maps_label} у USB-порт у передній частині салону. На накопичувачі не має бути нічого іншого.
+    detail:
+      en: If the car has only USB-C ports, Škoda names its USB-C adapter 000 051 443J for a USB-A stick.
+      uk: Якщо в машині лише порти USB-C, Škoda для накопичувача USB-A радить свій адаптер USB-C 000 051 443J.
+    sources:
+      - https://updateportal.skoda-auto.com/Download/Map-updates-mib3.pdf
+      - https://www.myvolkswagen.net/weatweb/feature-apps/nmu/assets/installationGuides/en/discoverProGen3-en-202045.pdf
+  - id: ignition
+    type: car_action
+    text:
+      en: Switch the ignition on. The update starts by itself and runs in the background.
+      uk: Увімкніть запалювання. Оновлення запуститься само і йтиме у фоновому режимі.
+    sources:
+      - https://www.myvolkswagen.net/weatweb/feature-apps/nmu/assets/installationGuides/en/discoverProGen3-en-202045.pdf
+  - id: keep_plugged
+    type: wait
+    text:
+      en: Leave the stick plugged in every time you drive. The car takes the map regions from the stick while driving, so the update can take several trips.
+      uk: Залишайте накопичувач підключеним під час кожної поїздки. Машина бере регіони карт із накопичувача під час руху, тому оновлення може зайняти кілька поїздок.
+    sources:
+      - https://updateportal.skoda-auto.com/Download/Map-updates-mib3.pdf
+  - id: do_not_change
+    type: warning
+    text:
+      en: Do not change, add or remove files on the stick. Navigation does not work properly if the map folders are changed.
+      uk: Не змінюйте, не додавайте й не видаляйте файли на накопичувачі. Якщо змінити папки карт, навігація не працюватиме як слід.
+    sources:
+      - https://updateportal.skoda-auto.com/Download/Map-updates-mib3.pdf
+if_it_fails:
+  steps:
+    - id: resume
+      type: decision
+      text:
+        en: If the copy was interrupted, for example by parking, switch the ignition on again with the stick inserted; it continues where it stopped. Keep the battery charged during long copies.
+        uk: Якщо копіювання перервалося, наприклад через паркування, знову ввімкніть запалювання зі вставленим накопичувачем; воно продовжиться з того самого місця. Під час довгого копіювання стежте за зарядом акумулятора.
+      sources:
+        - https://www.myvolkswagen.net/weatweb/feature-apps/nmu/assets/installationGuides/en/discoverProGen3-en-202045.pdf
+    - id: not_recognised
+      type: decision
+      text:
+        en: If the unit does not see the maps, prepare the stick again with VAG FIX. Hidden files that macOS adds make the unit ignore the stick; VAG FIX removes them and checks the stick before it is ejected.
+        uk: Якщо магнітола не бачить карти, підготуйте накопичувач ще раз через VAG FIX. Приховані файли, які додає macOS, змушують магнітолу ігнорувати накопичувач; VAG FIX видаляє їх і перевіряє накопичувач перед вилученням.
+      sources:
+        - https://www.myvolkswagen.net/weatweb/feature-apps/nmu/assets/installationGuides/en/discoverProGen3-en-202045.pdf
+after_update:
+  steps:
+    - id: check_version
+      type: check
+      text:
+        en: Check the map version under MENU, Setup, Version information, Navigation database. It changes only if the new maps are newer than what online map updates already installed.
+        uk: Перевірте версію карт у MENU, Setup, Version information, Navigation database. Вона зміниться, лише якщо нові карти новіші за ті, що вже встановило онлайн-оновлення карт.
+      menu: ["MENU", "Setup", "Version information", "Navigation database"]
+      sources:
+        - https://www.myvolkswagen.net/weatweb/feature-apps/nmu/assets/installationGuides/en/discoverProGen3-en-202045.pdf
+sources:
+  - source: skoda_guide_maps_mib3
+    url: https://updateportal.skoda-auto.com/Download/Map-updates-mib3.pdf
+  - source: vw_guide_discover_pro_gen3
+    url: https://www.myvolkswagen.net/weatweb/feature-apps/nmu/assets/installationGuides/en/discoverProGen3-en-202045.pdf
+checked: 2026-12-11
+todo: "Steps come from the Škoda guide (02.2026) and the VW Discover Pro Gen.3 guide (2020). The menu names are from the VW guide; Škoda and SEAT menus were not seen. No total duration is given by either guide."

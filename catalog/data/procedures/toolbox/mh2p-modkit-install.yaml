@@ -1,0 +1,96 @@
+id: toolbox/mh2p-modkit-install
+title:
+  en: Install the MH2p SD ModKit
+  uk: Встановлення MH2p SD ModKit
+applies_to:
+  families: [mib2_high_plus]
+steps:
+  - id: build
+    type: prepare
+    text:
+      en: Pick your brand and mods in the MH2p ModKit web builder and download the bundle. VAG FIX imports it from Downloads, checks that Data and Meta are at its root and writes it to {toolbox_label}.
+      uk: Виберіть марку й моди у вебзбирачі MH2p ModKit і завантажте пакет. VAG FIX імпортує його з Downloads, перевіряє, що Data і Meta лежать у корені, і записує його на {toolbox_label}.
+    sources:
+      - https://lawpaul.github.io/MH2p_SD_ModKit_Site/
+  - id: unlock
+    type: prepare
+    text:
+      en: On an SD card, make sure the lock slider is in the unlocked position.
+      uk: На SD-карті переконайтеся, що повзунок захисту від запису в положенні "розблоковано".
+    sources:
+      - https://lawpaul.github.io/MH2p_SD_ModKit_Site/
+  - id: start
+    type: car_action
+    text:
+      en: Start the vehicle and keep it running, then insert {toolbox_label}.
+      uk: Заведіть машину й не глушіть її, потім вставте {toolbox_label}.
+    sources:
+      - https://lawpaul.github.io/MH2p_SD_ModKit_Site/
+  - id: install
+    type: wait
+    text:
+      en: Within about 10 seconds the unit reboots and installs the update by itself. It takes a few minutes, reboots a few times and shows red engineering menu pages. Do not touch the unit meanwhile.
+      uk: Приблизно за 10 секунд магнітола перезавантажиться й сама встановить оновлення. Це займає кілька хвилин, вона кілька разів перезавантажується й показує сторінки червоного інженерного меню. У цей час нічого на ній не натискайте.
+    sources:
+      - https://lawpaul.github.io/MH2p_SD_ModKit_Site/
+  - id: remove
+    type: car_action
+    text:
+      en: When the prompt "Please remove update media" appears, remove {toolbox_label}. The unit reboots into normal mode with the mods installed or uninstalled.
+      uk: Коли з'явиться запит "Please remove update media", вийміть {toolbox_label}. Магнітола перезавантажиться у звичайний режим із встановленими або видаленими модами.
+    sources:
+      - https://lawpaul.github.io/MH2p_SD_ModKit_Site/
+if_it_fails:
+  steps:
+    - id: not_supported
+      type: decision
+      text:
+        en: '"update not supported" or no reaction means the card format or the folder layout is wrong. Prepare it again with VAG FIX.'
+        uk: '"update not supported" або відсутність реакції означає неправильний формат карти чи структуру папок. Підготуйте її ще раз через VAG FIX.'
+      sources:
+        - https://lawpaul.github.io/MH2p_SD_ModKit_Site/
+    - id: bem_level
+      type: decision
+      text:
+        en: '"Can''t start update because BEM level is set to LEVEL 1" means the engine was off. Run the update with the vehicle running.'
+        uk: '"Can''t start update because BEM level is set to LEVEL 1" означає, що двигун був вимкнений. Запустіть оновлення на заведеній машині.'
+      sources:
+        - https://lawpaul.github.io/MH2p_SD_ModKit_Site/
+    - id: error_number
+      type: decision
+      text:
+        en: An error number part way through usually means a faulty card. Prepare another card and try again.
+        uk: Номер помилки посеред оновлення зазвичай означає несправну карту. Підготуйте іншу карту й спробуйте ще раз.
+      sources:
+        - https://lawpaul.github.io/MH2p_SD_ModKit_Site/
+    - id: failsafe
+      type: decision
+      text:
+        en: After the ModKit has run once, a card with failsafe.sh at its root is run early at start-up, which can undo a mistake and leave a boot loop. Ask in the ModKit community before you write one.
+        uk: Після першого запуску ModKit карта з failsafe.sh у корені виконується на початку завантаження, що дає змогу виправити помилку й вийти з циклу перезавантажень. Перш ніж писати такий скрипт, запитайте в спільноті ModKit.
+      sources:
+        - https://github.com/LawPaul/MH2p_SD_ModKit/blob/main/README.md
+after_update:
+  steps:
+    - id: logs
+      type: check
+      text:
+        en: Put the card into the computer and look in the Logs folder; each mod writes its own log there.
+        uk: Вставте карту в комп'ютер і подивіться папку Logs; кожен мод записує туди свій журнал.
+      sources:
+        - https://lawpaul.github.io/MH2p_SD_ModKit_Site/
+    - id: uninstall
+      type: decision
+      text:
+        en: To remove a mod later, build a card with the same mod and an empty uninstall.txt in its folder under Mods.
+        uk: Щоб пізніше видалити мод, зберіть карту з тим самим модом і порожнім uninstall.txt у його папці в Mods.
+      sources:
+        - https://lawpaul.github.io/MH2p_SD_ModKit_Site/
+        - https://github.com/LawPaul/MH2p_SD_ModKit/blob/main/README.md
+sources:
+  - source: mh2p_modkit_builder
+    url: https://lawpaul.github.io/MH2p_SD_ModKit_Site/
+  - source: mh2p_sd_modkit
+    url: https://github.com/LawPaul/MH2p_SD_ModKit/blob/main/README.md
+checked: 2026-12-11
+todo: "Steps follow the builder page (Windows and macOS text guides, Troubleshooting) as read on 2026-12-11. Which trains the builder refuses is not stated. Not tried on a unit."

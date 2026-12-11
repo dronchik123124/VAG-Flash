@@ -1,0 +1,88 @@
+id: toolbox/mmi3g-toolkit-install
+title:
+  en: Run an MMI3G-Toolkit card on Audi MMI 3G and 3G+
+  uk: Запуск карти MMI3G-Toolkit на Audi MMI 3G і 3G+
+applies_to:
+  families: [audi_mmi3g_high, audi_mmi3g_plus]
+steps:
+  - id: build
+    type: prepare
+    text:
+      en: Pick the modules in the MMI3G-Toolkit web builder and save the card zip. VAG FIX imports it from Downloads, checks it and writes it to the SDHC card {toolbox_label}.
+      uk: Виберіть модулі у вебзбирачі MMI3G-Toolkit і збережіть zip карти. VAG FIX імпортує його з Downloads, перевіряє і записує на SDHC-карту {toolbox_label}.
+    detail:
+      en: The unit reads SDHC cards up to 32 GB only, FAT32. SDXC cards do not work in MMI 3G+.
+      uk: Магнітола читає лише SDHC-карти до 32 ГБ у FAT32. SDXC-карти в MMI 3G+ не працюють.
+    sources:
+      - https://github.com/dspl1236/MMI3G-Toolkit/blob/main/README.md
+      - https://static.nhtsa.gov/odi/tsbs/2023/MC-10233737-0001.pdf
+  - id: boot
+    type: car_action
+    text:
+      en: Start the car and let the MMI boot fully, about 3 minutes, until navigation, media and phone all work.
+      uk: Заведіть машину й дочекайтеся повного запуску MMI, приблизно 3 хвилини, доки не запрацюють навігація, медіа й телефон.
+    duration: 3
+    sources:
+      - https://github.com/dspl1236/MMI3G-Toolkit/blob/main/README.md
+  - id: insert
+    type: car_action
+    text:
+      en: Insert the {toolbox_label} card into SD slot 1 or 2. The card runs only when it goes into a running unit; if it was already in at start-up, take it out and put it back.
+      uk: Вставте карту {toolbox_label} у слот SD 1 або 2. Карта запускається лише тоді, коли її вставляють у вже запущену магнітолу; якщо вона була вставлена під час запуску, вийміть її і вставте знову.
+    sources:
+      - https://github.com/dspl1236/MMI3G-Toolkit/blob/main/README.md
+  - id: wait
+    type: wait
+    text:
+      en: Wait for the card to finish. Most MMI 3G+ units show each step and then DONE or FAILED; other units show simpler picture screens.
+      uk: Дочекайтеся завершення роботи карти. Більшість MMI 3G+ показують кожен крок, а потім DONE або FAILED; інші магнітоли показують простіші екрани з картинками.
+    sources:
+      - https://github.com/dspl1236/MMI3G-Toolkit/blob/main/README.md
+  - id: remove
+    type: car_action
+    text:
+      en: Remove the card.
+      uk: Вийміть карту.
+    sources:
+      - https://github.com/dspl1236/MMI3G-Toolkit/blob/main/README.md
+  - id: gem
+    type: menu_path
+    text:
+      en: To see new screens, open the green engineering menu. Hold CAR and BACK on the 3G+ in the A6, A7 and A8; CAR and MENU on the 3G+ in the A4, A5 and Q5 (B8.5); CAR and SETUP on 3G High and RNS-850.
+      uk: Щоб побачити нові екрани, відкрийте зелене інженерне меню. Утримуйте CAR і BACK на 3G+ в A6, A7 та A8; CAR і MENU на 3G+ в A4, A5 та Q5 (B8.5); CAR і SETUP на 3G High та RNS-850.
+    sources:
+      - https://github.com/dspl1236/MMI3G-Toolkit/blob/main/README.md
+if_it_fails:
+  steps:
+    - id: check_card
+      type: decision
+      text:
+        en: If the screen shows FAILED or nothing happens, open the builder's "Check card" tab on the computer and pick the card. It shows which modules finished, which failed and their last lines.
+        uk: Якщо на екрані FAILED або нічого не відбувається, відкрийте на комп'ютері вкладку "Check card" у збирачі й виберіть карту. Вона покаже, які модулі завершилися, які впали, і їхні останні рядки.
+      sources:
+        - https://github.com/dspl1236/MMI3G-Toolkit/blob/main/README.md
+    - id: reboot
+      type: car_action
+      text:
+        en: To restart the MMI, hold MENU, the rotary knob and the upper-right soft key for about 3 seconds.
+        uk: Щоб перезапустити MMI, утримуйте MENU, поворотну ручку та верхню праву софт-кнопку приблизно 3 секунди.
+      sources:
+        - https://github.com/dspl1236/MMI3G-Toolkit/blob/main/README.md
+after_update:
+  steps:
+    - id: private_files
+      type: check
+      text:
+        en: Open "Check card" once more. It flags private files the modules left on the card, such as Wi-Fi keys, and can delete them. Do not keep such a card in the glovebox.
+        uk: Ще раз відкрийте "Check card". Вона позначає приватні файли, які модулі залишили на карті, наприклад ключі Wi-Fi, і може їх видалити. Не тримайте таку карту в бардачку.
+      sources:
+        - https://github.com/dspl1236/MMI3G-Toolkit/blob/main/README.md
+sources:
+  - source: mmi3g_toolkit
+    url: https://github.com/dspl1236/MMI3G-Toolkit/blob/main/README.md
+  - source: mmi3g_toolkit_builder
+    url: https://pages.hausofdub.com/dspl1236/MMI3G-Toolkit/
+  - source: nhtsa_tsb
+    url: https://static.nhtsa.gov/odi/tsbs/2023/MC-10233737-0001.pdf
+checked: 2026-12-11
+todo: "Steps follow the Toolkit README (Run it in the car, Check what a card did). The README notes that on Audi the green engineering menu may stay closed even with the gem-activator module (issue 55). Not tried on a unit."

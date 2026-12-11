@@ -7,6 +7,14 @@ families:
     supported: true
   - id: mib3_high
     supported: false
+  - id: mib3_standard
+    supported: true
+  - id: audi_mmi3g_basic
+    supported: false
+  - id: audi_mmi3g_plus
+    supported: true
+  - id: mib2_high_plus
+    supported: true
 
 packages:
   - id: fw_xxx00_p0100
@@ -112,6 +120,46 @@ packages:
       mu: [{ min: MU1300 }]
     medium: { role: extras, filesystem: fat32, mode: format }
 
+  - id: maps_moi3_eu
+    kind: maps
+    version: XX100
+    files: [{ name: oi_xx100_eu.zip, size: 30000000000 }]
+    compatible: { trains: [MOI3_EU_*] }
+    medium: { role: maps, filesystem: exfat, mode: format }
+    procedure: maps/mib3
+
+  - id: logos_moi3_lg
+    kind: logos
+    version: "1.0"
+    files: [{ name: logos_lg.zip, size: 190000000 }]
+    compatible: { trains: [MOI3_*L] }
+    medium: { role: extras, filesystem: fat32, mode: format }
+    procedure: logos/mib3
+
+  - id: logos_moi3_preh
+    kind: logos
+    version: "1.0"
+    files: [{ name: logos_preh.zip, size: 190000000 }]
+    compatible: { trains: [MOI3_*P] }
+    medium: { role: extras, filesystem: fat32, mode: format }
+    procedure: logos/mib3
+
+  - id: tb_mmi3g
+    kind: toolbox
+    version: builder
+    files: [{ name: mmi3g-card.zip }]
+    compatible: { trains: [HNAV_*, HN+_*, HN+R_*] }
+    medium: { role: toolbox, filesystem: fat32, max_size: 34359738368, mode: format }
+    procedure: toolbox/mmi3g
+
+  - id: tb_mh2p
+    kind: toolbox
+    version: builder
+    files: [{ name: mh2p-bundle.zip }]
+    compatible: { trains: [MH2p_*] }
+    medium: { role: toolbox, filesystem: fat32, mode: format }
+    procedure: toolbox/mh2p
+
 known_issues:
   - id: fw_amplifier
     severity: warning
@@ -127,6 +175,9 @@ known_issues:
   - id: mhi2q_only
     applies_to: { trains: [MHI2Q_*] }
     severity: warning
+  - id: mib3_firmware_dealer
+    applies_to: { families: [mib3_standard] }
+    severity: info
 
 procedures:
   - id: firmware/mhi2
@@ -135,3 +186,7 @@ procedures:
   - id: toolbox/mst2
   - id: maps/mhi2
   - id: maps/mst2
+  - id: maps/mib3
+  - id: logos/mib3
+  - id: toolbox/mmi3g
+  - id: toolbox/mh2p

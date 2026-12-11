@@ -13,6 +13,23 @@ use crate::manifest::{EntryKind, Manifest, ManifestEntry};
 /// FAT32 stores file sizes in 32 bits.
 pub const MAX_FILE_SIZE: u64 = u32::MAX as u64;
 
+/// The filesystem a staging tree is planned for. Name rules are the same for
+/// both; exFAT has no practical file size limit.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum TreeTarget {
+    Fat32,
+    Exfat,
+}
+
+impl TreeTarget {
+    fn max_file_size(self) -> u64 {
+        match self {
+            Self::Fat32 => MAX_FILE_SIZE,
+            Self::Exfat => u64::MAX,
+        }
+    }
+}
+
 const BUFFER_SIZE: usize = 1 << 20;
 
 /// A staging tree that passed every check and can be written as is.
@@ -23,7 +40,7 @@ pub struct TreePlan {
 }
 
 #[derive(Debug, Clone)]
-enum PlannedEntry {
+pub(crate) enum PlannedEntry {
     Dir {
         path: String,
     },
@@ -37,6 +54,10 @@ enum PlannedEntry {
 impl TreePlan {
     pub fn total_bytes(&self) -> u64 {
         self.total_bytes
+    }
+
+    pub(crate) fn entries(&self) -> &[PlannedEntry] {
+        &self.entries
     }
 
     /// Volume paths in write order, with whether each is a directory.
@@ -70,15 +91,25 @@ pub fn check_name(name: &str) -> Result<(), NameError> {
 /// Walks the staging directory and refuses the whole tree if anything in it
 /// cannot be written to FAT32 exactly, so a job never stops halfway.
 pub fn plan_tree(staging: &Path) -> Result<TreePlan, MediaError> {
+    plan_tree_for(staging, TreeTarget::Fat32)
+}
+
+/// [`plan_tree`] for a given filesystem.
+pub fn plan_tree_for(staging: &Path, target: TreeTarget) -> Result<TreePlan, MediaError> {
     let mut plan = TreePlan {
         entries: Vec::new(),
         total_bytes: 0,
     };
-    walk(staging, "", &mut plan)?;
+    walk(staging, "", target, &mut plan)?;
     Ok(plan)
 }
 
-fn walk(dir: &Path, prefix: &str, plan: &mut TreePlan) -> Result<(), MediaError> {
+fn walk(
+    dir: &Path,
+    prefix: &str,
+    target: TreeTarget,
+    plan: &mut TreePlan,
+) -> Result<(), MediaError> {
     let mut children = Vec::new();
     for entry in std::fs::read_dir(dir)? {
         let entry = entry?;
@@ -114,10 +145,10 @@ fn walk(dir: &Path, prefix: &str, plan: &mut TreePlan) -> Result<(), MediaError>
         let meta = std::fs::symlink_metadata(source)?;
         if meta.is_dir() {
             plan.entries.push(PlannedEntry::Dir { path: path.clone() });
-            walk(source, &path, plan)?;
+            walk(source, &path, target, plan)?;
         } else if meta.is_file() {
             let size = meta.len();
-            if size > MAX_FILE_SIZE {
+            if size > target.max_file_size() {
                 return Err(MediaError::FileTooLarge { path, size });
             }
             plan.total_bytes += size;

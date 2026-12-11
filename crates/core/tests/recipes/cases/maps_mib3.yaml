@@ -1,0 +1,3 @@
+# MIB3 maps go on an exFAT drive the OS formats.
+unit: { train: MOI3_EU_VW_R9690L }
+goals: [maps]

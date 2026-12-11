@@ -1,0 +1,3 @@
+# The build letter tells LG units (L) from Preh units (P).
+unit: { train: MOI3_EU_SE_R9890L }
+goals: [logos]

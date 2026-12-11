@@ -6,13 +6,16 @@ use std::path::{Path, PathBuf};
 use std::sync::atomic::AtomicBool;
 
 use vagflash_catalog::Content;
+use vagflash_catalog::types::LogoPackSize;
 use vagflash_content::logopack;
 use vagflash_content::station::LogoSize;
-use vagflash_core::compat::{MediumMode, PackageKind};
+use vagflash_core::compat::{Filesystem, MediumMode, PackageKind};
 use vagflash_core::media_plan::{PlannedDrive, role_label};
 use vagflash_elevate::{Identity, Job, Operation, Target};
 use vagflash_fetch::Cache;
-use vagflash_media::{DEFAULT_CLUSTER_SIZE, DriveInfo, Manifest, hash_tree, plan_tree};
+use vagflash_media::{
+    DEFAULT_CLUSTER_SIZE, DriveInfo, Manifest, TreeTarget, hash_tree, plan_tree_for,
+};
 use vagflash_verify::archive::{self, ArchiveSource};
 use vagflash_verify::metainfo::Metainfo;
 
@@ -123,17 +126,32 @@ fn check_metainfo(dir: &Path) -> CommandResult<()> {
     Ok(())
 }
 
-// The manual import menu of the units that take this pack shows 160x120 images.
-fn check_logo_pack(dir: &Path) -> CommandResult<()> {
-    logopack::validate_card(dir, LogoSize::Mib2)
-        .map(drop)
-        .map_err(|e| {
-            let error = CommandError::new(e.code()).with("count", e.problems().len().max(1));
-            match e.problems().first() {
-                Some(first) => error.with("first", first),
-                None => error,
-            }
-        })
+fn check_logo_pack(dir: &Path, size: LogoPackSize) -> CommandResult<()> {
+    let size = match size {
+        LogoPackSize::Mib2 => LogoSize::Mib2,
+        LogoPackSize::Mh2p => LogoSize::Mh2p,
+    };
+    logopack::validate_card(dir, size).map(drop).map_err(|e| {
+        let error = CommandError::new(e.code()).with("count", e.problems().len().max(1));
+        match e.problems().first() {
+            Some(first) => error.with("first", first),
+            None => error,
+        }
+    })
+}
+
+/// Bundles from web builders have no fixed checksum; the paths the catalog
+/// expects show at least that the right kind of file was picked.
+fn check_expected(dir: &Path, expected: &[(&str, &str)]) -> CommandResult<()> {
+    for (package, path) in expected {
+        let full = path.split('/').fold(dir.to_owned(), |p, part| p.join(part));
+        if !full.exists() {
+            return Err(CommandError::new("prepare_bundle_incomplete")
+                .with("package", package)
+                .with("path", path));
+        }
+    }
+    Ok(())
 }
 
 /// Builds the drive's tree in `dir`, which must not exist yet. Archives are
@@ -156,10 +174,10 @@ pub fn stage_drive(
     let scratch = dir.with_extension("unpack");
     let result = (|| {
         let mut has_firmware = false;
-        let mut has_logos = false;
+        let mut logo_pack = None;
+        let mut expected: Vec<(&str, &str)> = Vec::new();
         for package_id in &drive.packages {
             has_firmware |= kinds(package_id) == Some(PackageKind::Firmware);
-            has_logos |= kinds(package_id) == Some(PackageKind::Logos);
             let package = content
                 .packages
                 .iter()
@@ -167,6 +185,13 @@ pub fn stage_drive(
                 .ok_or_else(|| {
                     CommandError::new("prepare_unknown_package").with("package", package_id)
                 })?;
+            logo_pack = logo_pack.or(package.logo_pack);
+            expected.extend(
+                package
+                    .expect
+                    .iter()
+                    .map(|p| (package.id.as_str(), p.as_str())),
+            );
             let mut files = Vec::new();
             for file in &package.files {
                 let entry = cache.get(package_id, &file.name).ok_or_else(|| {
@@ -197,10 +222,15 @@ pub fn stage_drive(
         if has_firmware {
             check_metainfo(dir)?;
         }
-        if has_logos {
-            check_logo_pack(dir)?;
+        if let Some(size) = logo_pack {
+            check_logo_pack(dir, size)?;
         }
-        let plan = plan_tree(dir).map_err(|e| CommandError::new(e.code()))?;
+        check_expected(dir, &expected)?;
+        let target = match drive.filesystem {
+            Filesystem::Fat32 => TreeTarget::Fat32,
+            Filesystem::Exfat | Filesystem::Ntfs => TreeTarget::Exfat,
+        };
+        let plan = plan_tree_for(dir, target).map_err(|e| CommandError::new(e.code()))?;
         let manifest = hash_tree(&plan).map_err(|e| CommandError::new(e.code()))?;
         let mut top_level: Vec<String> = fs::read_dir(dir)
             .map_err(io(dir))?
@@ -257,11 +287,28 @@ pub fn drive_job(input: JobInput<'_>) -> CommandResult<Job> {
                     .with("required", planned.required_size.max(staged.bytes))
                     .with("size", drive.size));
             }
+            if let Some(max) = planned.max_size.filter(|max| drive.size > *max) {
+                return Err(CommandError::new("prepare_drive_too_large")
+                    .with("max", max)
+                    .with("size", drive.size));
+            }
             let label = planned
                 .label
                 .clone()
                 .or_else(|| planned.roles.first().map(|r| role_label(*r).to_owned()))
                 .ok_or_else(|| CommandError::new("prepare_no_label"))?;
+            if planned.filesystem == Filesystem::Exfat {
+                return Ok(Job {
+                    target: Target::of(drive),
+                    operation: Operation::FormatExfat {
+                        label,
+                        backup_markers: input.backup_markers,
+                        saved_backup: input.saved_backup,
+                    },
+                    staging: staged.dir.clone(),
+                    manifest: staged.manifest.clone(),
+                });
+            }
             Operation::Format {
                 label,
                 cluster_size: planned.cluster_size.unwrap_or(DEFAULT_CLUSTER_SIZE),
@@ -308,6 +355,16 @@ mod tests {
         for name in ["metainfo2.txt", "backup", "Toolbox", ".hidden"] {
             assert!(!is_os_junk(name), "{name}");
         }
+    }
+
+    #[test]
+    fn expected_paths_must_exist() {
+        let dir = tempfile::tempdir().unwrap();
+        fs::create_dir_all(dir.path().join("Meta")).unwrap();
+        fs::write(dir.path().join("Meta/auto.mnf"), b"{}").unwrap();
+        check_expected(dir.path(), &[("kit", "Meta/auto.mnf"), ("kit", "Meta")]).unwrap();
+        let err = check_expected(dir.path(), &[("kit", "Data")]).unwrap_err();
+        assert_eq!(err.code, "prepare_bundle_incomplete");
     }
 
     #[test]

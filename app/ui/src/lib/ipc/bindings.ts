@@ -823,8 +823,10 @@ export type PlannedDriveView_Deserialize = {
 	cluster_size?: number | null,
 	packages: string[],
 	required_size: number,
+	/**  The largest card the unit reads, when it has a limit (SDHC slots). */
+	max_size?: number | null,
 	sizes_complete: boolean,
-	/**  VAG FIX writes only FAT32 itself; other drives are prepared by hand. */
+	/**  FAT32 in either mode and exFAT in format mode; the rest is prepared by hand. */
 	writable: boolean,
 };
 
@@ -837,8 +839,10 @@ export type PlannedDriveView_Serialize = {
 	cluster_size: number | null,
 	packages: string[],
 	required_size: number,
+	/**  The largest card the unit reads, when it has a limit (SDHC slots). */
+	max_size: number | null,
 	sizes_complete: boolean,
-	/**  VAG FIX writes only FAT32 itself; other drives are prepared by hand. */
+	/**  FAT32 in either mode and exFAT in format mode; the rest is prepared by hand. */
 	writable: boolean,
 };
 

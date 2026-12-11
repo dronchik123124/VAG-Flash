@@ -155,3 +155,70 @@ fn gracenote_for_mhi2_and_mhi2q_but_not_mib2_standard() {
     let mst2 = car("MST2_EU_VW_ZR_P0480T", Brand::Volkswagen);
     assert!(plan_for(&content, &mst2, &[Goal::Gracenote], false).is_err());
 }
+
+#[test]
+fn mib3_maps_and_logos_by_supplier() {
+    let content = content();
+    let lg = car("MOI3_EU_VW_R9690L", Brand::Volkswagen);
+    let keys = render(&content, &lg, &[Goal::Maps], false);
+    assert!(keys.iter().any(|k| k.starts_with("maps/mib3-install/")));
+    let planned = plan_for(&content, &lg, &[Goal::Maps], false).unwrap();
+    let drive = &planned.media.drives[0];
+    assert_eq!(drive.filesystem, vagflash_core::compat::Filesystem::Exfat);
+    assert!(vagflash_app::prepare::plan::writable(drive));
+
+    for (train, package) in [
+        ("MOI3_EU_VW_R9690L", "mib3_logos_lge_v1_31_70"),
+        ("MOI3_EU_VWMQB_P33000P", "mib3_logos_jnd_v1_31_70"),
+    ] {
+        let unit = car(train, Brand::Volkswagen);
+        let keys = render(&content, &unit, &[Goal::Logos], false);
+        assert!(keys.iter().any(|k| k.starts_with("logos/mib3-station-db/")));
+        let planned = plan_for(&content, &unit, &[Goal::Logos], false).unwrap();
+        let ids: Vec<_> = planned.recipe.packages.iter().map(|p| &p.id).collect();
+        assert_eq!(ids, [package], "{train}");
+    }
+    // phonostar names VW units only.
+    let skoda = car("MOI3_EU_SK_R9410L", Brand::Skoda);
+    assert!(plan_for(&content, &skoda, &[Goal::Logos], false).is_err());
+}
+
+#[test]
+fn mmi3g_toolkit_card_is_capped_at_sdhc() {
+    let content = content();
+    for train in [
+        "HNav_US_K0133_3",
+        "HN+_US_AU3G_K0942_6",
+        "HN+R_EU_AU_K0942_4",
+    ] {
+        let audi = car(train, Brand::Audi);
+        let keys = render(&content, &audi, &[Goal::Toolbox], false);
+        assert!(
+            keys.iter()
+                .any(|k| k.starts_with("toolbox/mmi3g-toolkit-install/")),
+            "{train}"
+        );
+        let planned = plan_for(&content, &audi, &[Goal::Toolbox], false).unwrap();
+        assert_eq!(planned.media.drives[0].max_size, Some(32 << 30), "{train}");
+    }
+    let basic = car("BBT_EU_P0029_D1", Brand::Audi);
+    assert!(plan_for(&content, &basic, &[Goal::Toolbox], false).is_err());
+    let maps = plan_for(
+        &content,
+        &car("HN+_US_AU3G_K0942_6", Brand::Audi),
+        &[Goal::Maps],
+        false,
+    );
+    assert!(maps.is_err());
+}
+
+#[test]
+fn mh2p_modkit() {
+    let content = content();
+    let audi = car("MH2p_ER_AU_P2873", Brand::Audi);
+    let keys = render(&content, &audi, &[Goal::Toolbox], false);
+    assert!(
+        keys.iter()
+            .any(|k| k.starts_with("toolbox/mh2p-modkit-install/"))
+    );
+}

@@ -1,0 +1,7 @@
+---
+source: crates/core/tests/recipes.rs
+info: firmware_mib3.yaml
+---
+Err:
+  code: no_package
+  kind: firmware

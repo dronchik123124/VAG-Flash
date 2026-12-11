@@ -16,8 +16,8 @@ compatible:
   trains: ["MHI2_ER_*", "MHI2Q_ER_*"]
 medium:
   role: maps
-  # The VW guide asks for exFAT or NTFS; the app cannot write exFAT yet, so
-  # the wizard stages the files and the user copies them.
+  # The VW guide asks for exFAT or NTFS; the OS formats the stick as exFAT and
+  # the app copies through the mount.
   filesystem: exfat
   mode: format
 procedure: maps/mhi2-install

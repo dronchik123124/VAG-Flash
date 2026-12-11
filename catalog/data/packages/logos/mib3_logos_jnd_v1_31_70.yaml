@@ -1,0 +1,30 @@
+id: mib3_logos_jnd_v1_31_70
+kind: logos
+name:
+  en: Official radio station logos Europe for VW MIB3, Preh/Joynext (v1.31.70)
+  uk: Офіційні логотипи радіостанцій Європа для VW MIB3, Preh/Joynext (v1.31.70)
+version: 1.31.70
+files:
+  - name: MQB3_JND_Europe_v1.31.70.zip
+    size: 194695738
+sources:
+  - source: phonostar_vw_logos
+    url: https://www.phonostar.de/download/vw/MQB3_JND_Europe_v1.31.70.zip
+compatible:
+  trains: ["MOI3_EU_VW*P"]
+medium:
+  role: extras
+  filesystem: fat32
+  mode: format
+procedure: logos/mib3-station-db
+# The official update: Data and Meta at the stick root, read by the unit's own update menu.
+expect: [Data, Meta]
+citations:
+  - source: phonostar_vw_logos
+    url: https://www.phonostar.de/vw/en/download
+  - source: phonostar_vw_logos
+    url: https://www.phonostar.de/download/vw/MQB3_Stationlogos_CustomerUpdate.pdf
+  - source: mibwiki_mirror
+    url: https://github.com/LateAlways/mibwiki-mirror/blob/main/docs/General%20information/RadioStationLogo%20%20RSDB/index.md
+checked: 2026-12-11
+todo: "Size and date (2026-11-26) from a HEAD request on 2026-12-11; no checksum is published. The download page names the units by part number (3G5 035 820 C (H12, H21, H22)); matching them to the train by the last build letter (L LG, P Preh/Joynext) and to VW by the brand part follows the MIB wiki logo page (MOI3 LG with PN 5H0035816K, MOI3 Preh/Joynext with PN 3G5035820C); owner to confirm on a real unit. Skoda, SEAT and Cupra MOI3 units are not listed by phonostar. The Data and Meta folders are from the guide's screenshot."

@@ -57,6 +57,12 @@
             "minLength": 1,
             "pattern": "^(\\*|[^/\\\\*?]+(/[^/\\\\*?]+)*)$",
             "description": "For archives: the folder inside the archive whose contents go to the drive root. * stands for the only top-level folder, as in GitHub source archives. Default: the archive root."
+          },
+          "download_name": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "^[^/\\\\]+$",
+            "description": "Glob (* and ?) for the name a browser saves the file under when it changes with every download. The file is still stored under name."
           }
         }
       },
@@ -155,7 +161,7 @@
               "min_build": {
                 "type": "string",
                 "minLength": 1,
-                "pattern": "^[EKPRS][0-9]{1,6}[TD]?$"
+                "pattern": "^[EKPRS][0-9]{1,6}[TDLPJ]?$"
               }
             }
           }
@@ -187,6 +193,10 @@
         "min_size": {
           "$ref": "common.schema.json#/$defs/bytes"
         },
+        "max_size": {
+          "$ref": "common.schema.json#/$defs/bytes",
+          "description": "The largest drive the unit reads, for units limited to SDHC cards and the like."
+        },
         "cluster_size": {
           "$ref": "common.schema.json#/$defs/bytes"
         },
@@ -212,6 +222,24 @@
         "$ref": "common.schema.json#/$defs/id"
       },
       "uniqueItems": true
+    },
+    "expect": {
+      "type": "array",
+      "description": "Paths, / separated, that must exist on the drive after unpacking. Checks bundles from web builders, which have no fixed checksum.",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "pattern": "^[^/\\\\*?]+(/[^/\\\\*?]+)*$"
+      },
+      "uniqueItems": true
+    },
+    "logo_pack": {
+      "type": "string",
+      "enum": [
+        "mib2",
+        "mh2p"
+      ],
+      "description": "A VAG FIX logo pack (PROVENANCE.yaml plus logos/): every image is checked for provenance and size, 160x120 for mib2, 320x240 for mh2p."
     },
     "verified": {
       "type": "boolean",

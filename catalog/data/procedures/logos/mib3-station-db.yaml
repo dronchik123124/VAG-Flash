@@ -1,0 +1,77 @@
+id: logos/mib3-station-db
+title:
+  en: Install the official radio station logo database on VW MIB3
+  uk: Встановлення офіційної бази логотипів радіостанцій на VW MIB3
+applies_to:
+  families: [mib3_standard]
+steps:
+  - id: parked
+    type: warning
+    text:
+      en: Do not run the update while driving.
+      uk: Не запускайте оновлення під час руху.
+    sources:
+      - https://www.phonostar.de/download/vw/MQB3_Stationlogos_CustomerUpdate.pdf
+  - id: start_unit
+    type: car_action
+    text:
+      en: Switch the ignition on, switch the infotainment system on and wait until it has started.
+      uk: Увімкніть запалювання, увімкніть інформаційно-розважальну систему і дочекайтеся, поки вона запуститься.
+    sources:
+      - https://www.phonostar.de/download/vw/MQB3_Stationlogos_CustomerUpdate.pdf
+  - id: insert
+    type: car_action
+    text:
+      en: Insert the {extras_label} stick into a free USB port. The unit reads it and shows the version of the new logo database.
+      uk: Вставте накопичувач {extras_label} у вільний USB-порт. Магнітола прочитає його й покаже версію нової бази логотипів.
+    sources:
+      - https://www.phonostar.de/download/vw/MQB3_Stationlogos_CustomerUpdate.pdf
+  - id: start
+    type: menu_path
+    text:
+      en: Touch "Start" to begin the update.
+      uk: Торкніться "Start", щоб почати оновлення.
+    menu: ["Start"]
+    sources:
+      - https://www.phonostar.de/download/vw/MQB3_Stationlogos_CustomerUpdate.pdf
+  - id: wait
+    type: wait
+    text:
+      en: The unit may restart by itself to finish. Wait a few minutes until it is back.
+      uk: Для завершення магнітола може сама перезапуститися. Зачекайте кілька хвилин, доки вона знову запуститься.
+    sources:
+      - https://www.phonostar.de/download/vw/MQB3_Stationlogos_CustomerUpdate.pdf
+  - id: confirm
+    type: check
+    text:
+      en: Confirm the message "System update complete." with "OK", then remove the stick.
+      uk: Підтвердьте повідомлення "System update complete." кнопкою "OK", потім вийміть накопичувач.
+    menu: ["OK"]
+    sources:
+      - https://www.phonostar.de/download/vw/MQB3_Stationlogos_CustomerUpdate.pdf
+if_it_fails:
+  steps:
+    - id: not_offered
+      type: decision
+      text:
+        en: If the unit does not offer the update, check that the folders Data and Meta sit at the root of the stick and that the database matches your unit (LG or Preh/Joynext). Prepare the stick again with VAG FIX.
+        uk: Якщо магнітола не пропонує оновлення, перевірте, що папки Data і Meta лежать у корені накопичувача і що база підходить до вашої магнітоли (LG або Preh/Joynext). Підготуйте накопичувач ще раз через VAG FIX.
+      sources:
+        - https://www.phonostar.de/download/vw/MQB3_Stationlogos_CustomerUpdate.pdf
+        - https://www.phonostar.de/vw/en/download
+after_update:
+  steps:
+    - id: presets
+      type: car_action
+      text:
+        en: If the logos of your saved stations are missing, save those stations again.
+        uk: Якщо логотипів збережених станцій немає, збережіть ці станції ще раз.
+      sources:
+        - https://www.phonostar.de/download/vw/MQB3_Stationlogos_CustomerUpdate.pdf
+sources:
+  - source: phonostar_vw_logos
+    url: https://www.phonostar.de/download/vw/MQB3_Stationlogos_CustomerUpdate.pdf
+  - source: phonostar_vw_logos
+    url: https://www.phonostar.de/vw/en/download
+checked: 2026-12-11
+todo: "The guide (15.01.2022, MIB3 OI MQB) ends with removing an SD card although it uses a USB stick; the step says stick. The if_it_fails step is our reading of the guide's screenshot and the download page's part numbers, not a phonostar statement."

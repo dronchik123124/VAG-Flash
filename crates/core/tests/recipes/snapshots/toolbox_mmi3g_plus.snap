@@ -1,0 +1,25 @@
+---
+source: crates/core/tests/recipes.rs
+info: toolbox_mmi3g_plus.yaml
+---
+Ok:
+  packages:
+    - id: tb_mmi3g
+      kind: toolbox
+      version: builder
+      reason: goal
+      files:
+        - name: mmi3g-card.zip
+      medium:
+        role: toolbox
+        filesystem: fat32
+        max_size: 34359738368
+        mode: format
+      procedure: toolbox/mmi3g
+  procedures:
+    - toolbox/mmi3g
+  warnings:
+    - id: toolbox_gone_after_flash
+      severity: danger
+    - id: audi_only
+      severity: info

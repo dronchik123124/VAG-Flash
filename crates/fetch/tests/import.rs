@@ -39,6 +39,7 @@ fn options(dir: &Path, size: Option<u64>, sha256: Option<String>) -> ImportOptio
                 name: "fw.zip".into(),
                 size,
                 sha256,
+                pattern: None,
             },
         )
     }

@@ -1,6 +1,7 @@
 # Unit families. Ids match vagflash-core Family ids; prefixes and suppliers follow
 # the MIB wiki train version page. M4 enables MIB2 High, MIB2.5 High and MIB2 Standard (Technisat/Preh
-# only: the app refuses Delphi trains before the engine runs); M7 adds more.
+# only: the app refuses Delphi trains before the engine runs); M7 adds MIB3 Standard, MMI 3G High,
+# MMI 3G+ and MIB2 High Plus.
 
 - id: mib1_entry
   name:
@@ -98,11 +99,16 @@
     uk: "MIB2 High Plus"
   prefixes: ["MH2p"]
   suppliers: ["alpine"]
-  supported: false
+  supported: true
   sources:
     - source: mibwiki_mirror
       url: "https://github.com/LateAlways/mibwiki-mirror/blob/main/docs/General%20information/Train%20version/index.md"
-  checked: 2026-11-30
+    - source: mibwiki_mirror
+      url: "https://github.com/LateAlways/mibwiki-mirror/blob/main/docs/General%20information/Latest%20firmware%20version/index.md"
+    - source: mh2p_sd_modkit
+      url: "https://github.com/LawPaul/MH2p_SD_ModKit/blob/main/README.md"
+  checked: 2026-12-11
+  todo: "Supported for the SD ModKit and the station database only; no firmware or map package yet."
 - id: mib2_high_scale
   name:
     en: "MIB2 High Scale"
@@ -131,12 +137,13 @@
     uk: "MIB3 Standard"
   prefixes: ["MOI3", "CNS3"]
   suppliers: ["lg", "preh_joynext"]
-  supported: false
+  supported: true
   sources:
     - source: mibwiki_mirror
       url: "https://github.com/LateAlways/mibwiki-mirror/blob/main/docs/General%20information/Train%20version/index.md"
-  checked: 2026-11-30
-  todo: "The wiki lists MOI3 under both LG and Preh/Joynext, so vagflash-core reports an unknown supplier for MOI3."
+    - url: "https://github.com/lipedesign/mib3-moi3-lg-research/blob/main/docs/firmware.md"
+  checked: 2026-12-11
+  todo: "The wiki lists MOI3 under both LG and Preh/Joynext; vagflash-core takes the supplier from the last letter of the build (L LG, P or J Preh/Joynext), as the lipedesign firmware notes show it. Supported for offline maps and the official logo database; firmware is OTA or dealer only."
 - id: mib3_high
   name:
     en: "MIB3 High"
@@ -174,29 +181,43 @@
   name:
     en: "Audi MMI 3G Basic"
     uk: "Audi MMI 3G Basic"
-  prefixes: ["BNAV"]
+  prefixes: ["BNAV", "BBT"]
   suppliers: ["unknown"]
   supported: false
-  sources: []
-  checked: 2026-11-30
-  todo: "Prefixes come from the owner's task list (TASKS.md M1.1); no linked page states them. Supplier not stated. MMI3G-Toolkit covers 3G High and 3G+ but shows no trains."
+  sources:
+    - source: mmi3g_toolkit
+      url: "https://github.com/dspl1236/MMI3G-Toolkit/issues/59"
+    - source: mmi3g_toolkit
+      url: "https://github.com/dspl1236/MMI3G-Toolkit/blob/main/README.md"
+  checked: 2026-12-11
+  todo: "BBT_EU_P0029_D1 comes from an A6 C6 log in MMI3G-Toolkit issue 59; BNav is the owner's prefix, seen only on reseller pages. MMI3G-Toolkit does not list 3G Basic, so it stays unsupported. Supplier not stated."
 - id: audi_mmi3g_high
   name:
     en: "Audi MMI 3G High"
     uk: "Audi MMI 3G High"
   prefixes: ["HNAV"]
   suppliers: ["unknown"]
-  supported: false
-  sources: []
-  checked: 2026-11-30
-  todo: "Prefixes come from the owner's task list (TASKS.md M1.1); no linked page states them. Supplier not stated. MMI3G-Toolkit covers 3G High and 3G+ but shows no trains."
+  supported: true
+  sources:
+    - source: mmi3g_toolkit
+      url: "https://github.com/dspl1236/MMI3G-Toolkit/blob/main/docs/SUPPORTED_VEHICLES.md"
+    - source: mmi3g_toolkit
+      url: "https://github.com/dspl1236/MMI3G-Toolkit/blob/main/research/FIRMWARE_COMPARISON.md"
+  checked: 2026-12-11
+  todo: "HNav_US_K0133_3 is the only train in the Toolkit research notes; the Toolkit lists the unit as Harman Becker, which has no supplier value yet. Supported for the MMI3G-Toolkit card only; firmware and maps are dealer only."
 - id: audi_mmi3g_plus
   name:
     en: "Audi MMI 3G Plus"
     uk: "Audi MMI 3G Plus"
   prefixes: ["HN+", "HN+R"]
   suppliers: ["unknown"]
-  supported: false
-  sources: []
-  checked: 2026-11-30
-  todo: "Prefixes come from the owner's task list (TASKS.md M1.1); no linked page states them. Supplier not stated. MMI3G-Toolkit covers 3G High and 3G+ but shows no trains."
+  supported: true
+  sources:
+    - source: mmi3g_toolkit
+      url: "https://github.com/dspl1236/MMI3G-Toolkit/blob/main/docs/SUPPORTED_VEHICLES.md"
+    - source: mmi3g_toolkit
+      url: "https://github.com/dspl1236/MMI3G-Toolkit/blob/main/docs/FLASH_RUNBOOK.md"
+    - source: mmi3g_toolkit
+      url: "https://github.com/dspl1236/MMI3G-Toolkit/blob/main/research/FIRMWARE_UPDATE_FORMAT.md"
+  checked: 2026-12-11
+  todo: "Trains such as HN+_US_AU3G_K0942_6 and HN+R_EU_AU_K0942_4 come from the Toolkit docs. VW RNS-850 (HN+_EU_VW_...) shares the prefix and the Toolkit supports it. Harman Becker has no supplier value yet. Supported for the MMI3G-Toolkit card only; firmware and maps are dealer only."

@@ -31,6 +31,24 @@ pub struct PackArgs {
     /// Release zip to write; it must not exist.
     #[arg(long, default_value = "target/logos/logo-pack.zip")]
     out: PathBuf,
+    /// Image size of the target unit: mib2 is 160x120, mh2p 320x240.
+    #[arg(long, value_enum, default_value_t = Size::Mib2)]
+    size: Size,
+}
+
+#[derive(Clone, Copy, clap::ValueEnum)]
+pub enum Size {
+    Mib2,
+    Mh2p,
+}
+
+impl From<Size> for LogoSize {
+    fn from(size: Size) -> Self {
+        match size {
+            Size::Mib2 => Self::Mib2,
+            Size::Mh2p => Self::Mh2p,
+        }
+    }
 }
 
 pub fn run(command: Command, root: &Path) -> Result<()> {
@@ -47,7 +65,7 @@ pub fn run(command: Command, root: &Path) -> Result<()> {
             println!("{} images, all with provenance", provenance.images.len());
             Ok(())
         }
-        Command::Pack(args) => pack(&resolve(&args.repo), &resolve(&args.out)),
+        Command::Pack(args) => pack(&resolve(&args.repo), &resolve(&args.out), args.size.into()),
     }
 }
 
@@ -66,7 +84,7 @@ fn report(error: &LogoPackError) -> anyhow::Error {
     anyhow::anyhow!(text)
 }
 
-fn pack(repo: &Path, out: &Path) -> Result<()> {
+fn pack(repo: &Path, out: &Path, size: LogoSize) -> Result<()> {
     if out.exists() {
         bail!("{} already exists", out.display());
     }
@@ -76,7 +94,7 @@ fn pack(repo: &Path, out: &Path) -> Result<()> {
     if staging.exists() {
         fs::remove_dir_all(&staging)?;
     }
-    let result = logopack::build_card(repo, &staging, LogoSize::Mib2)
+    let result = logopack::build_card(repo, &staging, size)
         .map_err(|e| report(&e))
         .and_then(|card| {
             write_zip(&staging, out)?;

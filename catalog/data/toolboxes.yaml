@@ -133,8 +133,10 @@
   sources:
     - source: mmi3g_toolkit
       url: https://github.com/dspl1236/MMI3G-Toolkit
-  checked: 2026-11-30
-  todo: Also covers VW RNS-850, which has no family in the catalog.
+    - source: mmi3g_toolkit_builder
+      url: https://pages.hausofdub.com/dspl1236/MMI3G-Toolkit/
+  checked: 2026-12-11
+  todo: Also covers VW RNS-850, whose HN+ trains fall under audi_mmi3g_plus by prefix. Cards come from the web builder; the payload releases on GitHub are never used.
 
 - id: mh2p_sd_modkit
   name: LawPaul/MH2p_SD_ModKit
@@ -145,12 +147,14 @@
     media: [sd, usb]
     filesystem: fat32
     note:
-      en: SD card or USB drive, FAT32; under 32 GB recommended.
-      uk: SD-карта або USB-накопичувач, FAT32; рекомендовано до 32 ГБ.
+      en: SD card or USB drive, FAT32, with Data and Meta at the root. Larger than 32 GB is fine when the drive is formatted FAT32.
+      uk: SD-карта або USB-накопичувач, FAT32, папки Data і Meta в корені. Більше 32 ГБ теж підходить, якщо накопичувач відформатовано у FAT32.
   sources:
     - source: mh2p_sd_modkit
       url: https://github.com/LawPaul/MH2p_SD_ModKit
-  checked: 2026-11-30
+    - source: mh2p_modkit_builder
+      url: https://lawpaul.github.io/MH2p_SD_ModKit_Site/
+  checked: 2026-12-11
 
 - id: q3team_mh2p_gem
   name: t0chk/Q3Team-MH2p-GEM

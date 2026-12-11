@@ -1,0 +1,7 @@
+---
+source: crates/core/tests/recipes.rs
+info: mmi3g_basic_unsupported.yaml
+---
+Err:
+  code: family_not_supported
+  family: audi_mmi3g_basic

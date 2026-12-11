@@ -35,6 +35,26 @@ steps:
     sources:
       - https://github.com/LateAlways/mibwiki-mirror/blob/main/docs/MST2%20TechniSat%20Preh/02xx%20to%2004xx%20firmware%20update/index.md
       - https://github.com/olli991/mib-std2-pq-zr-toolbox/blob/master/README.md
+  - id: versions_mib3
+    type: menu_path
+    text:
+      en: On MIB3, open "Software Update/Versions" in the service mode menu. The train starts with MOI3.
+      uk: На MIB3 відкрийте "Software Update/Versions" у меню сервісного режиму. Трейн починається з MOI3.
+    menu: ["Software Update/Versions"]
+    when:
+      families: [mib3_standard]
+    sources:
+      - https://static.nhtsa.gov/odi/tsbs/2026/MC-11033530-0001.pdf
+  - id: software_level_mib3
+    type: check
+    text:
+      en: The software level (MU) of a MIB3 unit is under MENU, Settings, System Settings, System Information, in the "Software" line.
+      uk: Рівень програмного забезпечення (MU) магнітоли MIB3 показано в MENU, Settings, System Settings, System Information, у рядку "Software".
+    menu: ["MENU", "Settings", "System Settings", "System Information"]
+    when:
+      families: [mib3_standard]
+    sources:
+      - https://static.nhtsa.gov/odi/tsbs/2026/MC-11033530-0001.pdf
   - id: write_down
     type: check
     text:
@@ -49,5 +69,7 @@ sources:
     url: https://github.com/Mr-MIBonk/M.I.B._More-Incredible-Bash/wiki/%22hidden-menus%22---key-combinations
   - source: olli991_toolbox
     url: https://github.com/olli991/mib-std2-pq-zr-toolbox/blob/master/README.md
-checked: 2026-12-05
-todo: "Where the unit shows the MU version is not stated in any source we have."
+  - source: nhtsa_tsb
+    url: https://static.nhtsa.gov/odi/tsbs/2026/MC-11033530-0001.pdf
+checked: 2026-12-11
+todo: "Where MIB2 units show the MU version is not stated in any source we have. The MIB3 steps come from VW bulletin 91-23-03 (US market); that the train itself appears under Software Update/Versions on MIB3 is our reading, owner to confirm."

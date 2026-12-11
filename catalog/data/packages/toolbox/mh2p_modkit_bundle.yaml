@@ -1,0 +1,29 @@
+id: mh2p_modkit_bundle
+kind: toolbox
+name:
+  en: MH2p SD ModKit bundle (LawPaul)
+  uk: Пакет MH2p SD ModKit (LawPaul)
+version: builder
+files:
+  - name: MH2p_ModKit_Mods_Bundle.zip
+    # Browsers add " (1)" and the like when the name is already taken.
+    download_name: "MH2p_ModKit_Mods_Bundle*.zip"
+sources:
+  - source: mh2p_modkit_builder
+    url: https://lawpaul.github.io/MH2p_SD_ModKit_Site/
+compatible:
+  trains: ["MH2p_*"]
+medium:
+  role: toolbox
+  filesystem: fat32
+  mode: format
+procedure: toolbox/mh2p-modkit-install
+# The unit only starts the update when Data and Meta sit at the card root.
+expect: [Data, Meta]
+citations:
+  - source: mh2p_sd_modkit
+    url: https://github.com/LawPaul/MH2p_SD_ModKit/blob/main/README.md
+  - source: mh2p_modkit_builder
+    url: https://lawpaul.github.io/MH2p_SD_ModKit_Site/
+checked: 2026-12-11
+todo: "Built in the browser from the mods the user picks, so there is no fixed size or checksum; the import checks the name pattern and the paths in expect. CC BY-NC-SA 4.0: the app never stores or passes on the bundle, it only writes the user's own download to their card. The builder does not say which MH2p trains it refuses; all are offered until the owner narrows it."

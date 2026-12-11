@@ -35,7 +35,7 @@ VAG Flash gathers that knowledge into one app that does the tedious parts for yo
 - **Builds a recipe** of exactly what fits that unit: firmware, the matching toolbox, maps, POI, station logos. Compatibility rules are deterministic and data-driven, never guessed.
 - **Downloads from several sources** with resume, mirror fallback and a browser-assisted mode for hosts that need a login or limit downloads.
 - **Verifies every package** by checksum and by the hashes inside its own `metainfo2.txt`, so a wrongly labelled archive never reaches your car.
-- **Prepares the drives.** MBR and FAT32, including drives over 32 GB, written directly so macOS cannot add hidden files, then read back and checked. It refuses to format a toolbox card that still holds your unit's backup. Map cards that the unit wants as exFAT or NTFS are prepared by hand: VAG Flash builds the files in a folder for you to copy.
+- **Prepares the drives.** MBR and FAT32, including drives over 32 GB, written directly so macOS cannot add hidden files, then read back and checked. It refuses to format a toolbox card that still holds your unit's backup, and a card larger than the unit can read (MMI 3G takes SDHC only). Map sticks that the unit wants as exFAT are formatted by the operating system's own tool; VAG Flash then copies the files, removes the hidden files the system adds and reads everything back. NTFS drives are prepared by hand: VAG Flash builds the files in a folder for you to copy.
 - **Gives step-by-step instructions** for your exact firmware: preparation, coding, the update itself, packages to leave out, known traps and what to do afterwards. Use them on the laptop in the car, as a PDF, or on your phone.
 - **Keeps a garage** of your cars and tells you when new firmware, maps or POI are available, with a history of everything prepared for each car. If you want, it turns a result into a prefilled GitHub issue (train, packages, result and app version only) so others with the same unit benefit.
 - **Ukrainian content:** POI and speed cameras built every month from open data (OpenStreetMap, MapAtlas, Open Charge Map) for MIB2 High and MIB2 Standard Technisat, Ukrainian station logos, and a full Ukrainian interface.
@@ -49,11 +49,11 @@ Planned for 1.0:
 |---|---|:---:|:---:|:---:|:---:|:---:|
 | MIB2 High / MIB2.5 (Harman MHI2, MHI2Q) | VW Discover Pro, Škoda Columbus, SEAT Navi System Plus, Audi MMI (MIB2) | ● | ● | ● | ● ¹ | ● |
 | MIB2 Standard, Technisat/Preh (MST2) | VW Discover Media, Composition Media, Škoda Amundsen, Bolero, SEAT Navi System | ● | ● | ● | ● | ● |
-| MIB3 | VW, Škoda, SEAT, CUPRA and Audi MIB3 | ● | — | ● | — | ● ² |
-| Audi MMI 3G / 3G+ | Audi 2009–2018, VW Touareg RNS-850 | ● | ● | link | ? | — |
-| Audi MIB2+ (MH2p) | Audi A6, A7, A8, Q8, e-tron, Q3, Q7 (2019+) | ● | ● | ● | — | ● |
+| MIB3 | VW, Škoda, SEAT, CUPRA and Audi MIB3 | — ³ | — | ● | — | ● ² |
+| Audi MMI 3G / 3G+ | Audi 2009–2018, VW Touareg RNS-850 | — ⁴ | ● | link ⁴ | ? | — |
+| Audi MIB2+ (MH2p) | Audi A6, A7, A8, Q8, e-tron, Q3, Q7 (2019+) | ? | ● | ? | — | ● |
 
-¹ MHI2 only; MIB2.5 units do not support personal POI. ² Official logo database only; the MIB3 database cannot be modified.
+¹ MHI2 only; MIB2.5 units do not support personal POI. ² Official logo database only; the MIB3 database cannot be modified. ³ There is no owner download: MIB3 firmware comes over the air or from a workshop. ⁴ Audi supplies MMI 3G firmware and maps through dealers only. ? means no public source has been found yet.
 
 Other families (MIB1, MST2 Delphi, MHS2, MS2p) are recognised and clearly marked as not supported yet.
 
@@ -103,7 +103,7 @@ Details and the reasoning are in [docs/PLAN.md](docs/PLAN.md#7-architecture).
 | M4 | End-to-end flows for MIB2 High / MIB2.5 and MIB2 Standard Technisat | In progress |
 | M5 | Ukrainian POI and station logos, Gracenote | In progress (POI builder, monthly POI build, station table, station logo database builder and logo image pack tooling written, none tried on a unit) |
 | M6 | AI assistant and knowledge pipeline | In progress (photo reading, recipe questions, error explanations and the note drafting tool written, none tried with a real key yet) |
-| M7 | MIB3, Audi MMI 3G / 3G+, Audi MIB2+ | Planned |
+| M7 | MIB3, Audi MMI 3G / 3G+, Audi MIB2+ | In progress (exFAT writing through the system formatter, MIB3 offline maps and official logos, MMI3G-Toolkit and MH2p ModKit cards from their web builders written; none tried on a unit) |
 | M8 | Signed installers, auto-update, documentation site: release 1.0 | Planned |
 
 Exit criteria for each milestone are in the [plan](docs/PLAN.md#12-roadmap).

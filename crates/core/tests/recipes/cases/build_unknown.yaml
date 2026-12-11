@@ -1,5 +1,5 @@
-# MIB3 trains are parsed loosely and may come without a build.
+# Trains of unconfirmed layouts are parsed loosely and may come without a build.
 catalog:
-  families: [{ id: mib3_high, supported: true }]
-unit: { train: MHI3_ER_AU }
+  families: [{ id: mib3_basic, supported: true }]
+unit: { train: MBA3_ER_AU }
 goals: [firmware]

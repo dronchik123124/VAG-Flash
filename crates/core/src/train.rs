@@ -120,6 +120,9 @@ pub enum Prefix {
     Mpr3,
     Mba3,
     Bnav,
+    /// MMI 3G Basic as the unit's own log names it; the version screen
+    /// shows `BNav`.
+    Bbt,
     Hnav,
     HnPlus,
     HnPlusR,
@@ -127,7 +130,7 @@ pub enum Prefix {
 }
 
 impl Prefix {
-    const KNOWN: [Prefix; 21] = [
+    const KNOWN: [Prefix; 22] = [
         Self::Ment,
         Self::Mstd,
         Self::Mhig,
@@ -146,6 +149,7 @@ impl Prefix {
         Self::Mpr3,
         Self::Mba3,
         Self::Bnav,
+        Self::Bbt,
         Self::Hnav,
         Self::HnPlus,
         Self::HnPlusR,
@@ -171,6 +175,7 @@ impl Prefix {
             Self::Mpr3 => "MPR3",
             Self::Mba3 => "MBA3",
             Self::Bnav => "BNAV",
+            Self::Bbt => "BBT",
             Self::Hnav => "HNAV",
             Self::HnPlus => "HN+",
             Self::HnPlusR => "HN+R",
@@ -201,7 +206,9 @@ impl Prefix {
             Self::Mhi3 => Family::Mib3High,
             Self::Mpr3 => Family::Mib3Premium,
             Self::Mba3 => Family::Mib3Basic,
-            Self::Bnav => Family::AudiMmi3gBasic,
+            // A 3G Basic (variant 9302) logged BBT_EU_P0029_D1:
+            // https://github.com/dspl1236/MMI3G-Toolkit/issues/59
+            Self::Bnav | Self::Bbt => Family::AudiMmi3gBasic,
             Self::Hnav => Family::AudiMmi3gHigh,
             Self::HnPlus | Self::HnPlusR => Family::AudiMmi3gPlus,
             Self::Other(_) => Family::Unknown,
@@ -213,7 +220,17 @@ impl Prefix {
     fn layout_confirmed(&self) -> bool {
         matches!(
             self,
-            Self::Mhig | Self::Mst2 | Self::Cns2 | Self::Mhi2 | Self::Mhi2q | Self::Mhs2
+            Self::Mhig
+                | Self::Mst2
+                | Self::Cns2
+                | Self::Mhi2
+                | Self::Mhi2q
+                | Self::Mhs2
+                | Self::Men3
+                | Self::Moi3
+                | Self::Cns3
+                | Self::Mhi3
+                | Self::Mpr3
         )
     }
 }
@@ -362,11 +379,15 @@ impl BuildKind {
     }
 }
 
-/// Trailing supplier letter on MIB2 Standard builds (`P0480T`, `xxxxD`).
+/// Trailing supplier letter on MIB2 Standard builds (`P0480T`, `xxxxD`)
+/// and MIB3 builds (`R9690L` LG, `P33000P` Preh, `R75700J`).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum BuildSuffix {
     T,
     D,
+    L,
+    P,
+    J,
 }
 
 impl BuildSuffix {
@@ -374,6 +395,20 @@ impl BuildSuffix {
         match self {
             Self::T => 'T',
             Self::D => 'D',
+            Self::L => 'L',
+            Self::P => 'P',
+            Self::J => 'J',
+        }
+    }
+
+    fn from_char(c: char) -> Option<Self> {
+        match c.to_ascii_uppercase() {
+            'T' => Some(Self::T),
+            'D' => Some(Self::D),
+            'L' => Some(Self::L),
+            'P' => Some(Self::P),
+            'J' => Some(Self::J),
+            _ => None,
         }
     }
 }
@@ -407,10 +442,9 @@ impl Build {
         let mut chars = s.chars();
         let kind = BuildKind::from_char(chars.next()?)?;
         let rest = chars.as_str();
-        let (digits, suffix) = match rest.chars().last()? {
-            'T' | 't' => (&rest[..rest.len() - 1], Some(BuildSuffix::T)),
-            'D' | 'd' => (&rest[..rest.len() - 1], Some(BuildSuffix::D)),
-            _ => (rest, None),
+        let (digits, suffix) = match BuildSuffix::from_char(rest.chars().last()?) {
+            Some(suffix) => (&rest[..rest.len() - 1], Some(suffix)),
+            None => (rest, None),
         };
         let shaped = (1..=6).contains(&digits.len()) && digits.chars().all(|c| c.is_ascii_digit());
         shaped.then(|| Self {
@@ -440,6 +474,9 @@ pub struct Train {
     /// Middle parts of trains whose layout is not confirmed, kept as written.
     raw: Vec<String>,
     build: Option<Build>,
+    /// Parts after the build on unconfirmed layouts (`_D1`, `_4` on MMI 3G),
+    /// kept as written; not part of [`Train::base`].
+    tail: Vec<String>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -554,6 +591,7 @@ impl Train {
             platform,
             raw: Vec::new(),
             build: Some(build),
+            tail: Vec::new(),
         })
     }
 
@@ -563,17 +601,29 @@ impl Train {
         if region.is_some() {
             rest = &rest[1..];
         }
-        let build = rest.last().and_then(|b| Build::parse(b));
-        if build.is_some() {
-            rest = &rest[..rest.len() - 1];
-        }
-        Self {
-            prefix,
-            region,
-            brand: None,
-            platform: None,
-            raw: rest.iter().map(|s| (*s).to_owned()).collect(),
-            build,
+        // The build is the last part shaped like one; MMI 3G and MH2p trains
+        // can carry more after it (`HNav_EU_K0257_6_D1`).
+        let at = rest.iter().rposition(|b| Build::parse(b).is_some());
+        let owned = |parts: &[&str]| parts.iter().map(|s| (*s).to_owned()).collect();
+        match at {
+            Some(at) => Self {
+                prefix,
+                region,
+                brand: None,
+                platform: None,
+                raw: owned(&rest[..at]),
+                build: Build::parse(rest[at]),
+                tail: owned(&rest[at + 1..]),
+            },
+            None => Self {
+                prefix,
+                region,
+                brand: None,
+                platform: None,
+                raw: owned(rest),
+                build: None,
+                tail: Vec::new(),
+            },
         }
     }
 
@@ -621,16 +671,23 @@ impl Train {
             Prefix::Mst2 => match self.build.as_ref().and_then(Build::suffix) {
                 Some(BuildSuffix::T) => Supplier::TechnisatPreh,
                 Some(BuildSuffix::D) => Supplier::Delphi,
-                None => Supplier::Unknown,
+                _ => Supplier::Unknown,
             },
             Prefix::Cns2 | Prefix::Mhs2 => Supplier::Delphi,
             Prefix::Ms2p | Prefix::Mhi3 | Prefix::Mpr3 | Prefix::Mba3 => Supplier::Aptiv,
             Prefix::Mh2p => Supplier::Alpine,
             Prefix::Cns3 => Supplier::PrehJoynext,
-            // The wiki lists MOI3 under both LG and Preh/Joynext.
-            Prefix::Moi3
-            | Prefix::Ment
+            // The wiki lists MOI3 under both LG and Preh/Joynext; the build
+            // letter tells them apart (`R9690L` LG, `P33000P` Preh):
+            // https://github.com/lipedesign/mib3-moi3-lg-research/blob/main/docs/firmware.md
+            Prefix::Moi3 => match self.build.as_ref().and_then(Build::suffix) {
+                Some(BuildSuffix::L) => Supplier::Lg,
+                Some(BuildSuffix::P | BuildSuffix::J) => Supplier::PrehJoynext,
+                _ => Supplier::Unknown,
+            },
+            Prefix::Ment
             | Prefix::Bnav
+            | Prefix::Bbt
             | Prefix::Hnav
             | Prefix::HnPlus
             | Prefix::HnPlusR
@@ -658,6 +715,10 @@ impl Train {
         self.build.as_ref()
     }
 
+    pub fn tail_parts(&self) -> &[String] {
+        &self.tail
+    }
+
     /// The train without its build, as used for catalog lookups (`MHI2_ER_VWG11`).
     pub fn base(&self) -> String {
         let mut parts: Vec<&str> = vec![self.prefix.as_str()];
@@ -680,6 +741,9 @@ impl fmt::Display for Train {
         f.write_str(&self.base())?;
         if let Some(build) = &self.build {
             write!(f, "_{build}")?;
+        }
+        for part in &self.tail {
+            write!(f, "_{part}")?;
         }
         Ok(())
     }
@@ -749,6 +813,34 @@ mod tests {
             "MHS2_US_AU_P2037",
             "MHIG_EU_VW_K1550",
             "HN+R_EU_AU_K0900",
+            // MIB3, from the sources in docs/SOURCES.md ("MIB3").
+            "MOI3_EU_VW_R8030L",
+            "MOI3_EU_VW_R9690L",
+            "MOI3_EU_VWMQB_P27800P",
+            "MOI3_EU_VWMQB_P33000P",
+            "MOI3_EU_SE_R9890L",
+            "MOI3_EU_SE_E9400L",
+            "MOI3_EU_SKMQB_P30603P",
+            "MOI3_RW_VWMQB_P33000P",
+            "MEN3_EU_SK370_P3355L",
+            "CNS3_CN_VW37W_R75700J",
+            "MHI3_ER_AU_P4398",
+            "MHI3_US_AU_P3696",
+            "MHI3_AS_AUASUV_P3873",
+            "MPR3_ER_AU_P3853",
+            "MPR3_ER_AU_P3695",
+            // MH2p and MMI 3G, same file, sections "MH2p" and "Audi MMI 3G".
+            "MH2p_ER_AU_P2873",
+            "MH2p_ER_AUG35_P2873",
+            "MH2p_ER_POG35_K2872",
+            "MH2p_US_PO416_P2656",
+            "MH2p_ER_VWG36_P2869",
+            "BBT_EU_P0029_D1",
+            "HNAV_US_K0133_3",
+            "HNAV_EU_K0257_6_D1",
+            "HN+_US_AU3G_K0942_6",
+            "HN+R_EU_AU_K0942_4",
+            "HN+R_US_AU_K1500_R",
         ];
         for s in examples {
             let train = parse(s);
@@ -769,6 +861,56 @@ mod tests {
         assert_eq!(build.kind(), BuildKind::P);
         assert_eq!(build.number(), 3301);
         assert_eq!(t.base(), "MHI2_ER_VWG11");
+    }
+
+    #[test]
+    fn decodes_mib3() {
+        let t = parse("MOI3_EU_VW_R9690L");
+        assert_eq!(t.family(), Family::Mib3Standard);
+        assert_eq!(t.supplier(), Supplier::Lg);
+        assert_eq!(t.brand().map(BrandVariant::as_str), Some("VW"));
+        let build = t.build().unwrap();
+        assert_eq!((build.kind(), build.digits()), (BuildKind::R, "9690"));
+        assert_eq!(build.suffix(), Some(BuildSuffix::L));
+        assert_eq!(t.base(), "MOI3_EU_VW");
+        assert_eq!(
+            parse("MOI3_EU_VWMQB_P33000P").supplier(),
+            Supplier::PrehJoynext
+        );
+        assert_eq!(parse("MHI3_ER_AU_P4398").family(), Family::Mib3High);
+        assert_eq!(parse("MPR3_ER_AU_P3853").family(), Family::Mib3Premium);
+        assert_eq!(parse("MEN3_EU_SK370_P3355L").family(), Family::Mib3Entry);
+        assert_eq!(
+            parse("MOI3_RW_VWMQB_P33000P").region(),
+            Some(&Region::Other("RW".into()))
+        );
+    }
+
+    #[test]
+    fn mmi3g_and_mh2p_keep_parts_after_the_build() {
+        let t = parse("HNav_EU_K0257_6_D1");
+        assert_eq!(t.family(), Family::AudiMmi3gHigh);
+        assert_eq!(t.region(), Some(&Region::Eu));
+        assert_eq!(t.build().unwrap().to_string(), "K0257");
+        assert_eq!(t.tail_parts(), ["6", "D1"]);
+        assert_eq!(t.base(), "HNAV_EU");
+        assert_eq!(t.to_string(), "HNAV_EU_K0257_6_D1");
+
+        let t = parse("BBT_EU_P0029_D1");
+        assert_eq!(t.family(), Family::AudiMmi3gBasic);
+        assert_eq!(t.build().unwrap().number(), 29);
+        assert_eq!(parse("BNav_EU_K0260_1_D1").family(), Family::AudiMmi3gBasic);
+
+        let t = parse("HN+_US_AU3G_K0942_6");
+        assert_eq!(t.family(), Family::AudiMmi3gPlus);
+        assert_eq!(t.raw_parts(), ["AU3G"]);
+        assert_eq!(t.tail_parts(), ["6"]);
+        assert_eq!(parse("HN+R_US_AU_K1500_R").tail_parts(), ["R"]);
+
+        let t = parse("MH2p_ER_AU_P2873_1");
+        assert_eq!(t.family(), Family::Mib2HighPlus);
+        assert_eq!(t.base(), "MH2p_ER_AU");
+        assert_eq!(t.tail_parts(), ["1"]);
     }
 
     #[test]
@@ -807,11 +949,11 @@ mod tests {
         assert_eq!(t.raw_parts(), ["AU"]);
         assert_eq!(t.build().unwrap().number(), 900);
 
-        let t = parse("MHI3_SOMETHING");
+        let t = parse("MBA3_SOMETHING");
         assert_eq!(t.region(), None);
         assert_eq!(t.build(), None);
         assert_eq!(t.raw_parts(), ["SOMETHING"]);
-        assert_eq!(t.to_string(), "MHI3_SOMETHING");
+        assert_eq!(t.to_string(), "MBA3_SOMETHING");
     }
 
     #[test]
@@ -909,7 +1051,7 @@ mod tests {
     }
 
     fn build() -> impl Strategy<Value = String> {
-        "[EKPRSekprs][0-9]{1,6}[TD]?"
+        "[EKPRSekprs][0-9]{1,6}[TDLPJ]?"
     }
 
     proptest! {

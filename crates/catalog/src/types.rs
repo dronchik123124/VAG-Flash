@@ -296,6 +296,10 @@ entity! {
         /// `*` is the only top-level folder.
         #[serde(default, skip_serializing_if = "Option::is_none")]
         pub unpack_root: Option<String>,
+        /// Glob for the name a browser saves the file under when it changes
+        /// with every download (`MMI3G-Toolkit-*.zip`).
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        pub download_name: Option<String>,
     }
 }
 
@@ -358,6 +362,10 @@ entity! {
         #[serde(default, skip_serializing_if = "Option::is_none")]
         #[cfg_attr(feature = "specta", specta(type = Option<f64>))]
         pub min_size: Option<u64>,
+        /// Bytes. The unit does not read larger drives (SDHC only, for example).
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        #[cfg_attr(feature = "specta", specta(type = Option<f64>))]
+        pub max_size: Option<u64>,
         /// Bytes.
         #[serde(default, skip_serializing_if = "Option::is_none")]
         pub cluster_size: Option<u32>,
@@ -383,6 +391,13 @@ entity! {
         pub expert_only: bool,
         #[serde(default, skip_serializing_if = "Vec::is_empty")]
         pub warnings: Vec<String>,
+        /// Paths that must exist on the drive after unpacking. Checks
+        /// bundles from web builders, which have no fixed checksum.
+        #[serde(default, skip_serializing_if = "Vec::is_empty")]
+        pub expect: Vec<String>,
+        /// A VAG FIX logo pack, validated for provenance and image size.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        pub logo_pack: Option<LogoPackSize>,
         #[serde(default, skip_serializing_if = "is_false")]
         pub verified: bool,
         /// Pages that state the version, sizes and checksums.
@@ -390,6 +405,14 @@ entity! {
         pub checked: Date,
         #[serde(default, skip_serializing_if = "Option::is_none")]
         pub todo: Option<String>,
+    }
+}
+
+keyword! {
+    /// 160x120 images for MIB2, 320x240 for MH2p.
+    pub enum LogoPackSize {
+        Mib2,
+        Mh2p,
     }
 }
 

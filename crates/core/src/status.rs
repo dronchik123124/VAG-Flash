@@ -115,7 +115,7 @@ mod tests {
             TrainStatus::NoData
         );
         assert_eq!(
-            train_status(&train("MHI3_SOMETHING"), KNOWN),
+            train_status(&train("MBA3_SOMETHING"), KNOWN),
             TrainStatus::NoData
         );
         let broken = [KnownBuild {

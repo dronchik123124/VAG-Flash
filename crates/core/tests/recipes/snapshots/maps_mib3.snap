@@ -1,0 +1,25 @@
+---
+source: crates/core/tests/recipes.rs
+info: maps_mib3.yaml
+---
+Ok:
+  packages:
+    - id: maps_moi3_eu
+      kind: maps
+      version: XX100
+      reason: goal
+      files:
+        - name: oi_xx100_eu.zip
+          size: 30000000000
+      medium:
+        role: maps
+        filesystem: exfat
+        mode: format
+      procedure: maps/mib3
+  procedures:
+    - maps/mib3
+  warnings:
+    - id: audi_only
+      severity: info
+    - id: mib3_firmware_dealer
+      severity: info

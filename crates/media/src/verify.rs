@@ -10,8 +10,9 @@ use crate::fat::Volume;
 use crate::manifest::{EntryKind, Manifest};
 
 /// Names macOS and Windows create on their own when they mount a volume.
-const OS_JUNK: &[&str] = &[
+pub(crate) const OS_JUNK: &[&str] = &[
     ".DS_Store",
+    ".metadata_never_index",
     ".Spotlight-V100",
     ".fseventsd",
     ".Trashes",
@@ -57,7 +58,7 @@ pub struct Unexpected {
     pub os_junk: bool,
 }
 
-fn is_os_junk(name: &str) -> bool {
+pub(crate) fn is_os_junk(name: &str) -> bool {
     name.starts_with("._") || OS_JUNK.iter().any(|j| j.eq_ignore_ascii_case(name))
 }
 

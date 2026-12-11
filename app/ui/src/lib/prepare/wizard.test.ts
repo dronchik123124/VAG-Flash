@@ -57,6 +57,7 @@ function job(overrides: Partial<JobView> = {}): JobView {
           cluster_size: null,
           packages: ['tb'],
           required_size: 11,
+          max_size: null,
           sizes_complete: true,
           writable: true
         },
@@ -69,6 +70,7 @@ function job(overrides: Partial<JobView> = {}): JobView {
           cluster_size: 4096,
           packages: ['maps'],
           required_size: 0,
+          max_size: null,
           sizes_complete: false,
           writable: true
         }

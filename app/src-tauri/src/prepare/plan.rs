@@ -197,8 +197,11 @@ pub struct PlannedDriveView {
     pub packages: Vec<String>,
     #[specta(type = specta_typescript::Number)]
     pub required_size: u64,
+    /// The largest card the unit reads, when it has a limit (SDHC slots).
+    #[specta(type = Option<specta_typescript::Number>)]
+    pub max_size: Option<u64>,
     pub sizes_complete: bool,
-    /// VAG FIX writes only FAT32 itself; other drives are prepared by hand.
+    /// FAT32 in either mode and exFAT in format mode; the rest is prepared by hand.
     pub writable: bool,
 }
 
@@ -257,8 +260,14 @@ fn catalog_severity(s: compat::Severity) -> Severity {
     }
 }
 
+/// FAT32 drives are written raw in either mode; exFAT drives only in format
+/// mode, through the OS formatter. NTFS and exFAT clean mode stay manual.
 pub fn writable(drive: &PlannedDrive) -> bool {
-    drive.filesystem == compat::Filesystem::Fat32
+    match drive.filesystem {
+        compat::Filesystem::Fat32 => true,
+        compat::Filesystem::Exfat => drive.mode == compat::MediumMode::Format,
+        compat::Filesystem::Ntfs => false,
+    }
 }
 
 pub fn planned_drive_view(index: usize, drive: &PlannedDrive) -> PlannedDriveView {
@@ -274,6 +283,7 @@ pub fn planned_drive_view(index: usize, drive: &PlannedDrive) -> PlannedDriveVie
         cluster_size: drive.cluster_size,
         packages: drive.packages.clone(),
         required_size: drive.required_size,
+        max_size: drive.max_size,
         sizes_complete: drive.sizes_complete,
         writable: writable(drive),
     }

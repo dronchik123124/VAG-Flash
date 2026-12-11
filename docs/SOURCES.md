@@ -2,7 +2,7 @@
 
 Everything VAG Flash downloads, links to or learns from, with its status on the date it was last checked. This file is the human-readable side of `catalog/sources`; keep the two in sync.
 
-Last full review: **2026-11-30**.
+Last full review: **2026-11-30**. MIB3, Audi MMI 3G and MH2p sources reviewed on **2026-12-11**.
 
 Status values: **up** (reachable and working), **limited** (works with login, rate limits or a bot checkpoint), **down** (unreachable), **stale** (reachable but no longer updated), **link only** (we point users there and never fetch automatically).
 
@@ -42,9 +42,9 @@ Known pitfall: at least one archive file was labelled with a different build tha
 | [olli991/mib-std2-pq-zr-toolbox](https://github.com/olli991/mib-std2-pq-zr-toolbox) | MIB2 Standard Technisat/Preh (MST2 PQ/ZR). Not Delphi. | MIT | v1.5.1 (2026-11-03) | SD, FAT32, over 1 GB; USB for some methods |
 | [jilleb/mib1-toolbox](https://github.com/jilleb/mib1-toolbox) | MIB1 High | MIT | none (last push 2020-05-27) | SD, FAT32 |
 | [jilleb/mib3-toolbox](https://github.com/jilleb/mib3-toolbox) | MIB3 | MIT | none (last push 2026-08-24) | Research scripts, not an installable toolbox |
-| [dspl1236/MMI3G-Toolkit](https://github.com/dspl1236/MMI3G-Toolkit) | Audi MMI 3G High, 3G+, VW RNS-850 | MIT | payload pre-releases only (2026-04-25) | SDHC up to 32 GB, FAT32. Has a web card builder. |
-| [LawPaul/MH2p_SD_ModKit](https://github.com/LawPaul/MH2p_SD_ModKit) | MH2p (Audi MIB2+ High, Touareg, Porsche PCM5) | CC BY-NC-SA 4.0 | none (last push 2025-03-04) | SD or USB, FAT32, under 32 GB recommended. Web bundle builder. |
-| [t0chk/Q3Team-MH2p-GEM](https://github.com/t0chk/Q3Team-MH2p-GEM) | MH2p | CC BY-NC-SA 4.0 | 3.7.0 (2026-02-08) | SD, FAT32 |
+| [dspl1236/MMI3G-Toolkit](https://github.com/dspl1236/MMI3G-Toolkit) | Audi MMI 3G High, 3G+, VW RNS-850 | MIT | payload pre-releases only (2026-04-25), never used | SDHC up to 32 GB, FAT32. Cards come from the [web builder](https://pages.hausofdub.com/dspl1236/MMI3G-Toolkit/), which saves `MMI3G-Toolkit-<date>.zip` with `copie_scr.sh` and `run.sh` at the root (checked 2026-12-11). Its `robots.txt` blocks AI crawlers, so it is browser-only. |
+| [LawPaul/MH2p_SD_ModKit](https://github.com/LawPaul/MH2p_SD_ModKit) | MH2p (Audi MIB2+ High, Touareg, Porsche PCM5) | CC BY-NC-SA 4.0 | none (last push 2025-03-04) | SD or USB, FAT32 with `Data` and `Meta` at the root; drives over 32 GB work once formatted FAT32. The [web builder](https://lawpaul.github.io/MH2p_SD_ModKit_Site/) saves `MH2p_ModKit_Mods_Bundle.zip` (checked 2026-12-11). |
+| [t0chk/Q3Team-MH2p-GEM](https://github.com/t0chk/Q3Team-MH2p-GEM) | MH2p | CC BY-NC-SA 4.0 | 3.7.0 (2026-02-08) | SD, FAT32. Its GEM screen "RSDB Q3Team" backs up and installs `VW_STL_DB.sqlite` from the card root (`Storage/gemfiles/scripts/q3t_update_rsdb.sh`, read 2026-12-11). |
 | [superkolos/Audi-MIB2-Toolbox](https://github.com/superkolos/Audi-MIB2-Toolbox) | Audi MHI2 | CC0-1.0 | none (last push 2021) | SD, FAT32 |
 
 No project publishes a machine-readable compatibility list. VAG Flash keeps its own table keyed by train prefix and fetches release tags and dates live from the GitHub API, cached to stay under the anonymous rate limit.
@@ -61,8 +61,8 @@ Because of the non-commercial clauses on M.I.B. and the MH2p kits, VAG Flash dow
 |---|---|---|---|---|
 | MIB2 Standard (Discover Media 2, Amundsen, Navi System) | TomTom | 2710 / V24 ("2027"), June 2026 | EU-AS about 16 GB; ECE 2 and ECE 7 about 7 GB each | In EU-AS, ECE 2 and ECE 7 |
 | MIB2 High / MIB2.5 (Discover Pro, Columbus, Navi System Plus, Audi MHI2) | HERE | P470 ("2027"), August 2026 (`P470_N60S5MIBH3_EU.7z`); RoW 453 in September 2026 | about 15 GB | Navigable in HERE routing; depth on the head unit unverified |
-| MIB3 | HERE | `OI_P177_EU_202630_Offline_Update.zip` ("ECE 2026.06"), August 2026 | 29.2 GB | Included in EU |
-| Audi MMI 3G+ | — | 2023 Europe (part 8R0060884KL) | — | End of life reported, unverified |
+| MIB3 (MOI3) | HERE | `OI_P177_EU_202630_Offline_Update.zip` ("ECE 2026.06"), August 2026 | 31,362,367,193 bytes; 32,670,401,824 bytes unpacked | Included in EU |
+| Audi MMI 3G+ | — | Europe 6.36.0 (part 8R0051884KL, seen on a reseller page 2023-03-17) | — | Dealer SD card only: Audi TSB 2037809/4 says MMI 3G+ has no myAudi map download. Link only. |
 
 Map releases come out twice a year, around June and November. The best release tracker is the [seatcupra.net MIB2 maps resource](https://www.seatcupra.net/forums/resources/updating-the-inbuilt-mib2-satnav-mib2-tricks-and-mib1.60/) and its [MIB3 counterpart](https://www.seatcupra.net/forums/threads/updating-the-inbuilt-mib3-mib-4-satnav-offline.472408/).
 
@@ -79,12 +79,15 @@ Map releases come out twice a year, around June and November. The best release t
 
 Direct hosts as checked on 2026-12-05 (HEAD requests, no listing on any of them, no published checksums): `navigation-maps.volkswagen.com` serves `P470_N60S5MIBH3_EU.7z` (15,343,840,520 bytes) and `DiscoverMedia2_EU-AS_2710_V24.7z` (17,893,328,354 bytes) under `/vw-maps/Update_25_26/`; the Lighthouse Labs CDN returns the same length, date and ETag under the same `/vw-maps/` path. The Škoda Azure container still holds only the previous releases (`STD2_2610_EU_AS_2026.zip`, `HIGH2_P450_EU_202625.zip`). `infotainment-cdn.skoda-auto.com` did not answer. The catalog map entries use these two VW files.
 
+Checked on 2026-12-11: `OI_P177_EU_202630_Offline_Update.zip` sits in the same Škoda Azure container and behind `download.updateportal.skoda-auto.com/maps/` (31,362,367,193 bytes, Last-Modified 2026-08-19, same ETag on both); the VW host returns 404 for it. Neither host has a `robots.txt`. One range request for the last 4 MiB read the zip's central directory: 6,959 entries, `PACKAGE.SLIST` and the `MIB31_EU.ROOT` and `MIB31_EU*.UR*` folders at the root, largest file 1,077,792,768 bytes, so the archive root is the stick root. MHI3 and MPR3 units use `P1420_MIB3_EU.7z` on the VW host (28,662,623,347 bytes, 2025-05-27), which is not in the catalog yet.
+
 Official install guides that VAG Flash instructions are based on:
 
 - [Discover Pro, January 2023](https://app-connect.volkswagen.com/mapupdates/manuals/Discover_Pro_Januar_2023.pdf) (German): card of at least 64 GB, exFAT or NTFS, no other files on it, up to 4 hours with the ignition on, resumes after interruption, warns about hidden macOS files.
 - [Discover Pro, November 2020](https://app-connect.volkswagen.com/mapupdates/manuals/Discover_Pro_November_2020.pdf) (English, checked 2026-12-05): card of at least 32 GB, exFAT or NTFS, MENU > Setup > Version information > Update software, up to 4 hours, resumes after interruption.
 - [Discover Media Gen.2, November 2020](https://app-connect.volkswagen.com/mapupdates/manuals/Discover_Media_Gen.2_November_2020.pdf) (checked 2026-12-05): approved SD-CDA card in slot 2, delete all files or reformat as FAT32 with 4096-byte clusters, macOS hidden files break recognition.
-- [Discover Pro Gen.3](https://www.myvolkswagen.net/weatweb/feature-apps/nmu/assets/installationGuides/en/discoverProGen3-en-202045.pdf): USB-C stick of at least 32 GB, exFAT or NTFS, installs in the background.
+- [Discover Pro Gen.3](https://www.myvolkswagen.net/weatweb/feature-apps/nmu/assets/installationGuides/en/discoverProGen3-en-202045.pdf) (read 2026-12-11): USB-C stick of at least 32 GB, exFAT or NTFS, no other files, starts by itself in the background with the ignition on, resumes after interruption, check under MENU > Setup > Version information > Navigation database, warns about hidden macOS files.
+- [Škoda Map updates, Infotainment 10" and 13" MIB3](https://updateportal.skoda-auto.com/Download/Map-updates-mib3.pdf) (02.2026, read 2026-12-11): stick of at least 64 GB, exFAT, empty, contents of the zip at the root, front USB port only, the car updates map regions while driving, leave the stick plugged in, do not change the folders.
 
 No Ukrainian or OpenStreetMap-based map product exists for MIB units. MIB3 map data is signed. Phone projection is the practical alternative.
 
@@ -129,7 +132,7 @@ Personal POI is supported on MIB2 Standard and MIB2 High (VW, Škoda, SEAT, Audi
 
 | Source | Type | License | Ukraine | Notes |
 |---|---|---|---|---|
-| [phonostar VW logo database](https://www.phonostar.de/vw) | Official logo database for MIB2 (MQB2) and MIB3 (MQB3) | VW radio systems only | unverified | `MQB2_Europe_v1.10.70.zip`, 103 MB, 2026-10-15. Installed through the normal software update menu. |
+| [phonostar VW logo database](https://www.phonostar.de/vw) | Official logo database for MIB2 (MQB2) and MIB3 (MQB3) | VW radio systems only | unverified | `MQB2_Europe_v1.10.70.zip`, 103 MB, 2026-10-15. MIB3: `MQB3_LGe_Europe_v1.31.70.zip` (194,669,416 bytes, 2026-10-15, LG units) and `MQB3_JND_Europe_v1.31.70.zip` (194,695,738 bytes, 2026-11-26, Preh/Joynext units) under `/download/vw/` (HEAD, 2026-12-11). The [guide](https://www.phonostar.de/download/vw/MQB3_Stationlogos_CustomerUpdate.pdf): FAT32 stick of at least 512 MB with `Data` and `Meta` at the root, unit started, insert, touch "Start". `robots.txt` only disallows a podcast path. |
 | [Škoda radio logo pack UKR](https://updateportal.skoda-auto.com/Download/RadioLogos/UKR_20200331.zip) | Image pack for manual import | Škoda terms | yes, 2020 data | Predates 2022 rebrands. Contents not checked. |
 | [FM-DX maps API](https://maps.fmdx.org/api/?qth=50.45,30.52) | Transmitters with PI, frequency and PS name | unstated | 1,937 active entries, 1,015 with a real PI | Only 226 distinct PI values, many reused. Includes Russian 7xxx PI codes in occupied territories, which must be filtered out. |
 | [tef.noobish.eu/logos/UKR](https://tef.noobish.eu/logos/UKR/) | About 280 logos keyed by PI | unlicensed | yes | Includes occupation stations. Reference only. |
@@ -156,7 +159,7 @@ How logos work per family is summarised in [PLAN.md](PLAN.md#radio-station-logos
 
 ### Station logo database format
 
-Read from the guide "Mod Database SQLite radio logos stations" (Mich795, v1.01, 2022-04-02, tested on MHI2), the PDF attached to the MIB wiki page [How to mod Radio station logo database](https://github.com/LateAlways/mibwiki-mirror/tree/main/docs/General%20information/RadioStationLogo%20%20RSDB/How%20to%20mod%20Radio%20station%20logo%20database); checked 2026-12-07. The file is `VW_STL_DB.sqlite` (`STL_DB.sqlite` on MH2p and MS2p). VAG Flash never ships or downloads it; the user supplies their own copy.
+Read from the guide "Mod Database SQLite radio logos stations" (Mich795, v1.01, 2022-04-02, tested on MHI2), the PDF attached to the MIB wiki page [How to mod Radio station logo database](https://github.com/LateAlways/mibwiki-mirror/tree/main/docs/General%20information/RadioStationLogo%20%20RSDB/How%20to%20mod%20Radio%20station%20logo%20database); checked 2026-12-07. The file is `VW_STL_DB.sqlite` (`STL_DB.sqlite` on MH2p and MS2p according to the wiki; the Q3Team MH2p script expects `VW_STL_DB.sqlite` at the card root, so the name on MH2p is unsettled). The wiki gives 320x240 logos for MH2p, MS2p and MOI3. VAG Flash never ships or downloads it; the user supplies their own copy.
 
 - `Stations`: `stationId`, `country`, `ecc`, `piSid`, `linkedPi`, `ensembleId`, `scidi`, `subChannelId`, `frequency`, `longName`, `shortName`, `type` (`FM` or `DAB`), `logoId`, `regionalScope`, `networkStatus`, `gpsPosition`, `power`, `height`. FM rows hold the PI in `piSid` as a decimal number and the frequency in kHz (99.8 MHz is `99800`); `linkedPi`, `ensembleId`, `scidi` and `subChannelId` are -1. DAB rows hold the service id in `piSid`, the ensemble id in `ensembleId` and -1 in `frequency`. Several rows of one station share a `logoId`. The guide's screenshots show `longName` empty and the station name in `shortName`.
 - `StationLogos`: `logoId`, `country`, `isOnPreset`, `fileName`, `stationLogo` (PNG blob). New logos use -1 in `country` and `fileName`. The guide imports 320x240 PNGs and says the unit reduces them to 160x120; the screenshots of existing rows show 320x240 as well.
@@ -200,7 +203,7 @@ MIB Vault has Gracenote folder pages (`/files/MHI2%20-%20HARMAN/Gracenote`) but 
 | [seatcupra.net](https://www.seatcupra.net/forums/) | English | Allowed | Terms unverified | Map release tracking, MIB2 STD threads. |
 | [briskoda.net](https://www.briskoda.net/forums/) | English | Allowed | Terms unverified | Škoda units. |
 | [forums.ross-tech.com](https://forums.ross-tech.com/) | English | Allowed except SEO bots | Users keep copyright | Adaptation channels, fault codes. |
-| Official VW and Audi guides, NHTSA-published TSBs | English, German | Fetchable | Copyrighted, citable | Authoritative card, map and recovery rules. |
+| Official VW and Audi guides, NHTSA-published TSBs | English, German | Fetchable | Copyrighted, citable | Authoritative card, map and recovery rules. Read 2026-12-11: VW 91-23-03 (MIB3 System Information and dealer service mode), Audi 2053598 (Menu > Setup MMI > Version Information), 2037809/4 and /10 (MMI 3G+ maps dealer only, no SDXC), 2047812/7 (SD Creator), 2068233/3 (MH2p needs 2711, 2716 or 2718 before the update). |
 
 `cargo xtask notes draft` (checked 2026-12-11) fetches one page only when its site is a source in `catalog/data/sources.yaml` with `robots_allowed: true` and `access: auto`. Before the page it reads the live `robots.txt` (as `VAG-FIX-notes/<version>`, falling back to the `*` group), stops on a disallow or on `Content-Signal: ai-input=no`, and waits a few seconds. Redirects to another host are not followed. For driver.top it sends the post and the comment texts with every commenter name on the page replaced by `[user]`; other sites get the page's readable text. Drafts go to `catalog/data/notes/drafts/`, which the app never loads.
 

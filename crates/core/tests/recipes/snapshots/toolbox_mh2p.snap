@@ -1,0 +1,24 @@
+---
+source: crates/core/tests/recipes.rs
+info: toolbox_mh2p.yaml
+---
+Ok:
+  packages:
+    - id: tb_mh2p
+      kind: toolbox
+      version: builder
+      reason: goal
+      files:
+        - name: mh2p-bundle.zip
+      medium:
+        role: toolbox
+        filesystem: fat32
+        mode: format
+      procedure: toolbox/mh2p
+  procedures:
+    - toolbox/mh2p
+  warnings:
+    - id: toolbox_gone_after_flash
+      severity: danger
+    - id: audi_only
+      severity: info

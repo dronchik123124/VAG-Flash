@@ -75,6 +75,15 @@ pub enum Operation {
     /// Read only: the label and size of the FAT32 volume, for the user to
     /// confirm before a [`Operation::Clean`] job.
     ReadIdentity,
+    /// One exFAT partition made by the OS formatter, then the files through
+    /// the mounted volume. Runs through [`crate::run_exfat`].
+    FormatExfat {
+        label: String,
+        #[serde(default)]
+        backup_markers: Vec<String>,
+        #[serde(default)]
+        saved_backup: Option<PathBuf>,
+    },
 }
 
 /// [`VolumeIdentity`] as it crosses the process boundary.
@@ -125,6 +134,9 @@ pub enum JobError {
     AuthorizationDenied,
     #[error("{0}")]
     Unmount(String),
+    /// The OS formatter or a mount command failed.
+    #[error("{0}")]
+    OsFormat(String),
     #[error(transparent)]
     Media(#[from] MediaError),
     /// A failure reported by the writer process.
@@ -146,6 +158,7 @@ impl JobError {
             JobError::StagingChanged => "staging_changed".into(),
             JobError::AuthorizationDenied => "authorization_denied".into(),
             JobError::Unmount(_) => "unmount_failed".into(),
+            JobError::OsFormat(_) => "os_format_failed".into(),
             JobError::Media(e) => e.code().into(),
             JobError::Helper { code, .. } => code.clone(),
             JobError::Protocol(_) => "writer_protocol".into(),
@@ -187,7 +200,7 @@ fn random_id() -> u64 {
     hasher.finish()
 }
 
-fn check_manifest(actual: &Manifest, job: &Job) -> Result<(), JobError> {
+pub(crate) fn check_manifest(actual: &Manifest, job: &Job) -> Result<(), JobError> {
     if actual.sorted() != job.manifest.sorted() {
         return Err(JobError::StagingChanged);
     }
@@ -213,6 +226,9 @@ pub fn run_on_device<D: BlockDevice>(
     };
 
     match &job.operation {
+        Operation::FormatExfat { .. } => Err(JobError::Protocol(
+            "exFAT jobs go through the mounted volume, not the raw device".into(),
+        )),
         Operation::SaveBackup {
             markers,
             destination,

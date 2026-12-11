@@ -1,0 +1,33 @@
+id: mmi3g_toolkit_card
+kind: toolbox
+name:
+  en: MMI3G-Toolkit card (dspl1236)
+  uk: Карта MMI3G-Toolkit (dspl1236)
+version: builder
+files:
+  - name: MMI3G-Toolkit.zip
+    # The builder puts the build date in the name.
+    download_name: "MMI3G-Toolkit-*.zip"
+sources:
+  - source: mmi3g_toolkit_builder
+    url: https://pages.hausofdub.com/dspl1236/MMI3G-Toolkit/
+compatible:
+  trains: ["HNAV_*", "HN+_*", "HN+R_*"]
+medium:
+  role: toolbox
+  filesystem: fat32
+  mode: format
+  # The unit reads SDHC only: no SDXC card passes, every SDHC card does.
+  max_size: 34359738368
+procedure: toolbox/mmi3g-toolkit-install
+# copie_scr.sh is the launcher the unit looks for; run.sh is what the builder generates from the picked modules.
+expect: [copie_scr.sh, run.sh]
+citations:
+  - source: mmi3g_toolkit
+    url: https://github.com/dspl1236/MMI3G-Toolkit/blob/main/README.md
+  - source: mmi3g_toolkit
+    url: https://github.com/dspl1236/MMI3G-Toolkit/blob/main/docs/SUPPORTED_VEHICLES.md
+  - source: nhtsa_tsb
+    url: https://static.nhtsa.gov/odi/tsbs/2023/MC-10233737-0001.pdf
+checked: 2026-12-11
+todo: "The card is built in the browser from the modules the user picks, so there is no fixed size or checksum; the import checks the name pattern and the paths in expect. The GitHub releases hold payloads only and are never offered. Audi TSB 2037809/10 says SDXC cards do not work in MMI 3G+. 3G Basic is not in the Toolkit's table and stays out."

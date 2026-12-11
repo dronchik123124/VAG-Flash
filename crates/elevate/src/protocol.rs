@@ -33,21 +33,33 @@ pub fn send_job(output: &mut impl Write, job: &Job) -> io::Result<()> {
 /// The writer side: reads the job, validates it against a fresh drive list,
 /// opens the device and runs the job, reporting everything on `output`.
 pub fn serve<D: BlockDevice>(
+    input: impl BufRead,
+    output: impl Write,
+    list: impl FnOnce() -> Result<Vec<DriveInfo>, MediaError>,
+    open: impl FnOnce(&Job) -> Result<D, JobError>,
+) -> io::Result<()> {
+    serve_with(input, output, list, |job, _, progress| {
+        run_on_device(job, open(job)?, progress)
+    })
+}
+
+/// [`serve`] with the job run by `run`, which gets the validated drive.
+pub fn serve_with(
     mut input: impl BufRead,
     mut output: impl Write,
     list: impl FnOnce() -> Result<Vec<DriveInfo>, MediaError>,
-    open: impl FnOnce(&Job) -> Result<D, JobError>,
+    run: impl FnOnce(&Job, &DriveInfo, &mut dyn FnMut(Stage, u64, u64)) -> Result<JobReport, JobError>,
 ) -> io::Result<()> {
     let result = (|| {
         let mut line = String::new();
         input.read_line(&mut line)?;
         let job: Job =
             serde_json::from_str(&line).map_err(|e| JobError::Protocol(e.to_string()))?;
-        validate(&job, &list()?)?;
-        let device = open(&job)?;
+        let drives = list()?;
+        let drive = validate(&job, &drives)?;
         // A lost app connection must not stop a write halfway, so send
         // failures during progress are ignored.
-        run_on_device(&job, device, &mut |stage, done, total| {
+        run(&job, drive, &mut |stage, done, total| {
             let _ = send(&mut output, &Message::Progress { stage, done, total });
         })
     })();

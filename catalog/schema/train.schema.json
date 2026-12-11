@@ -31,7 +31,7 @@
       "items": {
         "type": "string",
         "minLength": 1,
-        "pattern": "^[EKPRS][0-9]{1,6}[TD]?$"
+        "pattern": "^[EKPRS][0-9]{1,6}[TDLPJ]?$"
       },
       "uniqueItems": true
     },

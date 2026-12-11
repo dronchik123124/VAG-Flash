@@ -11,14 +11,16 @@ mod error;
 mod fat;
 mod manifest;
 mod mbr;
+mod mounted;
 mod raw;
 mod verify;
 mod writer;
 
 pub use aligned::{Aligned, DeviceRange};
 pub use backup::{
-    BACKUP_FILES, BACKUP_MANIFEST, SavedBackup, check_backup_saved, find_backups, list_backups,
-    new_backup_folder, save_backup, verify_saved_backup,
+    BACKUP_FILES, BACKUP_MANIFEST, SavedBackup, check_backup_saved, check_backup_saved_mounted,
+    find_backups, find_backups_mounted, list_backups, new_backup_folder, save_backup,
+    verify_saved_backup,
 };
 pub use block::{BlockDevice, ImageFile, MemoryDevice};
 pub use capacity::{CAPACITY_BLOCK_SIZE, CAPACITY_BLOCKS, check_capacity};
@@ -36,6 +38,10 @@ pub use mbr::{
     ALIGNMENT, PARTITION_TYPE_FAT32_LBA, Partition, plan_partition, read_partition,
     write_partition_table,
 };
+pub use mounted::{copy_tree, sweep_junk, verify_tree};
 pub use raw::RawDevice;
 pub use verify::{Mismatch, MismatchKind, Unexpected, VerifyReport, verify_volume};
-pub use writer::{MAX_FILE_SIZE, TreePlan, check_name, hash_tree, plan_tree, write_tree};
+pub use writer::{
+    MAX_FILE_SIZE, TreePlan, TreeTarget, check_name, hash_tree, plan_tree, plan_tree_for,
+    write_tree,
+};

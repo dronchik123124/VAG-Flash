@@ -2,6 +2,9 @@
 //! macOS, an elevated helper process on Windows. Both run the same
 //! [`run_on_device`] that tests run against image files.
 
+#[cfg(target_os = "macos")]
+mod diskutil;
+mod exfat;
 mod job;
 #[cfg(target_os = "macos")]
 mod macos;
@@ -13,10 +16,11 @@ mod windows;
 
 use std::path::Path;
 
+pub use exfat::{ExfatHost, run_exfat};
 pub use job::{
     Identity, Job, JobError, JobReport, Operation, Stage, Target, run_on_device, validate,
 };
-pub use protocol::{Message, receive, send, send_job, serve};
+pub use protocol::{Message, receive, send, send_job, serve, serve_with};
 #[cfg(windows)]
 pub use windows::{valid_pipe_name, writer_main};
 
@@ -30,6 +34,9 @@ pub fn run_privileged(
     #[cfg(target_os = "macos")]
     {
         let _ = helper;
+        if matches!(job.operation, Operation::FormatExfat { .. }) {
+            return macos::run_exfat(job, progress);
+        }
         macos::run_privileged(job, progress)
     }
     #[cfg(windows)]

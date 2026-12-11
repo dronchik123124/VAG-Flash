@@ -52,6 +52,9 @@ pub struct PlannedDrive {
     /// False when the catalog has no size for at least one file, so the
     /// required size is a lower bound.
     pub sizes_complete: bool,
+    /// Bytes: the smallest `max_size` of the packages, if any states one.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub max_size: Option<u64>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Default, Serialize, Deserialize)]
@@ -204,6 +207,11 @@ fn drive(group: Group<'_>, label: Option<String>) -> PlannedDrive {
         .filter_map(|p| p.medium.min_size)
         .max()
         .unwrap_or(0);
+    let max_size = group
+        .packages
+        .iter()
+        .filter_map(|p| p.medium.max_size)
+        .min();
     let cluster_size = match (group.mode, group.filesystem) {
         (MediumMode::Format, Filesystem::Fat32) => {
             Some(group.cluster_size.unwrap_or(DEFAULT_CLUSTER_SIZE))
@@ -223,6 +231,7 @@ fn drive(group: Group<'_>, label: Option<String>) -> PlannedDrive {
         required_size: content_size
             .saturating_add(content_size.div_ceil(10))
             .max(min_size),
+        max_size,
     }
 }
 
@@ -254,6 +263,7 @@ mod tests {
                 role,
                 filesystem: Filesystem::Fat32,
                 min_size: None,
+                max_size: None,
                 cluster_size: None,
                 mode: MediumMode::Format,
             },

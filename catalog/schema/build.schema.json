@@ -29,7 +29,7 @@
     "number": {
       "type": "string",
       "minLength": 1,
-      "pattern": "^[0-9]{1,6}[TD]?$",
+      "pattern": "^[0-9]{1,6}[TDLPJ]?$",
       "description": "Digits as written, with the MIB2 Standard supplier letter if any."
     },
     "mu_version": {

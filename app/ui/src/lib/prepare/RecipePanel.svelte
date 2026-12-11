@@ -87,6 +87,9 @@
                   ? m['prepare.drive_needs']({ size: size(drive.required_size) })
                   : m['prepare.drive_needs_unknown']()}
               </span>
+              {#if drive.max_size != null}
+                <span>{m['prepare.drive_max']({ size: size(drive.max_size) })}</span>
+              {/if}
               {#if drive.label}
                 <span class="mono">{drive.label}</span>
               {/if}

@@ -1,0 +1,77 @@
+id: logos/mh2p-station-db
+title:
+  en: Install a radio station logo database on MH2p
+  uk: Встановлення бази логотипів радіостанцій на MH2p
+applies_to:
+  families: [mib2_high_plus]
+steps:
+  - id: requirements
+    type: prepare
+    text:
+      en: This needs the Q3Team GEM screens on the unit (a ModKit fork) and the green engineering menu, which needs developer mode and FEC 00000700 in 5F. The database file VW_STL_DB.sqlite must sit at the root of the card, with logos at 320 by 240.
+      uk: Для цього на магнітолі мають бути екрани GEM від Q3Team (форк ModKit) і зелене інженерне меню, для якого потрібні режим розробника та FEC 00000700 у 5F. Файл бази VW_STL_DB.sqlite має лежати в корені карти, логотипи в ньому — 320 на 240.
+    sources:
+      - https://github.com/t0chk/Q3Team-MH2p-GEM/blob/main/README.md
+      - https://github.com/t0chk/Q3Team-MH2p-GEM/blob/main/Storage/gemfiles/scripts/q3t_update_rsdb.sh
+      - https://github.com/LateAlways/mibwiki-mirror/blob/main/docs/General%20information/Useful%20documents/Key%20combinations%20and%20shortcuts/index.md
+      - https://github.com/LateAlways/mibwiki-mirror/blob/main/docs/General%20information/RadioStationLogo%20%20RSDB/index.md
+  - id: insert
+    type: car_action
+    text:
+      en: With the unit running, insert the card and open the green engineering menu with two fingers in the lower-right corner of the screen.
+      uk: Коли магнітола працює, вставте карту й відкрийте зелене інженерне меню двома пальцями в нижньому правому куті екрана.
+    sources:
+      - https://github.com/LateAlways/mibwiki-mirror/blob/main/docs/General%20information/Useful%20documents/Key%20combinations%20and%20shortcuts/index.md
+  - id: backup
+    type: menu_path
+    text:
+      en: Open "RSDB Q3Team" and run "Backup RSDB (radiostation logo database) to SD/USB" first. The current database is copied to the backup folder on the card.
+      uk: Відкрийте "RSDB Q3Team" і спершу запустіть "Backup RSDB (radiostation logo database) to SD/USB". Поточна база скопіюється в папку backup на карті.
+    menu: ["RSDB Q3Team", "Backup RSDB (radiostation logo database) to SD/USB"]
+    sources:
+      - https://github.com/t0chk/Q3Team-MH2p-GEM/blob/main/Storage/gemfiles/q3t_rsdb.esd
+      - https://github.com/t0chk/Q3Team-MH2p-GEM/blob/main/Storage/gemfiles/scripts/q3t_backup_rsdb.sh
+  - id: update
+    type: menu_path
+    text:
+      en: Run "Update Radiostation logo database (RSDB) from SD/USB". The script copies VW_STL_DB.sqlite from the card to the unit.
+      uk: Запустіть "Update Radiostation logo database (RSDB) from SD/USB". Скрипт скопіює VW_STL_DB.sqlite з карти на магнітолу.
+    menu: ["RSDB Q3Team", "Update Radiostation logo database (RSDB) from SD/USB"]
+    sources:
+      - https://github.com/t0chk/Q3Team-MH2p-GEM/blob/main/Storage/gemfiles/q3t_rsdb.esd
+      - https://github.com/t0chk/Q3Team-MH2p-GEM/blob/main/Storage/gemfiles/scripts/q3t_update_rsdb.sh
+  - id: reboot
+    type: car_action
+    text:
+      en: Restart the unit by holding the volume knob for 10 seconds.
+      uk: Перезапустіть магнітолу, утримуючи регулятор гучності 10 секунд.
+    sources:
+      - https://github.com/LateAlways/mibwiki-mirror/blob/main/docs/General%20information/Useful%20documents/Key%20combinations%20and%20shortcuts/index.md
+if_it_fails:
+  steps:
+    - id: restore
+      type: decision
+      text:
+        en: To go back, copy the file from the backup folder to the root of the card and run the update entry again.
+        uk: Щоб повернутися, скопіюйте файл із папки backup у корінь карти й знову запустіть пункт оновлення.
+      sources:
+        - https://github.com/t0chk/Q3Team-MH2p-GEM/blob/main/Storage/gemfiles/scripts/q3t_backup_rsdb.sh
+        - https://github.com/t0chk/Q3Team-MH2p-GEM/blob/main/Storage/gemfiles/scripts/q3t_update_rsdb.sh
+after_update:
+  steps:
+    - id: presets
+      type: car_action
+      text:
+        en: If logos are missing, save the radio presets again so the logos are taken from the new database.
+        uk: Якщо логотипів немає, збережіть радіостанції ще раз, щоб логотипи підтягнулися з нової бази.
+      sources:
+        - https://github.com/LateAlways/mibwiki-mirror/blob/main/docs/General%20information/RadioStationLogo%20%20RSDB/index.md
+sources:
+  - source: q3team_mh2p_gem
+    url: https://github.com/t0chk/Q3Team-MH2p-GEM/blob/main/README.md
+  - source: mibwiki_mirror
+    url: https://github.com/LateAlways/mibwiki-mirror/blob/main/docs/General%20information/RadioStationLogo%20%20RSDB/index.md
+  - source: mibwiki_mirror
+    url: https://github.com/LateAlways/mibwiki-mirror/blob/main/docs/General%20information/Useful%20documents/Key%20combinations%20and%20shortcuts/index.md
+checked: 2026-12-11
+todo: "No package builds this card yet: the station database builder (vagflash-content, 320 by 240 for MH2p) has no Prepare flow, and the LawPaul ModKit has no RSDB screen. The menu entries are the labels in q3t_rsdb.esd; the GEM screen name is RSDB Q3Team. Restore is our reading of the two scripts. Not tried on a unit."

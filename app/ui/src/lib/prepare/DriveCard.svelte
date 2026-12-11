@@ -115,6 +115,9 @@
     {planned.sizes_complete
       ? m['prepare.drive_needs']({ size: size(planned.required_size) })
       : m['prepare.drive_needs_unknown']()}
+    {#if planned.max_size != null}
+      · {m['prepare.drive_max']({ size: size(planned.max_size) })}
+    {/if}
     {#if planned.label}
       · <span class="mono">{planned.label}</span>
     {/if}
@@ -173,8 +176,10 @@
     {/if}
 
     {#if drive}
-      {#if planned.mode === 'format'}
+      {#if planned.mode === 'format' && planned.filesystem === 'fat32'}
         <Checkbox label={m['drives.capacity_check']()} bind:checked={capacityCheck} />
+      {:else if planned.filesystem === 'exfat'}
+        <p class="muted">{m['prepare.exfat_note']()}</p>
       {/if}
       {#if work?.identity}
         <Alert tone="info" title={m['prepare.identity_found']()}>

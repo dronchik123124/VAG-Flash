@@ -328,6 +328,10 @@ pub fn job_error(error: &JobError) -> CommandError {
         JobError::Media(MediaError::BackupNotSaved { found }) => {
             base.with("found", found.join(", "))
         }
+        JobError::OsFormat(detail) => base.with("detail", detail),
+        JobError::Helper { code, detail } if code == "os_format_failed" => {
+            base.with("detail", detail)
+        }
         _ => base,
     }
 }
@@ -667,6 +671,9 @@ mod tests {
 
     #[test]
     fn errors_keep_their_code_and_useful_params() {
+        let err = job_error(&JobError::OsFormat("diskutil eraseDisk: busy".into()));
+        assert_eq!(err.code, "os_format_failed");
+        assert!(format!("{err:?}").contains("diskutil eraseDisk: busy"));
         let err = job_error(&JobError::DriveChanged { field: "size" });
         assert_eq!(err.code, "drive_changed");
         assert_eq!(err.params["field"], "size");

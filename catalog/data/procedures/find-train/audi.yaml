@@ -23,6 +23,25 @@ steps:
     sources:
       - https://github.com/LateAlways/mibwiki-mirror/blob/main/docs/General%20information/Useful%20documents/Key%20combinations%20and%20shortcuts/index.md
       - https://github.com/Mr-MIBonk/M.I.B._More-Incredible-Bash/wiki/%22hidden-menus%22---key-combinations
+  - id: mmi3g
+    type: menu_path
+    text:
+      en: On MMI 3G and 3G+, open Menu, Setup MMI, Version Information. The train starts with HNav, HN+ or HN+R.
+      uk: На MMI 3G і 3G+ відкрийте Menu, Setup MMI, Version Information. Трейн починається з HNav, HN+ або HN+R.
+    menu: ["Menu", "Setup MMI", "Version Information"]
+    when:
+      families: [audi_mmi3g_high, audi_mmi3g_plus, audi_mmi3g_basic]
+    sources:
+      - https://static.nhtsa.gov/odi/tsbs/2019/MC-10155669-9999.pdf
+  - id: mh2p
+    type: menu_path
+    text:
+      en: On MIB2+ (MH2p), open the red engineering menu with two fingers in the upper-right corner of the screen. The train starts with MH2p.
+      uk: На MIB2+ (MH2p) відкрийте червоне інженерне меню двома пальцями у верхньому правому куті екрана. Трейн починається з MH2p.
+    when:
+      families: [mib2_high_plus]
+    sources:
+      - https://github.com/LateAlways/mibwiki-mirror/blob/main/docs/General%20information/Useful%20documents/Key%20combinations%20and%20shortcuts/index.md
   - id: write_down
     type: check
     text:
@@ -33,7 +52,9 @@ steps:
 sources:
   - source: mibwiki_mirror
     url: https://github.com/LateAlways/mibwiki-mirror/blob/main/docs/General%20information/Useful%20documents/Key%20combinations%20and%20shortcuts/index.md
+  - source: nhtsa_tsb
+    url: https://static.nhtsa.gov/odi/tsbs/2019/MC-10155669-9999.pdf
   - source: mib_toolbox_wiki
     url: https://github.com/Mr-MIBonk/M.I.B._More-Incredible-Bash/wiki/%22hidden-menus%22---key-combinations
-checked: 2026-12-05
-todo: "Our sources show the Audi menu path to the version screen only in screenshots, so the menu item names are not given yet."
+checked: 2026-12-11
+todo: "Our sources show the MHI2 menu path to the version screen only in screenshots, so the menu item names are not given yet. Audi bulletin 2053598 names Menu, Setup MMI, Version Information for the MMI 3G+ style interface but shows only the software version; whether the full train appears there, and which MH2p red menu page holds it, is for the owner to confirm."

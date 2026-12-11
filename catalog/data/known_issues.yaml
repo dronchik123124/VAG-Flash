@@ -149,3 +149,102 @@
     - source: seatcupra
       url: https://www.seatcupra.net/forums/threads/updating-the-inbuilt-mib2-satnav-mib2-tricks-and-mib1.388586/page-164#post-5103328
   checked: 2026-12-05
+
+- id: mib3_firmware_ota_or_dealer
+  applies_to:
+    families: [mib3_standard, mib3_high, mib3_premium, mib3_entry, mib3_basic]
+  symptom:
+    en: There is no MIB3 firmware to download for a USB stick.
+    uk: Прошивки MIB3 для запису на USB-накопичувач для завантаження немає.
+  cause:
+    en: MIB3 software comes over the air or from a workshop. The dealer procedure in the VW bulletin uses a service stick and the service mode, which owners do not have.
+    uk: Програмне забезпечення MIB3 надходить через інтернет або в сервісі. Дилерська процедура з бюлетеня VW використовує сервісний накопичувач і сервісний режим, яких у власників немає.
+  fix:
+    en: Install updates when the car offers them, or ask a workshop. VAG FIX prepares maps and the logo database for MIB3, not firmware.
+    uk: Встановлюйте оновлення, коли машина їх пропонує, або зверніться до сервісу. VAG FIX готує для MIB3 карти та базу логотипів, але не прошивку.
+  severity: info
+  sources:
+    - source: nhtsa_tsb
+      url: https://static.nhtsa.gov/odi/tsbs/2026/MC-11033530-0001.pdf
+  checked: 2026-12-11
+
+- id: mib3_maps_stick_stays_in
+  applies_to:
+    families: [mib3_standard]
+    package_kinds: [maps]
+  symptom:
+    en: After the map stick was in the car once, the map version has not changed.
+    uk: Після того як накопичувач із картами один раз побував у машині, версія карт не змінилася.
+  cause:
+    en: The unit copies the map regions in the background while driving and stops when the ignition is off. It also keeps a newer version that an online map update already installed.
+    uk: Магнітола копіює регіони карт у фоновому режимі під час руху й зупиняється, коли запалювання вимкнене. Крім того, вона залишає новішу версію, якщо її вже встановило онлайн-оновлення карт.
+  fix:
+    en: Leave the stick plugged in on every trip until the copy is complete; it resumes where it stopped.
+    uk: Залишайте накопичувач підключеним у кожній поїздці, доки копіювання не завершиться; воно продовжується з місця зупинки.
+  severity: info
+  sources:
+    - source: skoda_guide_maps_mib3
+      url: https://updateportal.skoda-auto.com/Download/Map-updates-mib3.pdf
+    - source: vw_guide_discover_pro_gen3
+      url: https://www.myvolkswagen.net/weatweb/feature-apps/nmu/assets/installationGuides/en/discoverProGen3-en-202045.pdf
+  checked: 2026-12-11
+
+- id: mmi3g_maps_dealer_only
+  applies_to:
+    families: [audi_mmi3g_basic, audi_mmi3g_high, audi_mmi3g_plus]
+    package_kinds: [maps, firmware]
+  symptom:
+    en: VAG FIX offers no maps or firmware for MMI 3G and 3G+.
+    uk: VAG FIX не пропонує карт чи прошивки для MMI 3G і 3G+.
+  cause:
+    en: Audi sells MMI 3G+ maps on SD cards through dealers, and firmware comes on dealer media or through the dealer SD Creator; there is no owner download.
+    uk: Audi продає карти MMI 3G+ на SD-картах через дилерів, а прошивка постачається на дилерських носіях або через дилерський SD Creator; завантаження для власників немає.
+  fix:
+    en: Ask an Audi dealer for the map SD card or the software update.
+    uk: Зверніться до дилера Audi по SD-карту з картами або оновлення програмного забезпечення.
+  severity: info
+  sources:
+    - source: nhtsa_tsb
+      url: https://static.nhtsa.gov/odi/tsbs/2019/MC-10163842-0001.pdf
+    - source: nhtsa_tsb
+      url: https://static.nhtsa.gov/odi/tsbs/2023/MC-10248111-0001.pdf
+  checked: 2026-12-11
+
+- id: mmi3g_no_sdxc
+  applies_to:
+    families: [audi_mmi3g_high, audi_mmi3g_plus]
+  symptom:
+    en: The unit does not react to a 64 GB or larger card.
+    uk: Магнітола не реагує на карту на 64 ГБ або більше.
+  cause:
+    en: MMI 3G and 3G+ read SDHC cards only (up to 32 GB, FAT32). SDXC cards formatted as exFAT work in MIB units but not in MMI 3G+.
+    uk: MMI 3G і 3G+ читають лише SDHC-карти (до 32 ГБ, FAT32). SDXC-карти в exFAT працюють у магнітолах MIB, але не в MMI 3G+.
+  fix:
+    en: Use an SDHC card of 32 GB or less. VAG FIX refuses larger cards for these units.
+    uk: Використовуйте SDHC-карту на 32 ГБ або менше. Більші карти VAG FIX для цих магнітол не приймає.
+  severity: warning
+  sources:
+    - source: nhtsa_tsb
+      url: https://static.nhtsa.gov/odi/tsbs/2023/MC-10233737-0001.pdf
+    - source: mmi3g_toolkit
+      url: https://github.com/dspl1236/MMI3G-Toolkit/blob/main/README.md
+  checked: 2026-12-11
+
+- id: mh2p_firmware_base_version
+  applies_to:
+    families: [mib2_high_plus]
+    package_kinds: [firmware]
+  symptom:
+    en: A software update on an Audi MH2p unit can leave the unit unusable.
+    uk: Оновлення програмного забезпечення на магнітолі Audi MH2p може вивести її з ладу.
+  cause:
+    en: Audi says the unit must already run software 2711, 2716 or 2718 before this update.
+    uk: Audi зазначає, що перед цим оновленням на магнітолі вже має бути програмне забезпечення 2711, 2716 або 2718.
+  fix:
+    en: Check the software version first and switch off automatic online map updates, as the bulletin says. VAG FIX offers no MH2p firmware.
+    uk: Спершу перевірте версію програмного забезпечення та вимкніть автоматичне онлайн-оновлення карт, як сказано в бюлетені. VAG FIX не пропонує прошивки для MH2p.
+  severity: danger
+  sources:
+    - source: nhtsa_tsb
+      url: https://static.nhtsa.gov/odi/tsbs/2024/MC-11005939-0001.pdf
+  checked: 2026-12-11

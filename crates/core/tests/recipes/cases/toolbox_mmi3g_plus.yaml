@@ -1,0 +1,3 @@
+# The toolkit card must be an SDHC card, so the medium carries a maximum size.
+unit: { train: HN+R_EU_AU_K0942_4 }
+goals: [toolbox]

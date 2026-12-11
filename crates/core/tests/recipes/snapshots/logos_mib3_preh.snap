@@ -1,0 +1,25 @@
+---
+source: crates/core/tests/recipes.rs
+info: logos_mib3_preh.yaml
+---
+Ok:
+  packages:
+    - id: logos_moi3_preh
+      kind: logos
+      version: "1.0"
+      reason: goal
+      files:
+        - name: logos_preh.zip
+          size: 190000000
+      medium:
+        role: extras
+        filesystem: fat32
+        mode: format
+      procedure: logos/mib3
+  procedures:
+    - logos/mib3
+  warnings:
+    - id: audi_only
+      severity: info
+    - id: mib3_firmware_dealer
+      severity: info

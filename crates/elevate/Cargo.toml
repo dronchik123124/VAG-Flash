@@ -20,6 +20,7 @@ vagflash-media = { version = "0.1.0", path = "../media" }
 
 [target.'cfg(target_os = "macos")'.dependencies]
 libc = "0.2.191"
+plist = "1.10.5"
 
 [target.'cfg(windows)'.dependencies]
 uuid = { version = "1.29.3", features = ["v4"] }

@@ -13,6 +13,8 @@ use std::process::{Command, Stdio};
 
 use vagflash_media::{RawDevice, list_drives};
 
+use crate::diskutil::Diskutil;
+use crate::exfat;
 use crate::job::{Job, JobError, JobReport, Stage, run_on_device, validate};
 use crate::mount_guard::MountGuard;
 
@@ -109,4 +111,16 @@ pub(crate) fn run_privileged(
     report.ejected = guard.eject().is_ok();
     progress(Stage::Eject, 1, 1);
     Ok(report)
+}
+
+/// exFAT jobs need no raw descriptor: diskutil formats an external disk
+/// without a password, and the files go through the mounted volume.
+pub(crate) fn run_exfat(
+    job: &Job,
+    progress: &mut dyn FnMut(Stage, u64, u64),
+) -> Result<JobReport, JobError> {
+    progress(Stage::Prepare, 0, 1);
+    let drives = list_drives()?;
+    let drive = validate(job, &drives)?;
+    exfat::run_exfat(job, drive, &mut Diskutil::new(&job.target.id), progress)
 }

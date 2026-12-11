@@ -130,7 +130,16 @@
   status: up
   checked: 2026-11-30
   robots_allowed: true
-  notes: "MIT. Payload pre-releases only (2026-04-25). Has a web card builder."
+  notes: "MIT. Payload pre-releases only (2026-04-25), never offered as a card. Cards come from the web builder (mmi3g_toolkit_builder)."
+- id: mmi3g_toolkit_builder
+  name: "MMI3G-Toolkit web builder"
+  url: "https://pages.hausofdub.com/dspl1236/MMI3G-Toolkit/"
+  kind: toolbox
+  access: browser
+  status: up
+  checked: 2026-12-11
+  robots_allowed: false
+  notes: "Builds the card in the browser from the modules the user picks and saves MMI3G-Toolkit-<date>.zip. The app opens it and imports the saved zip. robots.txt allows all agents but blocks AI crawlers and sets Content-Signal ai-train=no (2026-12-11), so nothing here is fetched automatically."
 - id: mh2p_sd_modkit
   name: "LawPaul/MH2p_SD_ModKit"
   url: "https://github.com/LawPaul/MH2p_SD_ModKit"
@@ -140,6 +149,24 @@
   checked: 2026-11-30
   robots_allowed: true
   notes: "CC BY-NC-SA 4.0: download from upstream on request, never bundle. No releases; last push 2025-03-04. Web bundle builder."
+- id: mh2p_modkit_builder
+  name: "MH2p SD ModKit web builder"
+  url: "https://lawpaul.github.io/MH2p_SD_ModKit_Site/"
+  kind: toolbox
+  access: browser
+  status: up
+  checked: 2026-12-11
+  robots_allowed: true
+  notes: "Builds the bundle in the browser from the mods the user picks and saves MH2p_ModKit_Mods_Bundle.zip (Data/, Meta/, Mods/ at the root). The app opens it and imports the saved zip."
+- id: nhtsa_tsb
+  name: "NHTSA technical service bulletins"
+  url: "https://static.nhtsa.gov/odi/tsbs/"
+  kind: official
+  access: link_only
+  status: up
+  checked: 2026-12-11
+  robots_allowed: false
+  notes: "Public copies of VW and Audi service bulletins (US market). Cited for menu paths, update key combinations and dealer-only notes."
 - id: q3team_mh2p_gem
   name: "t0chk/Q3Team-MH2p-GEM"
   url: "https://github.com/t0chk/Q3Team-MH2p-GEM"
@@ -220,7 +247,25 @@
   status: up
   checked: 2026-12-05
   robots_allowed: false
-  notes: "Azure container, not listable. Holds the previous releases STD2_2610_EU_AS_2026.zip and HIGH2_P450_EU_202625.zip (HEAD, 2026-12-05); no 2710 or P470 file found."
+  notes: "Azure container, not listable; no robots.txt (the container answers with an Azure error). Holds the previous releases STD2_2610_EU_AS_2026.zip and HIGH2_P450_EU_202625.zip (HEAD, 2026-12-05); no 2710 or P470 file found. MIB3 offline maps OI_P177_EU_202630_Offline_Update.zip, 31362367193 bytes, Last-Modified 2026-08-19 (HEAD, 2026-12-11)."
+- id: skoda_maps_download
+  name: "Skoda map downloads"
+  url: "https://download.updateportal.skoda-auto.com/maps/"
+  kind: official
+  access: auto
+  status: up
+  checked: 2026-12-11
+  robots_allowed: true
+  notes: "The same Azure container as skoda_maps_blob behind a Skoda host name: same length, date and ETag for OI_P177_EU_202630_Offline_Update.zip (HEAD, 2026-12-11). No robots.txt."
+- id: skoda_guide_maps_mib3
+  name: "Skoda guide: map updates, Infotainment 10 and 13 inch MIB3"
+  url: "https://updateportal.skoda-auto.com/Download/Map-updates-mib3.pdf"
+  kind: official
+  access: auto
+  status: up
+  checked: 2026-12-11
+  robots_allowed: false
+  notes: "02.2026. Stick of at least 64 GB, exFAT, empty; contents of the zip at the root; front USB port; the car updates the map regions while driving."
 - id: skoda_maps_cdn
   name: "Skoda infotainment CDN"
   url: "https://infotainment-cdn.skoda-auto.com/base/maps/"
@@ -369,11 +414,11 @@
   name: "phonostar VW logo database"
   url: "https://www.phonostar.de/vw"
   kind: official
-  access: link_only
+  access: auto
   status: up
-  checked: 2026-11-30
-  robots_allowed: false
-  notes: "Official logo database for MIB2 (MQB2) and MIB3 (MQB3), VW radio systems only. MQB2_Europe_v1.10.70.zip, 103 MB, 2026-10-15."
+  checked: 2026-12-11
+  robots_allowed: true
+  notes: "Official logo database for MIB2 (MQB2) and MIB3 (MQB3), VW radio systems only. MQB2_Europe_v1.10.70.zip, 103 MB, 2026-10-15. MQB3_LGe_Europe_v1.31.70.zip (194669416 bytes, 2026-10-15) and MQB3_JND_Europe_v1.31.70.zip (194695738 bytes, 2026-11-26) under /download/vw/ (HEAD, 2026-12-11). robots.txt only disallows a podcast path. Guide: /download/vw/MQB3_Stationlogos_CustomerUpdate.pdf."
 - id: skoda_radio_logos_ukr
   name: "Skoda radio logo pack UKR"
   url: "https://updateportal.skoda-auto.com/Download/RadioLogos/UKR_20200331.zip"

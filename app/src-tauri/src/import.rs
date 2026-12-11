@@ -155,6 +155,7 @@ fn plan(catalog: &Catalog, package: &str, file: &str, source: &str) -> CommandRe
             name: entry.name.clone(),
             size: entry.size,
             sha256: entry.sha256.as_ref().map(|s| s.to_ascii_lowercase()),
+            pattern: entry.download_name.clone(),
         },
     })
 }

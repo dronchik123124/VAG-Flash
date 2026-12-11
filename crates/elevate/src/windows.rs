@@ -26,8 +26,9 @@ use windows::Win32::UI::Shell::{
 use windows::Win32::UI::WindowsAndMessaging::SW_HIDE;
 use windows::core::{PCWSTR, w};
 
-use crate::job::{Job, JobError, JobReport, Stage, validate};
-use crate::protocol::{receive, send_job, serve};
+use crate::exfat::{ExfatHost, run_exfat};
+use crate::job::{Job, JobError, JobReport, Operation, Stage, run_on_device, validate};
+use crate::protocol::{receive, send_job, serve_with};
 
 const PIPE_PREFIX: &str = "vagflash-writer-";
 
@@ -170,7 +171,111 @@ pub fn writer_main(pipe_name: &str) -> io::Result<()> {
         .write(true)
         .open(pipe_path(pipe_name))?;
     let input = BufReader::new(pipe.try_clone()?);
-    serve(input, pipe, list_drives, |job| {
-        Ok(RawDevice::open(&job.target.os_path)?)
+    serve_with(input, pipe, list_drives, |job, drive, progress| {
+        if matches!(job.operation, Operation::FormatExfat { .. }) {
+            let mut host = Diskpart::new(&job.target.os_path)?;
+            return run_exfat(job, drive, &mut host, progress);
+        }
+        run_on_device(job, RawDevice::open(&job.target.os_path)?, progress)
     })
+}
+
+/// `\\.\PhysicalDrive3` -> 3.
+fn disk_number(os_path: &str) -> Option<u32> {
+    os_path
+        .strip_prefix(r"\\.\PhysicalDrive")
+        .and_then(|n| n.parse().ok())
+}
+
+/// The exFAT host on Windows, run inside the elevated writer: diskpart
+/// partitions and formats, and assigns a letter only after the format, so
+/// Windows never offers to format a raw volume itself.
+struct Diskpart {
+    disk: u32,
+}
+
+impl Diskpart {
+    fn new(os_path: &str) -> Result<Self, JobError> {
+        let disk = disk_number(os_path)
+            .ok_or_else(|| JobError::OsFormat(format!("{os_path} is not a physical drive path")))?;
+        Ok(Self { disk })
+    }
+}
+
+/// The last letter no volume uses, from Z down to D.
+fn free_letter() -> Option<char> {
+    // SAFETY: GetLogicalDrives takes no arguments and only returns a mask.
+    let used = unsafe { windows::Win32::Storage::FileSystem::GetLogicalDrives() };
+    (b'D'..=b'Z')
+        .rev()
+        .find(|l| used & (1 << (l - b'A')) == 0)
+        .map(char::from)
+}
+
+fn diskpart_script(disk: u32, label: &str, letter: char) -> String {
+    format!(
+        "select disk {disk}\r\nclean\r\ncreate partition primary\r\n\
+         format fs=exfat quick label=\"{label}\"\r\nassign letter={letter}\r\nexit\r\n"
+    )
+}
+
+impl ExfatHost for Diskpart {
+    fn erase(&mut self, label: &str) -> Result<std::path::PathBuf, JobError> {
+        let letter =
+            free_letter().ok_or_else(|| JobError::OsFormat("no free drive letter".into()))?;
+        let script = std::env::temp_dir().join(format!(
+            "vagflash-diskpart-{}.txt",
+            uuid::Uuid::new_v4().simple()
+        ));
+        std::fs::write(&script, diskpart_script(self.disk, label, letter))?;
+        let output = std::process::Command::new("diskpart")
+            .arg("/s")
+            .arg(&script)
+            .output();
+        let _ = std::fs::remove_file(&script);
+        let output = output?;
+        if !output.status.success() {
+            return Err(JobError::OsFormat(format!(
+                "diskpart exited with {}: {}",
+                output.status,
+                String::from_utf8_lossy(&output.stdout).trim()
+            )));
+        }
+        let root = std::path::PathBuf::from(format!("{letter}:\\"));
+        if !root.is_dir() {
+            return Err(JobError::OsFormat(format!("{letter}: did not appear")));
+        }
+        Ok(root)
+    }
+
+    // Windows adds nothing to a volume after the sweep except System Volume
+    // Information, which verification reports as OS junk.
+    fn remount_read_only(&mut self, root: &Path) -> Result<std::path::PathBuf, JobError> {
+        Ok(root.to_owned())
+    }
+
+    fn eject(&mut self) -> bool {
+        false
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn physical_drive_numbers() {
+        assert_eq!(disk_number(r"\\.\PhysicalDrive3"), Some(3));
+        assert_eq!(disk_number(r"\\.\PhysicalDrive"), None);
+        assert_eq!(disk_number(r"C:\"), None);
+    }
+
+    #[test]
+    fn the_script_formats_before_assigning_a_letter() {
+        let script = diskpart_script(2, "VAGFIX_MAP", 'Z');
+        let format = script.find("format fs=exfat").unwrap();
+        assert!(script.starts_with("select disk 2\r\nclean"));
+        assert!(format < script.find("assign letter=Z").unwrap());
+        assert!(script.contains("label=\"VAGFIX_MAP\""));
+    }
 }

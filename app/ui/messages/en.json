@@ -166,7 +166,9 @@
     "role_toolbox": "Toolbox card",
     "role_firmware": "Firmware drive",
     "role_maps": "Map card",
-    "role_extras": "Extras drive"
+    "role_extras": "Extras drive",
+    "exfat_note": "The operating system formats this drive as exFAT, then VAG FIX copies the files, removes the files the system adds and reads everything back.",
+    "drive_max": "Up to {size}"
   },
   "history": {
     "title": "History",
@@ -646,7 +648,10 @@
     "ai_no_session": "This conversation has ended. Start a new one.",
     "ai_busy": "Wait for the current answer to finish.",
     "ai_cancelled": "Stopped.",
-    "ai_unexpected_stop": "The answer stopped unexpectedly. Try again."
+    "ai_unexpected_stop": "The answer stopped unexpectedly. Try again.",
+    "os_format_failed": "The operating system could not format or mount the drive: {detail}. Remove the drive, insert it again and retry.",
+    "prepare_drive_too_large": "The drive is larger than the unit reads. Use a smaller card, up to the size shown for this drive.",
+    "prepare_bundle_incomplete": "The downloaded bundle {package} is missing {path}. Build it again with the options from the instructions and import it again."
   },
   "example_drive_count": [
     {

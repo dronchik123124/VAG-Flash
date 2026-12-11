@@ -23,7 +23,9 @@ use vagflash_app::prepare::steps::{GuideLanguage, StepPart, steps};
 use vagflash_catalog::Content;
 use vagflash_catalog::types::*;
 use vagflash_core::compat::PackageKind as CoreKind;
-use vagflash_elevate::{Identity, Job, Operation, Target, run_on_device};
+use vagflash_elevate::{
+    ExfatHost, Identity, Job, JobError, Operation, Target, run_exfat, run_on_device,
+};
 use vagflash_fetch::{Cache, Control, Downloader, FailureLog, Progress, client};
 use vagflash_media::{Bus, DriveInfo, ImageFile, Manifest, open_volume, read_partition};
 
@@ -200,6 +202,7 @@ fn package(
             size: Some(data.len() as u64),
             sha256: Some(sha(data)),
             unpack_root: (kind == PackageKind::Toolbox).then(|| "*".into()),
+            download_name: None,
         }],
         sources: vec![PackageSource {
             source: "test_host".into(),
@@ -215,6 +218,8 @@ fn package(
         procedure: Some(procedure.into()),
         expert_only: false,
         warnings: vec![],
+        expect: vec![],
+        logo_pack: None,
         verified: false,
         citations: vec![],
         checked: date(),
@@ -247,6 +252,7 @@ fn catalog(f: &Fixture, server: &support::Server) -> Content {
         role,
         filesystem: Filesystem::Fat32,
         min_size: None,
+        max_size: None,
         cluster_size: cluster,
         mode,
     };
@@ -314,16 +320,19 @@ fn catalog(f: &Fixture, server: &support::Server) -> Content {
                 fat32(MediumRole::Extras, MediumMode::Format, None),
                 "poi/install",
             )),
-            package(
-                "logos",
-                PackageKind::Logos,
-                "logos.zip",
-                &f.logos_zip,
-                server.url("/logos.zip"),
-                "MHI2_*",
-                fat32(MediumRole::Extras, MediumMode::Format, None),
-                "logos/install",
-            ),
+            Package {
+                logo_pack: Some(LogoPackSize::Mib2),
+                ..package(
+                    "logos",
+                    PackageKind::Logos,
+                    "logos.zip",
+                    &f.logos_zip,
+                    server.url("/logos.zip"),
+                    "MHI2_*",
+                    fat32(MediumRole::Extras, MediumMode::Format, None),
+                    "logos/install",
+                )
+            },
         ],
         procedures: vec![
             prepare,
@@ -951,4 +960,172 @@ async fn logo_pack_with_an_image_without_provenance_is_not_staged() {
         "stray.png: no provenance entry"
     );
     assert!(!staging.exists(), "a refused tree is not left behind");
+}
+
+/// Stands in for diskutil or diskpart: the "volume" is a folder.
+struct FolderVolume(PathBuf);
+
+impl ExfatHost for FolderVolume {
+    fn erase(&mut self, _label: &str) -> Result<PathBuf, JobError> {
+        std::fs::create_dir_all(self.0.join(".fseventsd"))?;
+        Ok(self.0.clone())
+    }
+
+    fn remount_read_only(&mut self, root: &Path) -> Result<PathBuf, JobError> {
+        Ok(root.to_owned())
+    }
+
+    fn eject(&mut self) -> bool {
+        true
+    }
+}
+
+/// MIB3 offline maps: an exFAT stick formatted by the OS, files copied through
+/// the mount, junk swept and everything read back.
+#[tokio::test(flavor = "multi_thread")]
+async fn exfat_maps_go_through_the_os_formatter() {
+    let f = fixture();
+    let server = start_server(&f).await;
+    let mut content = catalog(&f, &server);
+    content.families.push(Family {
+        id: "mib3_standard".into(),
+        name: text("MIB3"),
+        prefixes: vec!["MOI3".into()],
+        suppliers: vec![],
+        supported: true,
+        media: None,
+        sources: vec![],
+        checked: date(),
+        todo: None,
+    });
+    content.packages.push(package(
+        "maps_mib3",
+        PackageKind::Maps,
+        "maps.zip",
+        &f.maps_zip,
+        server.url("/maps.zip"),
+        "MOI3_*",
+        Medium {
+            role: MediumRole::Maps,
+            filesystem: Filesystem::Exfat,
+            min_size: None,
+            max_size: None,
+            cluster_size: None,
+            mode: MediumMode::Format,
+        },
+        "maps/install",
+    ));
+    let env = env();
+
+    let car = car("MOI3_EU_SE_P0457L");
+    let planned = plan_for(&content, &car, &[Goal::Maps], false).unwrap();
+    assert_eq!(planned.media.drives.len(), 1);
+    let mut record = JobRecord::new(
+        uuid::Uuid::new_v4().to_string(),
+        car.id.clone(),
+        car.train.clone(),
+        vec![Goal::Maps],
+        false,
+        planned,
+        &now(),
+    );
+    env.store.save(&mut record).unwrap();
+    download(&env, &content, &record.id, true).await;
+    let record = env.store.get(&record.id).unwrap();
+
+    let planned = &record.plan.media.drives[0];
+    let (cache, _) = Cache::open(&env.cache_root).unwrap();
+    let staged = stage_drive(
+        planned,
+        &kind_of(&record),
+        &content,
+        &cache,
+        &env.root.join("staging/0"),
+        &AtomicBool::new(false),
+        &mut |_, _| {},
+    )
+    .unwrap();
+    let stick = drive(&env.root.join("unused.img"), 64 * 1024 * MIB);
+    let job = drive_job(JobInput {
+        planned,
+        drive: &stick,
+        staged: &staged,
+        confirm: &Confirm::default(),
+        backup_markers: vec![],
+        saved_backup: None,
+        volume_id: 9,
+    })
+    .unwrap();
+    assert!(
+        matches!(&job.operation, Operation::FormatExfat { label, .. } if label == "VAGFIX_MAP"),
+        "{:?}",
+        job.operation
+    );
+
+    let volume = env.root.join("volume");
+    let report = run_exfat(
+        &job,
+        &stick,
+        &mut FolderVolume(volume.clone()),
+        &mut |_, _, _| {},
+    )
+    .unwrap();
+    assert!(report.verify.is_clean(), "{:?}", report.verify);
+    assert!(volume.join("maps/EEC/data.nds").is_file());
+    assert!(volume.join("version.txt").is_file());
+    assert!(!volume.join(".fseventsd").exists());
+    assert!(!volume.join("maps/.DS_Store").exists());
+}
+
+/// A Toolkit card for an SDHC slot refuses an SDXC card before anything is erased.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_card_above_the_slot_limit_is_refused() {
+    let f = fixture();
+    let server = start_server(&f).await;
+    let mut content = catalog(&f, &server);
+    for p in &mut content.packages {
+        if p.id == "toolbox" {
+            p.medium.max_size = Some(32 * 1024 * MIB);
+        }
+    }
+    let env = env();
+    let car = car("MHI2_ER_VWG11_K4526");
+    let planned = plan_for(&content, &car, &[Goal::Toolbox], false).unwrap();
+    assert_eq!(planned.media.drives[0].max_size, Some(32 * 1024 * MIB));
+    let mut record = JobRecord::new(
+        uuid::Uuid::new_v4().to_string(),
+        car.id.clone(),
+        car.train.clone(),
+        vec![Goal::Toolbox],
+        false,
+        planned,
+        &now(),
+    );
+    env.store.save(&mut record).unwrap();
+    download(&env, &content, &record.id, true).await;
+    let record = env.store.get(&record.id).unwrap();
+    let planned = &record.plan.media.drives[0];
+    let (cache, _) = Cache::open(&env.cache_root).unwrap();
+    let staged = stage_drive(
+        planned,
+        &kind_of(&record),
+        &content,
+        &cache,
+        &env.root.join("staging/0"),
+        &AtomicBool::new(false),
+        &mut |_, _| {},
+    )
+    .unwrap();
+    let card = drive(&env.root.join("unused.img"), 64 * 1024 * MIB);
+    let err = drive_job(JobInput {
+        planned,
+        drive: &card,
+        staged: &staged,
+        confirm: &Confirm::default(),
+        backup_markers: vec![],
+        saved_backup: None,
+        volume_id: 9,
+    })
+    .unwrap_err();
+    assert_eq!(err.code, "prepare_drive_too_large");
 }

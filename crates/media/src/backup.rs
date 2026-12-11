@@ -301,6 +301,10 @@ fn found<D: BlockDevice>(
             out.push(path);
         }
     }
+    Ok(drop_nested(out))
+}
+
+fn drop_nested(mut out: Vec<String>) -> Vec<String> {
     out.sort();
     out.dedup();
     let all = out.clone();
@@ -308,7 +312,111 @@ fn found<D: BlockDevice>(
         !all.iter()
             .any(|other| other != path && path.starts_with(&format!("{other}/")))
     });
-    Ok(out)
+    out
+}
+
+/// [`check_backup_saved`] for a volume the operating system has mounted at
+/// `root`, used before the OS formatter erases a drive.
+pub fn check_backup_saved_mounted(
+    root: &Path,
+    markers: &[String],
+    saved: Option<&Path>,
+) -> Result<(), MediaError> {
+    let markers = normalize(markers)?;
+    let found = found_mounted(root, &markers)?;
+    if found.is_empty() {
+        return Ok(());
+    }
+    let not_saved = || MediaError::BackupNotSaved {
+        found: found.clone(),
+    };
+    let Some(saved) = saved else {
+        return Err(not_saved());
+    };
+    let copy = verify_saved_backup(saved).map_err(|e| match e {
+        MediaError::Io(_) => not_saved(),
+        other => other,
+    })?;
+    if copy.sorted() != hash_mounted(root, &found)?.sorted() {
+        return Err(not_saved());
+    }
+    Ok(())
+}
+
+/// The markers present under `root`, spelled as on the volume, matched
+/// without regard to letter case as FAT and exFAT do.
+pub fn find_backups_mounted(root: &Path, markers: &[String]) -> Result<Vec<String>, MediaError> {
+    found_mounted(root, &normalize(markers)?)
+}
+
+fn found_mounted(root: &Path, markers: &[String]) -> Result<Vec<String>, MediaError> {
+    let mut out = Vec::new();
+    'markers: for marker in markers {
+        let mut dir = root.to_owned();
+        let mut spelled = Vec::new();
+        for part in marker.split('/') {
+            let entries = match fs::read_dir(&dir) {
+                Ok(entries) => entries,
+                Err(e) if e.kind() == io::ErrorKind::NotFound => continue 'markers,
+                Err(e) if e.kind() == io::ErrorKind::NotADirectory => continue 'markers,
+                Err(e) => return Err(e.into()),
+            };
+            let mut next = None;
+            for entry in entries {
+                let entry = entry?;
+                let name = entry.file_name().to_string_lossy().into_owned();
+                if name.to_uppercase() == part.to_uppercase() {
+                    next = Some(name);
+                    break;
+                }
+            }
+            let Some(name) = next else {
+                continue 'markers;
+            };
+            dir = dir.join(&name);
+            spelled.push(name);
+        }
+        let meta = fs::symlink_metadata(&dir)?;
+        if meta.is_dir() || meta.is_file() {
+            out.push(spelled.join("/"));
+        }
+    }
+    Ok(drop_nested(out))
+}
+
+fn hash_mounted(root: &Path, found: &[String]) -> Result<Manifest, MediaError> {
+    fn visit(
+        path: &Path,
+        name: &str,
+        manifest: &mut Manifest,
+        buf: &mut [u8],
+    ) -> Result<(), MediaError> {
+        let meta = fs::symlink_metadata(path)?;
+        if meta.is_dir() {
+            manifest.entries.push(ManifestEntry {
+                path: name.to_owned(),
+                kind: EntryKind::Dir,
+            });
+            for entry in fs::read_dir(path)? {
+                let entry = entry?;
+                let child = format!("{name}/{}", entry.file_name().to_string_lossy());
+                visit(&entry.path(), &child, manifest, buf)?;
+            }
+        } else if meta.is_file() {
+            let (size, sha256) = stream(&mut File::open(path)?, buf, |_| Ok(()))?;
+            manifest.entries.push(ManifestEntry {
+                path: name.to_owned(),
+                kind: EntryKind::File { size, sha256 },
+            });
+        }
+        Ok(())
+    }
+    let mut manifest = Manifest::default();
+    let mut buf = vec![0u8; BUFFER_SIZE];
+    for path in found {
+        visit(&host_path(root, path)?, path, &mut manifest, &mut buf)?;
+    }
+    Ok(manifest)
 }
 
 fn lookup<D: BlockDevice>(
@@ -742,5 +850,40 @@ mod tests {
         assert_eq!(at(0), "19700101T000000Z");
         assert_eq!(at(951_782_400), "20000229T000000Z");
         assert_eq!(at(4_102_444_799), "20991231T235959Z");
+    }
+
+    #[test]
+    fn a_mounted_volume_needs_its_backup_saved() {
+        let card = tempfile::tempdir().unwrap();
+        let root = card.path();
+        fs::create_dir_all(root.join("Backup/MU1234/FAZIT")).unwrap();
+        fs::write(root.join("Backup/MU1234/FAZIT/ifs.bin"), b"unit data").unwrap();
+        fs::write(root.join("other.txt"), b"not a backup").unwrap();
+        let markers = vec!["backup".to_owned(), "dump".to_owned()];
+
+        assert_eq!(find_backups_mounted(root, &markers).unwrap(), ["Backup"]);
+        assert!(check_backup_saved_mounted(root, &[], None).is_ok());
+        assert!(matches!(
+            check_backup_saved_mounted(root, &markers, None),
+            Err(MediaError::BackupNotSaved { found }) if found == ["Backup"]
+        ));
+
+        let saved = tempfile::tempdir().unwrap();
+        let files = saved.path().join(BACKUP_FILES);
+        fs::create_dir_all(files.join("Backup/MU1234/FAZIT")).unwrap();
+        fs::write(files.join("Backup/MU1234/FAZIT/ifs.bin"), b"unit data").unwrap();
+        let manifest = hash_mounted(root, &["Backup".to_owned()]).unwrap();
+        fs::write(
+            saved.path().join(BACKUP_MANIFEST),
+            serde_json::to_vec(&manifest).unwrap(),
+        )
+        .unwrap();
+        check_backup_saved_mounted(root, &markers, Some(saved.path())).unwrap();
+
+        fs::write(root.join("Backup/MU1234/FAZIT/ifs.bin"), b"changed").unwrap();
+        assert!(matches!(
+            check_backup_saved_mounted(root, &markers, Some(saved.path())),
+            Err(MediaError::BackupNotSaved { .. })
+        ));
     }
 }

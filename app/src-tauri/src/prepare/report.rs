@@ -113,6 +113,7 @@ mod tests {
                     role: MediumRole::Toolbox,
                     filesystem: Filesystem::Fat32,
                     min_size: None,
+                    max_size: None,
                     cluster_size: None,
                     mode: MediumMode::Format,
                 },

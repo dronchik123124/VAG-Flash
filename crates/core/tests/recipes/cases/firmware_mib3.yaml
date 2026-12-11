@@ -1,0 +1,3 @@
+# No firmware package for MIB3: owners get it over the air or from the dealer.
+unit: { train: MOI3_EU_VW_R9690L }
+goals: [firmware]

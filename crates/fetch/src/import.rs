@@ -34,6 +34,9 @@ pub struct Expected {
     pub size: Option<u64>,
     /// Lowercase hex.
     pub sha256: Option<String>,
+    /// Glob for names that change with every download, such as a date in
+    /// a web builder's output (`MMI3G-Toolkit-*.zip`).
+    pub pattern: Option<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -241,7 +244,14 @@ impl Detector {
     fn wanted(&self, seen: &Seen) -> bool {
         match self.expected.size {
             Some(size) => seen.size == size,
-            None => name_matches(&self.expected.name, &seen.name),
+            None => {
+                name_matches(&self.expected.name, &seen.name)
+                    || self
+                        .expected
+                        .pattern
+                        .as_deref()
+                        .is_some_and(|p| vagflash_core::pattern::matches(p, &seen.name))
+            }
         }
     }
 
@@ -585,7 +595,32 @@ mod tests {
             name: "fw.zip".into(),
             size,
             sha256: None,
+            pattern: None,
         }
+    }
+
+    #[test]
+    fn a_pattern_matches_names_that_change_per_download() {
+        let mut d = Detector::new(
+            Expected {
+                name: "MMI3G-Toolkit.zip".into(),
+                size: None,
+                sha256: None,
+                pattern: Some("MMI3G-Toolkit-*.zip".into()),
+            },
+            SETTLE,
+            &[],
+        );
+        let t0 = Instant::now();
+        let seen = |name: &str| Seen {
+            name: name.into(),
+            size: 10,
+            modified: Some(SystemTime::UNIX_EPOCH),
+        };
+        let listing = [seen("MMI3G-Toolkit-2026-12-11.zip"), seen("other.zip")];
+        d.observe(&listing, t0);
+        let o = d.observe(&listing, t0 + SETTLE + Duration::from_millis(1));
+        assert_eq!(names(&o.ready), ["MMI3G-Toolkit-2026-12-11.zip"]);
     }
 
     fn names(list: &[Seen]) -> Vec<&str> {

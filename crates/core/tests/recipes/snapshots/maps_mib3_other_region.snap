@@ -1,0 +1,7 @@
+---
+source: crates/core/tests/recipes.rs
+info: maps_mib3_other_region.yaml
+---
+Err:
+  code: no_package
+  kind: maps
