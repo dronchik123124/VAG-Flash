@@ -1,30 +1,57 @@
-//! The optional AI assistant (PLAN §5.9). Requests go out only when the user
-//! starts one; the key never leaves Rust.
+//! The optional AI assistant (PLAN §5.9): key handling, photo reading and
+//! questions about the recipe. Requests go out only
+//! when the user starts one; the key never leaves Rust.
 
+pub mod context;
 pub mod keys;
 
-use std::sync::Arc;
+use std::collections::HashMap;
+use std::sync::{Arc, Mutex};
+use std::time::{Duration, Instant};
 
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
+use tauri::ipc::Channel;
 use tauri::{AppHandle, Manager, Runtime};
+use vagflash_ai::assistant::{self, Conversation};
 use vagflash_ai::photo::{self, Confidence, ImageError};
-use vagflash_ai::{AiError, ApiKey, Client, ClientConfig, KeyError, Reply};
+use vagflash_ai::{AiError, ApiKey, Client, ClientConfig, Finish, KeyError, Reply};
+use vagflash_catalog::Catalog;
 
+use self::context::{CarFacts, Input};
 use self::keys::{KeyStore, KeyStoreError, Keychain};
+use crate::catalog::CatalogState;
 use crate::error::{CommandError, CommandResult};
+use crate::garage::Garage;
 use crate::identify::{self, DecodedTrain};
+use crate::prepare::steps::GuideLanguage;
 use crate::settings;
 
 const MODEL_KEY: &str = "ai_model";
+const TEXT_INTERVAL: Duration = Duration::from_millis(250);
+
+struct Session {
+    conversation: Conversation,
+    /// The running request, aborted by `assistant_cancel`.
+    running: Option<tauri::async_runtime::JoinHandle<()>>,
+}
 
 pub struct AiState {
     client: Client,
     keys: Arc<dyn KeyStore>,
+    sessions: Mutex<HashMap<String, Session>>,
 }
 
 impl AiState {
     pub fn new(client: Client, keys: Arc<dyn KeyStore>) -> Self {
-        Self { client, keys }
+        Self {
+            client,
+            keys,
+            sessions: Mutex::new(HashMap::new()),
+        }
+    }
+
+    fn sessions(&self) -> std::sync::MutexGuard<'_, HashMap<String, Session>> {
+        self.sessions.lock().unwrap_or_else(|e| e.into_inner())
     }
 }
 
@@ -37,6 +64,12 @@ pub fn init<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<()> {
 fn state<R: Runtime>(app: &AppHandle<R>) -> CommandResult<tauri::State<'_, AiState>> {
     app.try_state::<AiState>()
         .ok_or_else(|| CommandError::new("ai_unavailable"))
+}
+
+fn catalog<R: Runtime>(app: &AppHandle<R>) -> CommandResult<Arc<Catalog>> {
+    app.try_state::<CatalogState>()
+        .map(|c| c.catalog())
+        .ok_or_else(|| CommandError::new("catalog_unavailable"))
 }
 
 pub fn ai_error(err: &AiError) -> CommandError {
@@ -302,6 +335,211 @@ pub async fn ai_read_photo<R: Runtime>(
         .map_err(|e| ai_error(&e))?;
     let outcome = photo::parse(&reply).map_err(|e| ai_error(&e))?;
     Ok(photo_result(outcome, usage(&reply)))
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
+#[serde(rename_all = "snake_case")]
+pub enum SessionKind {
+    Assistant,
+}
+
+/// A new conversation. `context` is exactly what is sent with every
+/// question, shown to the user before the first one.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, specta::Type)]
+pub struct AssistantSession {
+    pub id: String,
+    pub kind: SessionKind,
+    pub model: String,
+    pub context: String,
+    /// The only URLs an answer may link to.
+    pub links: Vec<String>,
+}
+
+fn car_facts<R: Runtime>(
+    app: &AppHandle<R>,
+    car_id: Option<&str>,
+) -> CommandResult<Option<CarFacts>> {
+    let Some(id) = car_id else { return Ok(None) };
+    let garage = app
+        .try_state::<Garage>()
+        .ok_or_else(|| CommandError::new("garage_read_failed"))?;
+    let car = garage.get(id)?;
+    Ok(Some(CarFacts {
+        train: car.train,
+        brand: car.brand,
+        mu_version: car.mu_version,
+    }))
+}
+
+fn open_session<R: Runtime>(
+    app: &AppHandle<R>,
+    kind: SessionKind,
+    job_id: Option<String>,
+    car_id: Option<String>,
+    language: GuideLanguage,
+) -> CommandResult<AssistantSession> {
+    let ai = state(app)?;
+    let catalog = catalog(app)?;
+    let job = job_id
+        .map(|id| crate::prepare::commands::job(app, &id))
+        .transpose()?;
+    let car_id = car_id.or_else(|| job.as_ref().map(|j| j.car_id.clone()));
+    // A car deleted since the job ran still leaves the job's train.
+    let car = car_facts(app, car_id.as_deref()).unwrap_or(None);
+    let built = context::build(
+        &catalog.content,
+        Input {
+            language,
+            car,
+            job: job.as_ref(),
+        },
+    )?;
+    let model = model(app);
+    let conversation = match kind {
+        SessionKind::Assistant => Conversation::new(assistant::PROMPT, &model, built.json.clone()),
+    };
+    let id = uuid::Uuid::new_v4().to_string();
+    ai.sessions().insert(
+        id.clone(),
+        Session {
+            conversation,
+            running: None,
+        },
+    );
+    Ok(AssistantSession {
+        id,
+        kind,
+        model,
+        context: built.json,
+        links: built.links,
+    })
+}
+
+#[tauri::command]
+#[specta::specta]
+pub fn assistant_start<R: Runtime>(
+    app: AppHandle<R>,
+    job_id: Option<String>,
+    car_id: Option<String>,
+    language: GuideLanguage,
+) -> CommandResult<AssistantSession> {
+    open_session(&app, SessionKind::Assistant, job_id, car_id, language)
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, specta::Type)]
+#[serde(rename_all = "snake_case")]
+pub enum AnswerFinish {
+    Complete,
+    Truncated,
+    Refused,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, specta::Type)]
+pub struct AssistantAnswer {
+    pub text: String,
+    pub finish: AnswerFinish,
+    pub usage: AiUsage,
+}
+
+/// Streams the answer as text pieces, at most four a second, then returns
+/// the whole answer.
+#[tauri::command]
+#[specta::specta]
+pub async fn assistant_ask<R: Runtime>(
+    app: AppHandle<R>,
+    session_id: String,
+    question: String,
+    on_text: Channel<String>,
+) -> CommandResult<AssistantAnswer> {
+    let question = question.trim().to_owned();
+    if question.is_empty() {
+        return Err(CommandError::new("ai_empty_question"));
+    }
+    let ai = state(&app)?;
+    let key = load_key(ai.keys.as_ref())?;
+    let request = {
+        let sessions = ai.sessions();
+        let session = sessions
+            .get(&session_id)
+            .ok_or_else(|| CommandError::new("ai_no_session"))?;
+        if session
+            .running
+            .as_ref()
+            .is_some_and(|h| !h.inner().is_finished())
+        {
+            return Err(CommandError::new("ai_busy"));
+        }
+        session.conversation.request(&question)
+    };
+
+    let client = ai.client.clone();
+    let (tx, rx) = tokio::sync::oneshot::channel();
+    let task = tauri::async_runtime::spawn(async move {
+        let mut pending = String::new();
+        let mut last = Instant::now();
+        let result = client
+            .stream(&key, &request, |piece| {
+                pending.push_str(piece);
+                if last.elapsed() >= TEXT_INTERVAL {
+                    let _ = on_text.send(std::mem::take(&mut pending));
+                    last = Instant::now();
+                }
+            })
+            .await;
+        if !pending.is_empty() {
+            let _ = on_text.send(pending);
+        }
+        let _ = tx.send(result);
+    });
+    if let Some(session) = ai.sessions().get_mut(&session_id) {
+        session.running = Some(task);
+    }
+    let result = rx.await.map_err(|_| CommandError::new("ai_cancelled"))?;
+    let reply = result.map_err(|e| ai_error(&e))?;
+
+    let finish = match reply.finish {
+        Finish::Complete => AnswerFinish::Complete,
+        Finish::Truncated => AnswerFinish::Truncated,
+        Finish::Refused { .. } => AnswerFinish::Refused,
+        Finish::Other { ref reason } => {
+            return Err(CommandError::new("ai_unexpected_stop").with("reason", reason));
+        }
+    };
+    if let Some(session) = ai.sessions().get_mut(&session_id) {
+        session.conversation.record(&question, &reply);
+        session.running = None;
+    }
+    Ok(AssistantAnswer {
+        text: if finish == AnswerFinish::Refused {
+            String::new()
+        } else {
+            reply.text()
+        },
+        finish,
+        usage: usage(&reply),
+    })
+}
+
+#[tauri::command]
+#[specta::specta]
+pub fn assistant_cancel<R: Runtime>(app: AppHandle<R>, session_id: String) -> CommandResult<()> {
+    if let Some(session) = state(&app)?.sessions().get_mut(&session_id)
+        && let Some(task) = session.running.take()
+    {
+        task.abort();
+    }
+    Ok(())
+}
+
+#[tauri::command]
+#[specta::specta]
+pub fn assistant_end<R: Runtime>(app: AppHandle<R>, session_id: String) -> CommandResult<()> {
+    if let Some(mut session) = state(&app)?.sessions().remove(&session_id)
+        && let Some(task) = session.running.take()
+    {
+        task.abort();
+    }
+    Ok(())
 }
 
 #[cfg(test)]

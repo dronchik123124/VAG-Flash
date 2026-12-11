@@ -66,6 +66,11 @@ fn state<R: Runtime>(app: &AppHandle<R>) -> CommandResult<tauri::State<'_, Prepa
         .ok_or_else(|| CommandError::new("prepare_unavailable"))
 }
 
+/// A saved job, for the assistant's context.
+pub fn job<R: Runtime>(app: &AppHandle<R>, id: &str) -> CommandResult<JobRecord> {
+    state(app)?.store.get(id)
+}
+
 fn catalog<R: Runtime>(app: &AppHandle<R>) -> CommandResult<Arc<Catalog>> {
     app.try_state::<CatalogState>()
         .map(|c| c.catalog())

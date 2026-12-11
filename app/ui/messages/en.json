@@ -349,9 +349,19 @@
     "empty_body": "Step-by-step instructions for your firmware will appear here."
   },
   "assistant": {
-    "subtitle": "Explanations of firmware notes and forum threads.",
-    "empty_title": "The assistant is not available yet",
-    "empty_body": "It will explain release notes and instructions, with links to every source."
+    "subtitle": "Questions about your recipe and errors, answered from the app's catalog with links to every source.",
+    "no_key_title": "The assistant needs an Anthropic API key",
+    "no_key_body": "Everything else in VAG FIX works without it. Known errors are still looked up in the catalog.",
+    "job": "Context",
+    "job_hint": "A prepared job gives the assistant your recipe and its steps.",
+    "no_job": "No job: general questions about the catalog",
+    "job_label": "{car} · {goals} · {date}",
+    "ask_title": "Ask about the recipe",
+    "ask_body": "Answers come only from the catalog context shown below the question box. Paragraphs without a source are marked.",
+    "placeholder": "For example: which card slot does the toolbox go in?",
+    "start": "Start conversation",
+    "new_conversation": "New conversation",
+    "ask_recipe": "Ask about this recipe"
   },
   "ai": {
     "title": "AI assistant",
@@ -394,6 +404,21 @@
     "filled_title": "Check the values from the photo",
     "filled_body": "Compare every marked field with the screen before you save. Nothing has been saved yet.",
     "filled_hint": "Read from the photo. Compare it with the screen."
+  },
+  "chat": {
+    "what_is_sent": "What is sent with each question ({model})",
+    "what_is_sent_body": "Your question, the earlier questions and answers of this conversation, and this context from the app's catalog. VINs are removed from what you type.",
+    "refused_title": "The assistant cannot answer this",
+    "refused_body": "Its safeguards declined the question. The procedures and their sources are in the guides.",
+    "open_guides": "Open guides",
+    "no_source": "No source",
+    "answering": "Answering...",
+    "truncated": "The answer was cut off because it got too long. Ask a narrower question.",
+    "usage": "Tokens: {input} in, {output} out",
+    "question": "Question",
+    "vin_hint": "Do not type a VIN. If you do, it is removed before sending.",
+    "stop": "Stop",
+    "ask": "Ask"
   },
   "explain": {
     "open_settings": "Open Settings"
@@ -601,7 +626,12 @@
     "ai_stream": "The answer stopped with an error. Try again.",
     "ai_image_type": "Use a JPEG, PNG or WebP photo.",
     "ai_image_too_large": "The photo is too large. Crop it to the version screen.",
-    "ai_image_empty": "Choose a photo first."
+    "ai_image_empty": "Choose a photo first.",
+    "ai_empty_question": "Type a question.",
+    "ai_no_session": "This conversation has ended. Start a new one.",
+    "ai_busy": "Wait for the current answer to finish.",
+    "ai_cancelled": "Stopped.",
+    "ai_unexpected_stop": "The answer stopped unexpectedly. Try again."
   },
   "example_drive_count": [
     {

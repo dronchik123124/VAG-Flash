@@ -4,6 +4,7 @@
 //! chooses packages or writes to a drive; the compatibility engine alone
 //! decides what is offered.
 
+pub mod assistant;
 mod client;
 mod error;
 pub mod photo;

@@ -1,5 +1,3 @@
-use std::time::Duration;
-
 use super::keys::MemoryStore;
 use super::*;
 use vagflash_ai::photo::Reading;

@@ -19,6 +19,13 @@
   import RecipePanel from '#lib/prepare/RecipePanel.svelte';
   import ReportDialog from '#lib/prepare/ReportDialog.svelte';
   import StepsView from '#lib/prepare/StepsView.svelte';
+  import { ai } from '#lib/ai/ai.svelte.ts';
+  import { Chat } from '#lib/ai/chat.svelte.ts';
+  import ChatPanel from '#lib/ai/ChatPanel.svelte';
+  import Card from '#lib/components/Card.svelte';
+  import { commands, unwrap } from '#lib/ipc/index.ts';
+  import MessageSquare from '@lucide/svelte/icons/message-square';
+  import X from '@lucide/svelte/icons/x';
   import { stepStates, visibleGoals, WIZARD_STEPS } from '#lib/prepare/wizard.ts';
   import ArrowLeft from '@lucide/svelte/icons/arrow-left';
   import ArrowRight from '@lucide/svelte/icons/arrow-right';
@@ -28,11 +35,31 @@
   import Plus from '@lucide/svelte/icons/plus';
   import RotateCcw from '@lucide/svelte/icons/rotate-ccw';
   import Send from '@lucide/svelte/icons/send';
-  import { onMount } from 'svelte';
+  import { onDestroy, onMount } from 'svelte';
 
   let reporting = $state<string | null>(null);
+  /** The side panel next to the steps. */
+  let side = $state<{ kind: 'chat' } | null>(null);
+  let chat = $state<Chat | null>(null);
+
+  onDestroy(() => void chat?.end());
+
+  async function openChat(jobId: string) {
+    side = { kind: 'chat' };
+    if (chat) return;
+    const next = new Chat(async () =>
+      unwrap(await commands.assistantStart(jobId, null, i18n.current))
+    );
+    chat = next;
+    await next.start();
+  }
+
+  function closeSide() {
+    side = null;
+  }
 
   onMount(async () => {
+    void ai.load();
     void garage.load();
     void drives.load();
     await prepare.load();
@@ -61,6 +88,9 @@
   }
 
   function startOver() {
+    void chat?.end();
+    chat = null;
+    side = null;
     prepare.reset();
     void prepare.load();
   }
@@ -229,55 +259,116 @@
       </div>
     </section>
   {:else if prepare.step === 'steps' && job}
-    <section class="block" aria-labelledby="steps-title">
-      <h2 id="steps-title" data-print="hide">{m['steps.title']()}</h2>
-      {#if prepare.steps.length > 0}
-        {#key `${job.id}/${prepare.stepsLanguage ?? ''}`}
-          <StepsView
-            steps={prepare.steps}
-            done={job.steps_done}
-            title={m['steps.print_title']({ train: job.train_before })}
-            ontoggle={(key: string, done: boolean) => void prepare.setStep(key, done)}
-          />
-        {/key}
-      {/if}
-
-      <div class="finish" data-print="hide">
-        {#if job.outcome === null}
-          <h3>{m['steps.finish_title']()}</h3>
-          <div class="actions">
-            <Button variant="primary" icon={Flag} onclick={() => void prepare.finish('success')}>
-              {m['steps.finish_success']()}
-            </Button>
-            <Button onclick={() => void prepare.finish('failed')}>
-              {m['steps.finish_failed']()}
-            </Button>
-            <Button variant="ghost" onclick={() => void prepare.finish('cancelled')}>
-              {m['steps.finish_cancelled']()}
-            </Button>
-          </div>
-        {:else}
-          <Alert
-            tone={job.outcome === 'success' ? 'success' : 'info'}
-            title={m['steps.finished']()}
-          >
-            <p>{m['steps.report_hint']()}</p>
-          </Alert>
-          <div class="actions">
-            <Button variant="primary" icon={Send} onclick={() => (reporting = job.id)}>
-              {m['history.report']()}
-            </Button>
-            <Button icon={RotateCcw} onclick={startOver}>{m['prepare.start_over']()}</Button>
-          </div>
+    <div class="with-side" class:open={side !== null}>
+      <section class="block" aria-labelledby="steps-title">
+        <div class="heading">
+          <h2 id="steps-title" data-print="hide">{m['steps.title']()}</h2>
+          {#if ai.ready}
+            <div data-print="hide">
+              <Button
+                size="sm"
+                variant="ghost"
+                icon={MessageSquare}
+                onclick={() => void openChat(job.id)}
+              >
+                {m['assistant.ask_recipe']()}
+              </Button>
+            </div>
+          {/if}
+        </div>
+        {#if prepare.steps.length > 0}
+          {#key `${job.id}/${prepare.stepsLanguage ?? ''}`}
+            <StepsView
+              steps={prepare.steps}
+              done={job.steps_done}
+              title={m['steps.print_title']({ train: job.train_before })}
+              ontoggle={(key: string, done: boolean) => void prepare.setStep(key, done)}
+            />
+          {/key}
         {/if}
-      </div>
-    </section>
+
+        <div class="finish" data-print="hide">
+          {#if job.outcome === null}
+            <h3>{m['steps.finish_title']()}</h3>
+            <div class="actions">
+              <Button variant="primary" icon={Flag} onclick={() => void prepare.finish('success')}>
+                {m['steps.finish_success']()}
+              </Button>
+              <Button onclick={() => void prepare.finish('failed')}>
+                {m['steps.finish_failed']()}
+              </Button>
+              <Button variant="ghost" onclick={() => void prepare.finish('cancelled')}>
+                {m['steps.finish_cancelled']()}
+              </Button>
+            </div>
+          {:else}
+            <Alert
+              tone={job.outcome === 'success' ? 'success' : 'info'}
+              title={m['steps.finished']()}
+            >
+              <p>{m['steps.report_hint']()}</p>
+            </Alert>
+            <div class="actions">
+              <Button variant="primary" icon={Send} onclick={() => (reporting = job.id)}>
+                {m['history.report']()}
+              </Button>
+              <Button icon={RotateCcw} onclick={startOver}>{m['prepare.start_over']()}</Button>
+            </div>
+          {/if}
+        </div>
+      </section>
+      {#if side}
+        <aside data-print="hide" aria-label={m['assistant.ask_recipe']()}>
+          <Card title={m['assistant.ask_recipe']()}>
+            <div class="side">
+              <div class="close">
+                <Button size="sm" variant="ghost" icon={X} onclick={closeSide}>
+                  {m['common.close']()}
+                </Button>
+              </div>
+              {#if chat}
+                <ChatPanel {chat} placeholder={m['assistant.placeholder']()} />
+              {/if}
+            </div>
+          </Card>
+        </aside>
+      {/if}
+    </div>
   {/if}
 </Page>
 
 <ReportDialog jobId={reporting} onclose={() => (reporting = null)} />
 
 <style>
+  .with-side {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-6);
+    align-items: start;
+  }
+
+  .with-side.open {
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  }
+
+  .heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3);
+  }
+
+  .side {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+  }
+
+  .close {
+    display: flex;
+    justify-content: flex-end;
+  }
+
   .block {
     display: flex;
     flex-direction: column;

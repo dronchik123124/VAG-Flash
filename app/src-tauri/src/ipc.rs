@@ -70,6 +70,10 @@ pub fn builder() -> Builder<Wry> {
             ai::ai_set_model::<Wry>,
             ai::ai_test_key::<Wry>,
             ai::ai_read_photo::<Wry>,
+            ai::assistant_start::<Wry>,
+            ai::assistant_ask::<Wry>,
+            ai::assistant_cancel::<Wry>,
+            ai::assistant_end::<Wry>,
         ])
         .events(collect_events![
             catalog::CatalogUpdated,

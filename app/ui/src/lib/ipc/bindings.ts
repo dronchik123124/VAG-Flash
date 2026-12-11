@@ -131,6 +131,14 @@ export const commands = {
 	 *  the UI fills the form and the user confirms.
 	 */
 	aiReadPhoto: (mediaType: string, data: string, options?: InvokeOptions) => typedError<PhotoResult_Serialize, CommandError>(__TAURI_INVOKE("ai_read_photo", { mediaType, data }, options)),
+	assistantStart: (jobId: string | null, carId: string | null, language: GuideLanguage, options?: InvokeOptions) => typedError<AssistantSession, CommandError>(__TAURI_INVOKE("assistant_start", { jobId, carId, language }, options)),
+	/**
+	 *  Streams the answer as text pieces, at most four a second, then returns
+	 *  the whole answer.
+	 */
+	assistantAsk: (sessionId: string, question: string, onText: Channel<string>, options?: InvokeOptions) => typedError<AssistantAnswer, CommandError>(__TAURI_INVOKE("assistant_ask", { sessionId, question, onText }, options)),
+	assistantCancel: (sessionId: string, options?: InvokeOptions) => typedError<null, CommandError>(__TAURI_INVOKE("assistant_cancel", { sessionId }, options)),
+	assistantEnd: (sessionId: string, options?: InvokeOptions) => typedError<null, CommandError>(__TAURI_INVOKE("assistant_end", { sessionId }, options)),
 };
 
 /** Events */
@@ -155,6 +163,8 @@ export type AiUsage = {
 	cache_read_tokens: number,
 };
 
+export type AnswerFinish = "complete" | "truncated" | "refused";
+
 /**  Empty lists mean "any". */
 export type AppliesTo = AppliesTo_Serialize | AppliesTo_Deserialize;
 
@@ -172,6 +182,25 @@ export type AppliesTo_Serialize = {
 	trains?: string[],
 	brands?: Brand[],
 	package_kinds?: PackageKind[],
+};
+
+export type AssistantAnswer = {
+	text: string,
+	finish: AnswerFinish,
+	usage: AiUsage,
+};
+
+/**
+ *  A new conversation. `context` is exactly what is sent with every
+ *  question, shown to the user before the first one.
+ */
+export type AssistantSession = {
+	id: string,
+	kind: SessionKind,
+	model: string,
+	context: string,
+	/**  The only URLs an answer may link to. */
+	links: string[],
 };
 
 export type BackupView = BackupView_Serialize | BackupView_Deserialize;
@@ -959,6 +988,8 @@ export type Section_Deserialize = ({ procedure: string }) & { steps?: never } | 
  *  procedure such as general recovery.
  */
 export type Section_Serialize = ({ procedure: string }) & { steps?: never } | ({ steps: Step_Serialize[] }) & { procedure?: never };
+
+export type SessionKind = "assistant";
 
 export type Severity = "info" | "warning" | "danger";
 
