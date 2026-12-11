@@ -15,10 +15,11 @@ steps:
   - id: start_update
     type: car_action
     text:
-      en: Insert the card and start the software update from the unit's own settings, not from the green engineering menu. Confirm the installation and wait until it finishes.
-      uk: Вставте картку та запустіть оновлення ПЗ у власних налаштуваннях магнітоли, а не із зеленого інженерного меню. Підтвердьте встановлення й дочекайтеся завершення.
+      en: Insert the card and start the software update from the unit's own settings, not from the red engineering menu. One user with an Audi unit reports finding it under System maintenance (Systempflege). Confirm the installation and wait until it finishes.
+      uk: Вставте картку та запустіть оновлення ПЗ у власних налаштуваннях магнітоли, а не з червоного інженерного меню. Один користувач з магнітолою Audi повідомляє, що знайшов його в розділі «Обслуговування системи» (Systempflege). Підтвердьте встановлення й дочекайтеся завершення.
     sources:
       - https://github.com/Mr-MIBonk/M.I.B._More-Incredible-Bash/issues/357
+      - https://github.com/Mr-MIBonk/M.I.B._More-Incredible-Bash/discussions/211
   - id: no_downgrade
     type: warning
     text:
@@ -49,5 +50,7 @@ sources:
     url: https://github.com/LateAlways/mibwiki-mirror/blob/main/docs/General%20information/Parameterization%20Study/Gracenote%20DB/index.md
   - source: mib_toolbox
     url: https://github.com/Mr-MIBonk/M.I.B._More-Incredible-Bash/issues/357
-checked: 2026-12-08
-todo: "The update menu path on the unit is not given by any source read, so none is written; the 'user settings, not the red menu' wording is one forum user's description in M.I.B. issue 357. The cover-art check is generic, from the wiki's description of what Gracenote2 provides. Owner to check on a unit."
+  - source: mib_toolbox
+    url: https://github.com/Mr-MIBonk/M.I.B._More-Incredible-Bash/discussions/211
+checked: 2026-12-11
+todo: "No source gives the update menu path on VW, Skoda or Seat units, so none is written. The 'user settings, not the red menu' wording and Systempflege come from users in M.I.B. issue 357 and discussion 211, both on patched units; nothing confirms the update starts on a stock unit. FAT32 in the root is VAG FIX's firmware-card layout; no source states the card format for Gracenote. The cover-art check is generic, from the wiki's description of Gracenote2. Owner to check on a unit."
