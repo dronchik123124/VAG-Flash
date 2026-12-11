@@ -74,6 +74,8 @@ pub fn builder() -> Builder<Wry> {
             ai::assistant_ask::<Wry>,
             ai::assistant_cancel::<Wry>,
             ai::assistant_end::<Wry>,
+            ai::explain_lookup::<Wry>,
+            ai::explain_start::<Wry>,
         ])
         .events(collect_events![
             catalog::CatalogUpdated,

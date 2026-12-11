@@ -3,6 +3,7 @@
   import { ai } from '#lib/ai/ai.svelte.ts';
   import { Chat } from '#lib/ai/chat.svelte.ts';
   import ChatPanel from '#lib/ai/ChatPanel.svelte';
+  import ExplainPanel from '#lib/ai/ExplainPanel.svelte';
   import Alert from '#lib/components/Alert.svelte';
   import Button from '#lib/components/Button.svelte';
   import Card from '#lib/components/Card.svelte';
@@ -100,6 +101,12 @@
         </Button>
       </div>
     </div>
+  </Card>
+
+  <Card title={m['explain.title']()}>
+    {#key selectedJob}
+      <ExplainPanel jobId={selectedJob} />
+    {/key}
   </Card>
 </Page>
 

@@ -22,7 +22,9 @@
   import { ai } from '#lib/ai/ai.svelte.ts';
   import { Chat } from '#lib/ai/chat.svelte.ts';
   import ChatPanel from '#lib/ai/ChatPanel.svelte';
+  import ExplainPanel from '#lib/ai/ExplainPanel.svelte';
   import Card from '#lib/components/Card.svelte';
+  import type { StepView_Serialize as StepView } from '#lib/ipc/index.ts';
   import { commands, unwrap } from '#lib/ipc/index.ts';
   import MessageSquare from '@lucide/svelte/icons/message-square';
   import X from '@lucide/svelte/icons/x';
@@ -38,8 +40,8 @@
   import { onDestroy, onMount } from 'svelte';
 
   let reporting = $state<string | null>(null);
-  /** The side panel next to the steps. */
-  let side = $state<{ kind: 'chat' } | null>(null);
+  /** The side panel next to the steps: questions, or help with one step. */
+  let side = $state<{ kind: 'chat' } | { kind: 'problem'; step: StepView } | null>(null);
   let chat = $state<Chat | null>(null);
 
   onDestroy(() => void chat?.end());
@@ -283,6 +285,7 @@
               done={job.steps_done}
               title={m['steps.print_title']({ train: job.train_before })}
               ontoggle={(key: string, done: boolean) => void prepare.setStep(key, done)}
+              onproblem={(step: StepView) => (side = { kind: 'problem', step })}
             />
           {/key}
         {/if}
@@ -318,16 +321,25 @@
         </div>
       </section>
       {#if side}
-        <aside data-print="hide" aria-label={m['assistant.ask_recipe']()}>
-          <Card title={m['assistant.ask_recipe']()}>
+        <aside
+          data-print="hide"
+          aria-label={side.kind === 'chat' ? m['assistant.ask_recipe']() : m['steps.problem']()}
+        >
+          <Card title={side.kind === 'chat' ? m['assistant.ask_recipe']() : m['steps.problem']()}>
             <div class="side">
               <div class="close">
                 <Button size="sm" variant="ghost" icon={X} onclick={closeSide}>
                   {m['common.close']()}
                 </Button>
               </div>
-              {#if chat}
-                <ChatPanel {chat} placeholder={m['assistant.placeholder']()} />
+              {#if side.kind === 'chat'}
+                {#if chat}
+                  <ChatPanel {chat} placeholder={m['assistant.placeholder']()} />
+                {/if}
+              {:else}
+                {#key side.step.key}
+                  <ExplainPanel jobId={job.id} stepKey={side.step.key} stepTitle={side.step.text} />
+                {/key}
               {/if}
             </div>
           </Card>

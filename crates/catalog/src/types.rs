@@ -621,6 +621,9 @@ entity! {
         pub cause: Text,
         pub fix: Text,
         pub severity: Severity,
+        /// Error codes or messages as the unit shows them, for exact lookup.
+        #[serde(default, skip_serializing_if = "Vec::is_empty")]
+        pub codes: Vec<String>,
         pub sources: Vec<Citation>,
         pub checked: Date,
         #[serde(default, skip_serializing_if = "is_false")]

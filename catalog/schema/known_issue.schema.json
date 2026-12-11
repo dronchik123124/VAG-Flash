@@ -37,6 +37,15 @@
         "danger"
       ]
     },
+    "codes": {
+      "type": "array",
+      "description": "Error codes or messages exactly as the unit shows them, for an exact lookup. Only values a source quotes.",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      },
+      "uniqueItems": true
+    },
     "sources": {
       "$ref": "common.schema.json#/$defs/citations"
     },

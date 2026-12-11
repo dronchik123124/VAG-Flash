@@ -37,6 +37,7 @@
     en: Switch the unit language to English, install the maps, then switch back to Ukrainian.
     uk: Перемкніть мову магнітоли на англійську, встановіть карти, а потім поверніть українську.
   severity: warning
+  codes: [Speech_Check]
   sources:
     - source: driver_top
       url: https://driver.top/exp/470587/

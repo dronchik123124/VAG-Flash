@@ -251,6 +251,7 @@ mod tests {
                 cause: text(),
                 fix: text(),
                 severity: Severity::Danger,
+                codes: vec![],
                 sources: vec![],
                 checked: date(),
                 verified: false,

@@ -214,7 +214,8 @@
     "finish_failed": "It failed",
     "finish_cancelled": "I stopped",
     "finished": "Result saved",
-    "report_hint": "Sharing the result helps others with the same unit. You see the text before anything is sent."
+    "report_hint": "Sharing the result helps others with the same unit. You see the text before anything is sent.",
+    "problem": "Problem with this step?"
   },
   "library": {
     "subtitle": "Downloaded firmware, toolboxes and data.",
@@ -421,7 +422,21 @@
     "ask": "Ask"
   },
   "explain": {
-    "open_settings": "Open Settings"
+    "title": "Explain an error",
+    "step": "Step: {step}",
+    "code_label": "Error code or message shown",
+    "code_hint": "Type it exactly as the unit shows it.",
+    "lookup": "Look up",
+    "from_catalog": "Found in the app's catalog. No request was sent.",
+    "cause": "Cause:",
+    "fix": "What to do:",
+    "no_match": "The catalog has no exact match for this.",
+    "ask": "Explain with the assistant",
+    "ask_anyway": "Ask the assistant as well",
+    "no_key": "To ask the assistant, add an Anthropic API key in Settings.",
+    "open_settings": "Open Settings",
+    "question": "The unit shows: {code}. What does it mean and what should I do?",
+    "placeholder": "Describe what happened on the unit."
   },
   "settings": {
     "subtitle": "Appearance, language and downloads.",

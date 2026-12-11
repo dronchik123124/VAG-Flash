@@ -139,6 +139,13 @@ export const commands = {
 	assistantAsk: (sessionId: string, question: string, onText: Channel<string>, options?: InvokeOptions) => typedError<AssistantAnswer, CommandError>(__TAURI_INVOKE("assistant_ask", { sessionId, question, onText }, options)),
 	assistantCancel: (sessionId: string, options?: InvokeOptions) => typedError<null, CommandError>(__TAURI_INVOKE("assistant_cancel", { sessionId }, options)),
 	assistantEnd: (sessionId: string, options?: InvokeOptions) => typedError<null, CommandError>(__TAURI_INVOKE("assistant_end", { sessionId }, options)),
+	/**
+	 *  Catalog first: known issues that list exactly this code for the unit.
+	 *  When there is one, the UI shows it and no request is made.
+	 */
+	explainLookup: (code: string, jobId: string | null, carId: string | null, options?: InvokeOptions) => typedError<IssueMatch[], CommandError>(__TAURI_INVOKE("explain_lookup", { code, jobId, carId }, options)),
+	/**  An explanation conversation about one step and what the unit showed. */
+	explainStart: (jobId: string | null, carId: string | null, stepKey: string | null, code: string | null, language: GuideLanguage, options?: InvokeOptions) => typedError<AssistantSession, CommandError>(__TAURI_INVOKE("explain_start", { jobId, carId, stepKey, code, language }, options)),
 };
 
 /** Events */
@@ -573,6 +580,15 @@ export type ImportResult = {
 	verified: boolean,
 };
 
+export type IssueMatch = {
+	id: string,
+	severity: Severity,
+	symptom: Text,
+	cause: Text,
+	fix: Text,
+	sources: string[],
+};
+
 export type JobProgress = {
 	stage: JobStage,
 	done: number,
@@ -989,7 +1005,7 @@ export type Section_Deserialize = ({ procedure: string }) & { steps?: never } | 
  */
 export type Section_Serialize = ({ procedure: string }) & { steps?: never } | ({ steps: Step_Serialize[] }) & { procedure?: never };
 
-export type SessionKind = "assistant";
+export type SessionKind = "assistant" | "explain";
 
 export type Severity = "info" | "warning" | "danger";
 

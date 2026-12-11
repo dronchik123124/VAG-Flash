@@ -7,6 +7,7 @@
 pub mod assistant;
 mod client;
 mod error;
+pub mod explain;
 pub mod photo;
 mod stream;
 mod types;

@@ -1,4 +1,4 @@
-//! A recipe conversation against a mock Messages API.
+//! A recipe conversation and an error explanation against a mock Messages API.
 
 #![allow(clippy::unwrap_used, clippy::expect_used)]
 
@@ -7,7 +7,7 @@ mod support;
 use std::time::Duration;
 
 use support::{Reply, Server, sse_reply};
-use vagflash_ai::{ApiKey, Client, ClientConfig, Finish, assistant};
+use vagflash_ai::{ApiKey, Client, ClientConfig, Finish, assistant, explain};
 
 fn client(server: &Server) -> Client {
     Client::new(ClientConfig {
@@ -81,4 +81,32 @@ async fn a_recipe_conversation_keeps_good_turns_and_drops_refused_ones() {
     assert_eq!(messages.len(), 3);
     assert_eq!(messages[2]["content"][0]["text"], "How long?");
     assert!(!sent[2].json().to_string().contains("Refused question 42"));
+}
+
+#[tokio::test]
+async fn an_error_explanation_uses_its_own_prompt_and_the_problem_context() {
+    let server = Server::start(|_, _| {
+        Reply::sse(
+            &sse_reply(
+                "The unit refused the map ([issue](https://example.org/i)).",
+                "end_turn",
+            ),
+            16,
+        )
+    })
+    .await;
+    let context = r#"{"problem":{"step":"Install maps","code":"speech_check"}}"#.to_owned();
+    let chat = explain::conversation("claude-haiku-5-5", context.clone());
+    let reply = client(&server)
+        .stream(
+            &key(),
+            &chat.request("What does Speech_Check mean?"),
+            |_| {},
+        )
+        .await
+        .unwrap();
+    assert_eq!(reply.finish, Finish::Complete);
+    let body = server.requests()[0].json();
+    assert_eq!(body["system"][0]["text"], explain::PROMPT);
+    assert_eq!(body["system"][1]["text"], context);
 }

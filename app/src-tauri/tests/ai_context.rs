@@ -5,7 +5,7 @@
 
 use std::path::Path;
 
-use vagflash_app::ai::context::{CarFacts, Input, build};
+use vagflash_app::ai::context::{CarFacts, Input, build, exact_issues};
 use vagflash_app::garage::Car;
 use vagflash_app::prepare::plan::{Goal, plan_for};
 use vagflash_app::prepare::record::{JobRecord, now};
@@ -55,6 +55,7 @@ fn job_context_has_recipe_steps_and_only_catalog_links() {
             language: GuideLanguage::Uk,
             car: None,
             job: Some(&job),
+            problem: None,
         },
     )
     .unwrap();
@@ -74,6 +75,36 @@ fn job_context_has_recipe_steps_and_only_catalog_links() {
 }
 
 #[test]
+fn explanation_context_carries_the_step_and_its_recovery() {
+    let content = content();
+    let job = job(&content);
+    let general = build(
+        &content,
+        Input {
+            language: GuideLanguage::En,
+            car: None,
+            job: Some(&job),
+            problem: None,
+        },
+    )
+    .unwrap();
+    let step = general.step_keys[0].clone();
+    let built = build(
+        &content,
+        Input {
+            language: GuideLanguage::En,
+            car: None,
+            job: Some(&job),
+            problem: Some((Some(step.clone()), Some("SAMPLEVN000000001 E42".into()))),
+        },
+    )
+    .unwrap();
+    let doc: serde_json::Value = serde_json::from_str(&built.json).unwrap();
+    assert_eq!(doc["problem"]["step"]["key"], step);
+    assert_eq!(doc["problem"]["code"], "[VIN removed] E42");
+}
+
+#[test]
 fn car_without_job_filters_issues_by_family() {
     let content = content();
     let built = build(
@@ -86,6 +117,7 @@ fn car_without_job_filters_issues_by_family() {
                 mu_version: None,
             }),
             job: None,
+            problem: None,
         },
     )
     .unwrap();
@@ -99,4 +131,14 @@ fn car_without_job_filters_issues_by_family() {
         .collect();
     // An MHI2-only issue is not offered for an MST2 unit.
     assert!(!ids.contains(&"maps_refused_ukrainian_language"));
+}
+
+#[test]
+fn known_error_code_is_found_without_the_api() {
+    let content = content();
+    let found = exact_issues(&content, " speech-check ");
+    assert_eq!(found.len(), 1);
+    assert_eq!(found[0].id, "maps_refused_ukrainian_language");
+    assert!(exact_issues(&content, "speech").is_empty());
+    assert!(exact_issues(&content, "").is_empty());
 }

@@ -11,6 +11,7 @@
   import ChevronRight from '@lucide/svelte/icons/chevron-right';
   import Clock from '@lucide/svelte/icons/clock';
   import ExternalLink from '@lucide/svelte/icons/external-link';
+  import LifeBuoy from '@lucide/svelte/icons/life-buoy';
   import Printer from '@lucide/svelte/icons/printer';
   import { untrack } from 'svelte';
   import { partLabel, stepKindLabel } from './labels.ts';
@@ -21,9 +22,11 @@
     done: string[];
     title: string;
     ontoggle: (key: string, done: boolean) => void;
+    /** Opens help for the current step when the user reports a problem. */
+    onproblem?: (step: StepView) => void;
   }
 
-  let { steps, done, title, ontoggle }: Props = $props();
+  let { steps, done, title, ontoggle, onproblem }: Props = $props();
 
   let index = $state(
     untrack(() =>
@@ -134,6 +137,21 @@
               <span>{new URL(url).hostname}</span>
             </button>
           {/each}
+        </div>
+      {/if}
+
+      {#if onproblem}
+        <div>
+          <Button
+            size="sm"
+            variant="ghost"
+            icon={LifeBuoy}
+            onclick={() => {
+              onproblem(step);
+            }}
+          >
+            {m['steps.problem']()}
+          </Button>
         </div>
       {/if}
 

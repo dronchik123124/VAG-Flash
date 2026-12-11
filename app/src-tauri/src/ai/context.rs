@@ -1,4 +1,4 @@
-//! The catalog context sent with assistant requests: what
+//! The catalog context sent with assistant and explanation requests: what
 //! the model may cite, and nothing personal. Car names, notes, VINs, drive
 //! labels and paths are never part of it.
 
@@ -77,6 +77,8 @@ struct Issue {
     symptom: String,
     cause: String,
     fix: String,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    codes: Vec<String>,
     sources: Vec<String>,
 }
 
@@ -93,6 +95,17 @@ struct ToolboxDocs {
 }
 
 #[derive(Debug, Clone, Serialize)]
+pub struct Problem {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    step: Option<Step>,
+    /// The step's procedure's "If it fails" and "After the update" parts.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    recovery: Vec<Step>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    code: Option<String>,
+}
+
+#[derive(Debug, Clone, Serialize)]
 struct Document {
     language: &'static str,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -102,6 +115,8 @@ struct Document {
     known_issues: Vec<Issue>,
     notes: Vec<NotePoint>,
     toolboxes: Vec<ToolboxDocs>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    problem: Option<Problem>,
 }
 
 /// A car without its name, notes or creation dates.
@@ -151,6 +166,8 @@ pub struct Input<'a> {
     pub language: GuideLanguage,
     pub car: Option<CarFacts>,
     pub job: Option<&'a JobRecord>,
+    /// For explanations: the step key the user picked and what they saw.
+    pub problem: Option<(Option<String>, Option<String>)>,
 }
 
 pub fn build(content: &Content, input: Input<'_>) -> CommandResult<Built> {
@@ -206,6 +223,7 @@ pub fn build(content: &Content, input: Input<'_>) -> CommandResult<Built> {
             symptom: pick(&i.symptom, language),
             cause: pick(&i.cause, language),
             fix: pick(&i.fix, language),
+            codes: i.codes.clone(),
             sources: i.sources.iter().map(|c| c.url.clone()).collect(),
         })
         .collect();
@@ -229,6 +247,26 @@ pub fn build(content: &Content, input: Input<'_>) -> CommandResult<Built> {
         })
         .collect();
 
+    let problem = input.problem.map(|(step_key, code)| {
+        let step = step_key
+            .as_ref()
+            .and_then(|k| rendered.iter().find(|s| &s.key == k));
+        let recovery = step
+            .map(|s| {
+                rendered
+                    .iter()
+                    .filter(|r| r.procedure == s.procedure && r.part != s.part)
+                    .map(Step::from)
+                    .collect()
+            })
+            .unwrap_or_default();
+        Problem {
+            step: step.map(Step::from),
+            recovery,
+            code: code.map(|c| vagflash_ai::vin::redact(c.trim())),
+        }
+    });
+
     let mut links = BTreeSet::new();
     for s in &rendered {
         links.extend(s.sources.iter().cloned());
@@ -251,6 +289,7 @@ pub fn build(content: &Content, input: Input<'_>) -> CommandResult<Built> {
         known_issues,
         notes,
         toolboxes,
+        problem,
     };
     let json = serde_json::to_string_pretty(&doc)
         .map_err(|e| crate::error::CommandError::new("unknown").with("reason", e))?;
@@ -259,4 +298,25 @@ pub fn build(content: &Content, input: Input<'_>) -> CommandResult<Built> {
         links: links.into_iter().collect(),
         step_keys: rendered.iter().map(|s| s.key.clone()).collect(),
     })
+}
+
+/// Known issues whose `codes` hold exactly this code, ignoring case and
+/// punctuation. No fuzzy matching: a near miss goes to the API instead.
+pub fn exact_issues<'a>(
+    content: &'a Content,
+    code: &str,
+) -> Vec<&'a vagflash_catalog::types::KnownIssue> {
+    let wanted = vagflash_ai::explain::normalize_code(code);
+    if wanted.is_empty() {
+        return Vec::new();
+    }
+    content
+        .known_issues
+        .iter()
+        .filter(|i| {
+            i.codes
+                .iter()
+                .any(|c| vagflash_ai::explain::normalize_code(c) == wanted)
+        })
+        .collect()
 }

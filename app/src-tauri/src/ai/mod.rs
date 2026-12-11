@@ -1,5 +1,5 @@
-//! The optional AI assistant (PLAN §5.9): key handling, photo reading and
-//! questions about the recipe. Requests go out only
+//! The optional AI assistant (PLAN §5.9): key handling, photo reading,
+//! questions about the recipe and error explanations. Requests go out only
 //! when the user starts one; the key never leaves Rust.
 
 pub mod context;
@@ -14,8 +14,9 @@ use tauri::ipc::Channel;
 use tauri::{AppHandle, Manager, Runtime};
 use vagflash_ai::assistant::{self, Conversation};
 use vagflash_ai::photo::{self, Confidence, ImageError};
-use vagflash_ai::{AiError, ApiKey, Client, ClientConfig, Finish, KeyError, Reply};
+use vagflash_ai::{AiError, ApiKey, Client, ClientConfig, Finish, KeyError, Reply, explain};
 use vagflash_catalog::Catalog;
+use vagflash_catalog::types::{Severity, Text};
 
 use self::context::{CarFacts, Input};
 use self::keys::{KeyStore, KeyStoreError, Keychain};
@@ -341,6 +342,7 @@ pub async fn ai_read_photo<R: Runtime>(
 #[serde(rename_all = "snake_case")]
 pub enum SessionKind {
     Assistant,
+    Explain,
 }
 
 /// A new conversation. `context` is exactly what is sent with every
@@ -377,6 +379,7 @@ fn open_session<R: Runtime>(
     job_id: Option<String>,
     car_id: Option<String>,
     language: GuideLanguage,
+    problem: Option<(Option<String>, Option<String>)>,
 ) -> CommandResult<AssistantSession> {
     let ai = state(app)?;
     let catalog = catalog(app)?;
@@ -392,11 +395,13 @@ fn open_session<R: Runtime>(
             language,
             car,
             job: job.as_ref(),
+            problem,
         },
     )?;
     let model = model(app);
     let conversation = match kind {
         SessionKind::Assistant => Conversation::new(assistant::PROMPT, &model, built.json.clone()),
+        SessionKind::Explain => explain::conversation(&model, built.json.clone()),
     };
     let id = uuid::Uuid::new_v4().to_string();
     ai.sessions().insert(
@@ -423,7 +428,7 @@ pub fn assistant_start<R: Runtime>(
     car_id: Option<String>,
     language: GuideLanguage,
 ) -> CommandResult<AssistantSession> {
-    open_session(&app, SessionKind::Assistant, job_id, car_id, language)
+    open_session(&app, SessionKind::Assistant, job_id, car_id, language, None)
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, specta::Type)]
@@ -540,6 +545,80 @@ pub fn assistant_end<R: Runtime>(app: AppHandle<R>, session_id: String) -> Comma
         task.abort();
     }
     Ok(())
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, specta::Type)]
+pub struct IssueMatch {
+    pub id: String,
+    pub severity: Severity,
+    pub symptom: Text,
+    pub cause: Text,
+    pub fix: Text,
+    pub sources: Vec<String>,
+}
+
+/// Catalog first: known issues that list exactly this code for the unit.
+/// When there is one, the UI shows it and no request is made.
+#[tauri::command]
+#[specta::specta]
+pub fn explain_lookup<R: Runtime>(
+    app: AppHandle<R>,
+    code: String,
+    job_id: Option<String>,
+    car_id: Option<String>,
+) -> CommandResult<Vec<IssueMatch>> {
+    let catalog = catalog(&app)?;
+    let job = job_id
+        .map(|id| crate::prepare::commands::job(&app, &id))
+        .transpose()?;
+    let car_id = car_id.or_else(|| job.as_ref().map(|j| j.car_id.clone()));
+    let train = job.as_ref().map(|j| j.train_before.clone()).or_else(|| {
+        car_facts(&app, car_id.as_deref())
+            .ok()
+            .flatten()
+            .map(|c| c.train)
+    });
+    let family = train
+        .and_then(|t| identify::decode(&t).ok())
+        .map(|d| d.family);
+    Ok(context::exact_issues(&catalog.content, &code)
+        .into_iter()
+        .filter(|i| {
+            family.as_ref().is_none_or(|f| {
+                i.applies_to.families.is_empty() || i.applies_to.families.contains(f)
+            })
+        })
+        .map(|i| IssueMatch {
+            id: i.id.clone(),
+            severity: i.severity,
+            symptom: i.symptom.clone(),
+            cause: i.cause.clone(),
+            fix: i.fix.clone(),
+            sources: i.sources.iter().map(|c| c.url.clone()).collect(),
+        })
+        .collect())
+}
+
+/// An explanation conversation about one step and what the unit showed.
+#[tauri::command]
+#[specta::specta]
+pub fn explain_start<R: Runtime>(
+    app: AppHandle<R>,
+    job_id: Option<String>,
+    car_id: Option<String>,
+    step_key: Option<String>,
+    code: Option<String>,
+    language: GuideLanguage,
+) -> CommandResult<AssistantSession> {
+    let code = code.filter(|c| !c.trim().is_empty());
+    open_session(
+        &app,
+        SessionKind::Explain,
+        job_id,
+        car_id,
+        language,
+        Some((step_key, code)),
+    )
 }
 
 #[cfg(test)]
