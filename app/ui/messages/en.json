@@ -169,7 +169,9 @@
     "role_extras": "Extras drive",
     "exfat_note": "The operating system formats this drive as exFAT, then VAG Flash copies the files, removes the files the system adds and reads everything back.",
     "drive_max": "Up to {size}",
-    "goals_none": "The catalog has nothing to prepare for this unit yet."
+    "goals_none": "The catalog has nothing to prepare for this unit yet.",
+    "goal_activation": "Function activation",
+    "goal_activation_hint": "Install a third-party package that unlocks unit functions (such as CarPlay). VAG Flash delivers the package and links its instructions; it never writes the codes itself."
   },
   "history": {
     "title": "History",
@@ -285,7 +287,8 @@
     "outcome_metainfo_mismatch": "Files in {name} do not match its metainfo2.txt ({count} in total). Do not use this package.",
     "delete_title": "Delete {name}?",
     "delete_description": "{size} is removed from the download cache. To use this package again, it has to be downloaded again.",
-    "delete_confirm": "Delete package"
+    "delete_confirm": "Delete package",
+    "kind_activation": "Function activation"
   },
   "drives": {
     "subtitle": "USB drives and SD cards connected to this computer.",

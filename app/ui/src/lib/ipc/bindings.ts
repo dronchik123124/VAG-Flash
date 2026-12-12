@@ -561,6 +561,8 @@ export type FormatRequest = {
 };
 
 export type Goal = "firmware" | "toolbox" | "maps" | "poi" | "logos" | "gracenote" | 
+/**  A function-activation package, expert mode only. */
+"activation" | 
 /**  A procedure, not a package; expert mode only. */
 "region_conversion";
 
@@ -770,7 +772,7 @@ export type OutcomeView_Serialize = { kind: "catalog" } | { kind: "metainfo"; re
 /**  The first few failing payload paths. */
 files: string[]; count: number };
 
-export type PackageKind = "firmware" | "toolbox" | "maps" | "poi" | "logos" | "gracenote";
+export type PackageKind = "firmware" | "toolbox" | "maps" | "poi" | "logos" | "gracenote" | "activation";
 
 export type PendingFile = PendingFile_Serialize | PendingFile_Deserialize;
 

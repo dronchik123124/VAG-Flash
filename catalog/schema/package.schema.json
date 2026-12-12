@@ -239,7 +239,7 @@
         "mib2",
         "mh2p"
       ],
-      "description": "A VAG FIX logo pack (PROVENANCE.yaml plus logos/): every image is checked for provenance and size, 160x120 for mib2, 320x240 for mh2p."
+      "description": "A VAG Flash logo pack (PROVENANCE.yaml plus logos/): every image is checked for provenance and size, 160x120 for mib2, 320x240 for mh2p."
     },
     "verified": {
       "type": "boolean",

@@ -136,6 +136,7 @@ pub fn kind(k: PackageKind) -> compat::PackageKind {
         PackageKind::Poi => compat::PackageKind::Poi,
         PackageKind::Logos => compat::PackageKind::Logos,
         PackageKind::Gracenote => compat::PackageKind::Gracenote,
+        PackageKind::Activation => compat::PackageKind::Activation,
     }
 }
 

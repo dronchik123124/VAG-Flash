@@ -1,0 +1,29 @@
+id: congo_activator
+kind: activation
+name:
+  en: Congo & Duke MST2 function activator
+  uk: Активатор функцій MST2 (Congo & Duke)
+version: activator
+files:
+  - name: congo-activator.zip
+    # The package is shared under several names; the user often picks it by hand.
+    download_name: "*ctivator*"
+sources:
+  - source: congo_activator
+    url: https://www.seatcupra.net/forums/threads/system-update.480291/
+compatible:
+  trains: ["MST2_*T"]
+medium:
+  role: extras
+  filesystem: fat32
+  mode: format
+procedure: activation/congo
+expert_only: true
+# It installs like a software update, so the card root carries a metainfo2.txt.
+expect: [metainfo2.txt]
+citations:
+  - source: congo_activator
+    url: https://www.seatcupra.net/forums/threads/system-update.480291/
+checked: 2026-12-12
+verified: false
+todo: "Congo & Duke's MST2 function activator (by Congo, Q3 2022; install like a software update). VAG Flash delivers it like any toolbox and never generates or transcribes FEC/SWaP codes; the procedure links the author's own instructions, which list the functions it offers. Needs the owner's confirmation: the exact download source and page, the file name (download_name is a guess), and the internal layout (expect). No size or checksum - the package is community-distributed and changes. MST2 Technisat only (MST2_*T); Delphi units stay unsupported."

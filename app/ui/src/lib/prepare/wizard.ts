@@ -13,7 +13,7 @@ export type WizardStep = (typeof WIZARD_STEPS)[number];
 export const PACKAGE_GOALS: Goal[] = ['firmware', 'toolbox', 'maps', 'poi', 'logos', 'gracenote'];
 
 export function visibleGoals(expert: boolean): Goal[] {
-  return expert ? [...PACKAGE_GOALS, 'region_conversion'] : PACKAGE_GOALS;
+  return expert ? [...PACKAGE_GOALS, 'activation', 'region_conversion'] : PACKAGE_GOALS;
 }
 
 /** Goals that are still valid after expert mode was turned off. */

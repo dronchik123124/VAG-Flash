@@ -24,6 +24,8 @@ pub enum Goal {
     Poi,
     Logos,
     Gracenote,
+    /// A function-activation package, expert mode only.
+    Activation,
     /// A procedure, not a package; expert mode only.
     RegionConversion,
 }
@@ -37,6 +39,7 @@ impl Goal {
             Goal::Poi => compat::PackageKind::Poi,
             Goal::Logos => compat::PackageKind::Logos,
             Goal::Gracenote => compat::PackageKind::Gracenote,
+            Goal::Activation => compat::PackageKind::Activation,
             Goal::RegionConversion => return None,
         })
     }
@@ -167,13 +170,14 @@ pub struct GoalsView {
     pub blocked: Option<CommandError>,
 }
 
-const ALL_GOALS: [Goal; 7] = [
+const ALL_GOALS: [Goal; 8] = [
     Goal::Firmware,
     Goal::Toolbox,
     Goal::Maps,
     Goal::Poi,
     Goal::Logos,
     Goal::Gracenote,
+    Goal::Activation,
     Goal::RegionConversion,
 ];
 
@@ -184,7 +188,7 @@ const ALL_GOALS: [Goal; 7] = [
 pub fn goals_for(content: &Content, car: &Car, expert: bool) -> GoalsView {
     let mut available = Vec::new();
     for goal in ALL_GOALS {
-        if goal == Goal::RegionConversion && !expert {
+        if matches!(goal, Goal::RegionConversion | Goal::Activation) && !expert {
             continue;
         }
         match plan_for(content, car, &[goal], expert) {
@@ -288,6 +292,7 @@ fn catalog_kind(kind: compat::PackageKind) -> PackageKind {
         compat::PackageKind::Poi => PackageKind::Poi,
         compat::PackageKind::Logos => PackageKind::Logos,
         compat::PackageKind::Gracenote => PackageKind::Gracenote,
+        compat::PackageKind::Activation => PackageKind::Activation,
     }
 }
 

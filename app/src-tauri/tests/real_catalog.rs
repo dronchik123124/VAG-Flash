@@ -224,6 +224,38 @@ fn mh2p_modkit() {
 }
 
 #[test]
+fn activation_is_offered_for_technisat_in_expert_mode_only() {
+    let content = content();
+    let tech = car("MST2_EU_VW_ZR_P0480T", Brand::Volkswagen);
+
+    let off = goals_for(&content, &tech, false);
+    assert!(
+        !off.available.contains(&Goal::Activation),
+        "{:?}",
+        off.available
+    );
+
+    let on = goals_for(&content, &tech, true);
+    assert!(
+        on.available.contains(&Goal::Activation),
+        "{:?}",
+        on.available
+    );
+
+    // The activation goal plans and renders, with no codes in the steps.
+    let keys = render(&content, &tech, &[Goal::Activation], true);
+    assert!(keys.iter().any(|k| k.starts_with("activation/congo/")));
+
+    // Not for Audi MHI2Q (Harman): no activation package fits.
+    let audi = goals_for(&content, &car("MHI2Q_ER_AUG22_P5092", Brand::Audi), true);
+    assert!(
+        !audi.available.contains(&Goal::Activation),
+        "{:?}",
+        audi.available
+    );
+}
+
+#[test]
 fn goals_follow_the_unit() {
     let content = content();
 

@@ -43,6 +43,8 @@ export function goalLabel(goal: Goal): string {
       return m['prepare.goal_logos']();
     case 'gracenote':
       return m['prepare.goal_gracenote']();
+    case 'activation':
+      return m['prepare.goal_activation']();
     case 'region_conversion':
       return m['prepare.goal_region_conversion']();
   }
@@ -62,6 +64,8 @@ export function goalHint(goal: Goal): string {
       return m['prepare.goal_logos_hint']();
     case 'gracenote':
       return m['prepare.goal_gracenote_hint']();
+    case 'activation':
+      return m['prepare.goal_activation_hint']();
     case 'region_conversion':
       return m['prepare.goal_region_conversion_hint']();
   }

@@ -45,7 +45,15 @@ export interface OutcomeMessage {
 }
 
 // Firmware first: it is what the rest of a recipe depends on.
-const KIND_ORDER: PackageKind[] = ['firmware', 'toolbox', 'maps', 'poi', 'logos', 'gracenote'];
+const KIND_ORDER: PackageKind[] = [
+  'firmware',
+  'toolbox',
+  'activation',
+  'maps',
+  'poi',
+  'logos',
+  'gracenote'
+];
 
 export function kindLabel(kind: PackageKind | null): string {
   switch (kind) {
@@ -61,6 +69,8 @@ export function kindLabel(kind: PackageKind | null): string {
       return m['library.kind_logos']();
     case 'gracenote':
       return m['library.kind_gracenote']();
+    case 'activation':
+      return m['library.kind_activation']();
     case null:
       return '';
   }

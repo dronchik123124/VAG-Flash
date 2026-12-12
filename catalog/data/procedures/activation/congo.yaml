@@ -1,0 +1,59 @@
+id: activation/congo
+title:
+  en: Activate unit functions with the Congo & Duke MST2 activator
+  uk: Активація функцій магнітоли активатором Congo & Duke MST2
+applies_to:
+  families: [mib2_standard]
+  trains: ["MST2_*T"]
+steps:
+  - id: about
+    type: prepare
+    text:
+      en: VAG Flash writes the Congo & Duke activator to the FAT32 card {extras_label}. It is a third-party tool, delivered unchanged. Which functions it can turn on, and any options, are set in the author's own instructions - read them before you start.
+      uk: VAG Flash записує активатор Congo & Duke на FAT32-карту {extras_label}. Це сторонній інструмент, він доставляється без змін. Які функції він вмикає і які є опції - описано в інструкції автора; прочитайте її перед початком.
+    sources:
+      - https://www.seatcupra.net/forums/threads/system-update.480291/
+  - id: backup
+    type: car_action
+    text:
+      en: Back up the unit first with your toolbox. An activation can only be undone from a backup, so do not skip this.
+      uk: Спершу зробіть резервну копію магнітоли своїм тулбоксом. Активацію можна відкотити лише з резервної копії, тож не пропускайте цей крок.
+    sources:
+      - https://www.seatcupra.net/forums/threads/system-update.480291/
+  - id: install
+    type: car_action
+    text:
+      en: Install the card like a normal software update, following the author's instructions. Keep the unit powered the whole time.
+      uk: Встановіть карту як звичайне оновлення ПЗ, за інструкцією автора. Весь час тримайте магнітолу під живленням.
+    sources:
+      - https://www.seatcupra.net/forums/threads/system-update.480291/
+  - id: check
+    type: check
+    text:
+      en: After the unit restarts, open the function you turned on (for example Apple CarPlay) and confirm it works.
+      uk: Після перезапуску магнітоли відкрийте ввімкнену функцію (наприклад Apple CarPlay) і переконайтеся, що вона працює.
+    sources:
+      - https://www.seatcupra.net/forums/threads/system-update.480291/
+if_it_fails:
+  steps:
+    - id: restore
+      type: decision
+      text:
+        en: If the unit misbehaves, restore the backup you made and read the author's troubleshooting section before trying again.
+        uk: Якщо магнітола поводиться неправильно, відновіть зроблену резервну копію й прочитайте розділ усунення несправностей в інструкції автора, перш ніж пробувати знову.
+      sources:
+        - https://www.seatcupra.net/forums/threads/system-update.480291/
+after_update:
+  steps:
+    - id: svm
+      type: car_action
+      text:
+        en: A fault about the software version management (1555) is normal after any change. Clear it with your toolbox or a diagnostic tool.
+        uk: Помилка керування версіями ПЗ (1555) - це нормально після будь-якої зміни. Усуньте її своїм тулбоксом або діагностичним інструментом.
+      sources:
+        - https://www.seatcupra.net/forums/threads/system-update.480291/
+sources:
+  - source: congo_activator
+    url: https://www.seatcupra.net/forums/threads/system-update.480291/
+checked: 2026-12-12
+todo: "Steps are the generic 'install like a software update' flow and link the community thread, with no FEC/SWaP codes. Replace the source with the author's own instructions page when the owner confirms it, and check the exact in-car install steps against that page. Not tried on a unit."

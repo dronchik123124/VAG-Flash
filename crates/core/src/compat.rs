@@ -28,6 +28,10 @@ pub enum PackageKind {
     Poi,
     Logos,
     Gracenote,
+    /// A function-activation package (writes FEC/SWaP codes on the unit). The
+    /// package and its procedure come from a third-party tool; VAG Flash only
+    /// delivers them, like any toolbox.
+    Activation,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord, Serialize, Deserialize)]

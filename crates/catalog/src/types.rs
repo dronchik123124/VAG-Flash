@@ -281,6 +281,7 @@ keyword! {
         Poi,
         Logos,
         Gracenote,
+        Activation,
     }
 }
 

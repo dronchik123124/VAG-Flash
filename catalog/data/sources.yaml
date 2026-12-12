@@ -518,3 +518,12 @@
   checked: 2026-12-08
   robots_allowed: false
   notes: "Used only for files that a community page links to and that have no other host. The link carries the decryption key, so the file is opened in the user's browser and picked up from Downloads; never fetched by the app. robots.txt (read 2026-12-08) disallows everything except the landing page for generic agents."
+- id: congo_activator
+  name: "Congo & Duke MST2 function activation"
+  url: "https://www.seatcupra.net/forums/threads/system-update.480291/"
+  kind: community
+  access: browser
+  status: unchecked
+  robots_allowed: true
+  checked: 2026-12-12
+  notes: "Congo & Duke's MST2 function-activation package is shared in the MST2 community (forums, MIB Vault). VAG Flash does not host it; the user supplies the file (browser import or Downloads). Confirm the exact distribution page."
