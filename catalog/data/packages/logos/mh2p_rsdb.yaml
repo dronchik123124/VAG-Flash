@@ -1,0 +1,24 @@
+id: mh2p_rsdb
+kind: logos
+name:
+  en: European MH2p radio database from a local backup (320 × 240)
+  uk: Європейська база радіостанцій MH2p з локальної копії (320 × 240)
+version: local
+files:
+  - name: VW_STL_DB.sqlite
+sources:
+  - source: local_mh2p_rsdb
+    url: https://github.com/t0chk/Q3Team-MH2p-GEM
+compatible:
+  trains: ["MH2p_ER_AU_*", "MH2p_ER_AUG33_*", "MH2p_ER_AUG35_*"]
+medium:
+  role: extras
+  filesystem: fat32
+  mode: format
+procedure: logos/mh2p-station-db
+expect: [VW_STL_DB.sqlite]
+citations:
+  - source: q3team_mh2p_gem
+    url: https://github.com/t0chk/Q3Team-MH2p-GEM/blob/main/Storage/gemfiles/scripts/q3t_update_rsdb.sh
+checked: 2026-12-15
+verified: false

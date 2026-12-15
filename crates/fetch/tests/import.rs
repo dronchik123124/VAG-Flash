@@ -300,3 +300,29 @@ async fn missing_downloads_folder_is_an_error() {
     let (handle, _tx, _events) = start(options(&dir.path().join("gone"), None, None));
     assert!(matches!(finish(handle).await, Err(ImportError::Io { .. })));
 }
+
+#[tokio::test]
+async fn selection_never_scans_downloads_and_rechecks_a_replacement() {
+    let dir = tempfile::tempdir().unwrap();
+    let ok = dir.path().join("existing.7z");
+    let wrong = dir.path().join("other.7z");
+    std::fs::write(&ok, b"valid").unwrap();
+    std::fs::write(&wrong, b"no").unwrap();
+    let opts = options(&dir.path().join("absent"), Some(5), Some(sha(b"valid")));
+    let (tx, mut rx) = mpsc::channel(4);
+    tx.send(Command::ChooseFile(wrong)).await.unwrap();
+    tx.send(Command::ChooseFile(ok.clone())).await.unwrap();
+    let mut events = Vec::new();
+    let found = vagflash_fetch::import::wait_for_selection(&opts, &mut rx, &mut |e| events.push(e))
+        .await
+        .unwrap();
+    assert!(found.chosen && found.verified);
+    assert_eq!(found.path, ok);
+    assert!(events.iter().any(|e| matches!(
+        e,
+        ImportEvent::Rejected {
+            reason: Rejection::WrongSize { .. },
+            ..
+        }
+    )));
+}

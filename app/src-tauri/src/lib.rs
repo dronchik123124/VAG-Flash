@@ -13,6 +13,7 @@ mod locale;
 pub mod prepare;
 mod settings;
 mod theme;
+mod updates;
 
 use tauri::Manager;
 
@@ -33,6 +34,7 @@ pub fn run() {
                 let _ = window.set_focus();
             }
         }))
+        .plugin(tauri_plugin_updater::Builder::new().build())
         .plugin(tauri_plugin_store::Builder::new().build())
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_dialog::init())

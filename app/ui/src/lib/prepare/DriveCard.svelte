@@ -41,7 +41,21 @@
   const record = $derived(prepare.job?.drives.find((d) => d.index === planned.index) ?? null);
   const work = $derived(prepare.drives[planned.index] ?? null);
   const drive = $derived(drives.drives.find((d) => d.id === driveId) ?? null);
-  const busy = $derived(work?.running ?? false);
+  let selecting = $state(false);
+  const busy = $derived(selecting || !!work?.running);
+  const customRadio = $derived(
+    prepare.job?.files.find((f) => f.package === 'audi_rsdb' && f.name === 'VW_STL_DB.sqlite')
+  );
+
+  async function chooseRadio(reset: boolean) {
+    disarm();
+    selecting = true;
+    try {
+      await prepare.chooseRadio(planned.index, reset ? null : m['radio.choose_custom']());
+    } finally {
+      selecting = false;
+    }
+  }
   const needsIdentity = $derived(planned.mode === 'clean' && !work?.identity);
   const size = (bytes: number) => formatBytes(bytes, i18n.current);
 
@@ -110,6 +124,24 @@
       </Badge>
     {/if}
   </div>
+
+  {#if planned.packages.includes('audi_rsdb') && !record}
+    <p class="muted">
+      {customRadio
+        ? m['radio.custom']({ hash: customRadio.sha256.slice(0, 12) })
+        : m['radio.original']()}
+    </p>
+    <div class="actions">
+      <Button size="sm" disabled={busy} onclick={() => void chooseRadio(false)}>
+        {m['radio.choose_custom']()}
+      </Button>
+      {#if customRadio}
+        <Button size="sm" variant="ghost" disabled={busy} onclick={() => void chooseRadio(true)}>
+          {m['radio.restore']()}
+        </Button>
+      {/if}
+    </div>
+  {/if}
 
   <p class="muted">
     {planned.sizes_complete

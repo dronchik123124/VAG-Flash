@@ -705,3 +705,51 @@ fn nrada_header_is_required() {
     let partial = vec![row(&["Позивні", "Частота"])];
     assert!(vagflash_content::station::parse_nrada_rows(&partial, true).is_err());
 }
+
+#[test]
+fn audi_europe_schema_accepts_ukrainian_rows_and_text_logo_names() {
+    let dir = tempfile::tempdir().unwrap();
+    let src = dir.path().join("base.sqlite");
+    let out = dir.path().join("new.sqlite");
+    Connection::open(&src).unwrap().execute_batch("
+    CREATE TABLE CountryRegionData(countryId INTEGER PRIMARY KEY);
+    INSERT INTO CountryRegionData VALUES(38);
+    CREATE TABLE Stations(stationId INTEGER PRIMARY KEY NOT NULL, country INTEGER NOT NULL, ecc INTEGER NOT NULL, piSid INTEGER NOT NULL, linkedPi INTEGER NOT NULL, ensembleId INTEGER NOT NULL, scidi INTEGER NOT NULL, subChannelId INTEGER NOT NULL, frequency INTEGER NOT NULL, longName TEXT, shortName TEXT NOT NULL, type TEXT NOT NULL, logoId INTEGER NOT NULL, regionalScope TEXT, networkStatus TEXT, gpsPosition TEXT, power INTEGER, height INTEGER, radiationMode TEXT, descriptor TEXT, textToSpeech TEXT, asr TEXT, language TEXT);
+    INSERT INTO Stations(stationId,country,ecc,piSid,linkedPi,ensembleId,scidi,subChannelId,frequency,shortName,type,logoId) VALUES(85000,38,228,-1,-1,-1,-1,-1,107400,'Demo','FM',85000);
+    CREATE TABLE StationLogos(logoId INTEGER PRIMARY KEY NOT NULL,country INTEGER,isOnPreset INTEGER,fileName TEXT,stationLogo BLOB);
+    CREATE TABLE DatabaseVersion(versionMajor INTEGER,versionMinor INTEGER,versionRevision INTEGER,creationDate TEXT,regionCode TEXT);
+    INSERT INTO DatabaseVersion VALUES(1,26,1,'2026-08-23','Europe');
+    ").unwrap();
+    let mut opts = options(false);
+    opts.country.id = 38;
+    build_database(
+        &src,
+        &out,
+        &table(),
+        &[logo(fm(0xC010, "New FM"), [10, 20, 30, 255])],
+        &opts,
+    )
+    .unwrap();
+    let db = Connection::open(out).unwrap();
+    assert_eq!(
+        count(
+            &db,
+            "SELECT COUNT(*) FROM Stations WHERE country=38 AND linkedPi=-1 AND scidi=-1 AND subChannelId=-1 AND ensembleId=-1"
+        ),
+        3
+    );
+    assert_eq!(
+        count(
+            &db,
+            "SELECT COUNT(*) FROM StationLogos WHERE country=-1 AND fileName='-1' AND typeof(fileName)='text'"
+        ),
+        1
+    );
+    assert_eq!(
+        count(
+            &db,
+            "SELECT versionRevision FROM DatabaseVersion WHERE regionCode='Europe'"
+        ),
+        2
+    );
+}

@@ -85,6 +85,29 @@ pub fn copy_tree(
     Ok(manifest)
 }
 
+fn remove_junk_entry(path: &Path) -> io::Result<bool> {
+    // Spotlight and fseventsd can unlink a file between read_dir and removal.
+    let result = fs::symlink_metadata(path).and_then(|meta| {
+        if meta.is_dir() {
+            fs::remove_dir_all(path)
+        } else {
+            fs::remove_file(path)
+        }
+    });
+    match result {
+        Ok(()) => Ok(true),
+        Err(e)
+            if matches!(
+                e.kind(),
+                io::ErrorKind::NotFound | io::ErrorKind::PermissionDenied
+            ) =>
+        {
+            Ok(false)
+        }
+        Err(e) => Err(e),
+    }
+}
+
 /// Deletes the files and folders operating systems add on their own, at any
 /// depth, and returns their paths. Windows keeps `System Volume Information`
 /// locked; an entry the OS refuses to delete stays and shows up in
@@ -100,19 +123,11 @@ pub fn sweep_junk(root: &Path) -> Result<Vec<String>, MediaError> {
             } else {
                 format!("{prefix}/{name}")
             };
-            let is_dir = entry.file_type()?.is_dir();
             if is_os_junk(&name) {
-                let result = if is_dir {
-                    fs::remove_dir_all(&path)
-                } else {
-                    fs::remove_file(&path)
-                };
-                match result {
-                    Ok(()) => removed.push(rel),
-                    Err(e) if e.kind() == io::ErrorKind::PermissionDenied => {}
-                    Err(e) => return Err(e.into()),
+                if remove_junk_entry(&path)? {
+                    removed.push(rel);
                 }
-            } else if is_dir {
+            } else if entry.file_type()?.is_dir() {
                 sweep(&path, &rel, removed)?;
             }
         }
@@ -264,6 +279,16 @@ mod tests {
         let plan = plan_tree(staging.path()).unwrap();
         assert!(copy_tree(&plan, volume.path(), |_, _| {}).is_err());
         assert_eq!(std::fs::read(volume.path().join("a.txt")).unwrap(), b"old");
+    }
+
+    #[test]
+    fn disappearing_junk_is_harmless_but_the_volume_is_required() {
+        let volume = tempfile::tempdir().unwrap();
+        let path = volume.path().join(".fseventsd");
+        fs::create_dir(&path).unwrap();
+        assert!(remove_junk_entry(&path).unwrap());
+        assert!(!remove_junk_entry(&path).unwrap());
+        assert!(sweep_junk(&path).is_err());
     }
 
     #[test]

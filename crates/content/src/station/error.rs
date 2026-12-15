@@ -3,6 +3,10 @@ use std::path::PathBuf;
 
 #[derive(Debug, thiserror::Error)]
 pub enum StationError {
+    #[error("the radio database has the wrong region, country, integrity or logo size")]
+    InvalidRadioBase,
+    #[error("shared PI and frequency refer to another station in the backup")]
+    AmbiguousStation,
     #[error("input line {line}: {reason}")]
     Input { line: usize, reason: String },
     #[error("the database has no table {0}")]
@@ -27,6 +31,8 @@ pub enum StationError {
 impl StationError {
     pub fn code(&self) -> &'static str {
         match self {
+            Self::AmbiguousStation => "station_ambiguous",
+            Self::InvalidRadioBase => "station_invalid_base",
             Self::Input { .. } => "station_input",
             Self::MissingTable(_) => "station_missing_table",
             Self::MissingColumns { .. } => "station_missing_columns",

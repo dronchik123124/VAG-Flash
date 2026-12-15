@@ -226,14 +226,55 @@ pub async fn browser_import_start<R: Runtime>(
     package_id: String,
     file_name: String,
     source_id: String,
+    job_id: Option<String>,
+    choose_only: bool,
     on_event: Channel<ImportEventView>,
 ) -> CommandResult<ImportResult> {
     let catalog = app.state::<CatalogState>().catalog();
-    let plan = plan(&catalog, &package_id, &file_name, &source_id)?;
-    let downloads = app
-        .path()
-        .download_dir()
-        .map_err(|e| CommandError::new("import_no_downloads_folder").with("reason", e))?;
+    let mut plan = plan(&catalog, &package_id, &file_name, &source_id)?;
+    let local_db = source_id == "local_mh2p_rsdb";
+    let local = choose_only || local_db || source_id == "local_rsdb";
+    let firmware = catalog.content.packages.iter().any(|p| {
+        p.id == package_id
+            && p.kind == vagflash_catalog::types::PackageKind::Firmware
+            && p.version == vagflash_core::compat::IMPORT_VERSION
+    });
+    if job_id.is_none() && (local_db || firmware) {
+        return Err(CommandError::new("import_job_required"));
+    }
+    let mut firmware_job = None;
+    let mut cache_name = file_name.clone();
+    if let Some(id) = job_id {
+        let record = crate::prepare::commands::job(&app, &id)?;
+        if !record
+            .wanted_files()
+            .any(|(p, f)| p == package_id && f == file_name)
+        {
+            return Err(CommandError::new("import_unknown_file").with("file", &file_name));
+        }
+        cache_name = record.cache_name(&package_id, &file_name);
+        if (local_db || firmware) && record.stage != crate::prepare::record::PrepareStage::Download
+        {
+            return Err(CommandError::new("import_job_required"));
+        }
+        if firmware {
+            firmware_job = Some((id, record.train_before.clone(), record.mu_before));
+            if !local
+                && (source_id == "mibvault"
+                    || (source_id == "mibsolution" && !primary_available(&plan.url).await))
+            {
+                let vault = self::plan(&catalog, &package_id, &file_name, "mibvault")?;
+                plan.url = vault_page(&vault.url, &record.train_before)?;
+            }
+        }
+    }
+    let downloads = if local {
+        PathBuf::new()
+    } else {
+        app.path()
+            .download_dir()
+            .map_err(|e| CommandError::new("import_no_downloads_folder").with("reason", e))?
+    };
     let (root, _) = cache::root(&app)?;
     if let Some(size) = plan.expected.size {
         let (cache, _) = Cache::open(&root).map_err(|e| cache_error(&e))?;
@@ -251,9 +292,15 @@ pub async fn browser_import_start<R: Runtime>(
     }
     let _running = Running(&state);
 
-    app.opener()
-        .open_url(&plan.url, None::<&str>)
-        .map_err(|e| CommandError::new("import_open_failed").with("reason", e))?;
+    if local {
+        if !browser_import_choose_file(app.clone(), file_name.clone()).await? {
+            return Err(CommandError::new("cancelled"));
+        }
+    } else {
+        app.opener()
+            .open_url(&plan.url, None::<&str>)
+            .map_err(|e| CommandError::new("import_open_failed").with("reason", e))?;
+    }
 
     let mut last_progress: Option<Instant> = None;
     let mut on_event = |event: ImportEvent| {
@@ -268,15 +315,36 @@ pub async fn browser_import_start<R: Runtime>(
         let _ = on_event.send(event.into());
     };
     let opts = ImportOptions::new(downloads, plan.expected);
-    let found = wait_for_download(&opts, &mut rx, &mut on_event)
-        .await
-        .map_err(|e| import_error(&e))?;
+    let found = if local {
+        vagflash_fetch::import::wait_for_selection(&opts, &mut rx, &mut on_event).await
+    } else {
+        wait_for_download(&opts, &mut rx, &mut on_event).await
+    }
+    .map_err(|e| import_error(&e))?;
 
     let handle = app.clone();
     tauri::async_runtime::spawn_blocking(move || {
+        if local_db {
+            vagflash_content::station::inspect_ukrainian_base(
+                &found.path,
+                vagflash_content::station::LogoSize::Mh2p,
+            )
+            .map_err(|_| CommandError::new("station_invalid_base"))?;
+        }
+        let target = firmware_job
+            .map(|(id, train, mu)| {
+                crate::prepare::stage::inspect_firmware(&found.path, &train, mu.as_deref(), &root)
+                    .map(|build| (id, build))
+            })
+            .transpose()?;
         let lock = handle.state::<CacheLock>();
         let _guard = lock.lock();
-        store(&root, &package_id, &file_name, &found)
+        let mut result = store(&root, &package_id, &cache_name, &found)?;
+        if let Some((id, build)) = target {
+            crate::prepare::commands::set_firmware_build(&handle, &id, build)?;
+        }
+        result.file = file_name;
+        Ok(result)
     })
     .await
     .map_err(|e| CommandError::new("unknown").with("reason", e))?
@@ -336,10 +404,70 @@ pub async fn browser_import_cancel<R: Runtime>(app: AppHandle<R>) -> CommandResu
     Ok(())
 }
 
+fn vault_page(base: &str, train: &str) -> CommandResult<String> {
+    let mut url = tauri::Url::parse(base).map_err(|_| CommandError::new("catalog_invalid"))?;
+    url.path_segments_mut()
+        .map_err(|_| CommandError::new("catalog_invalid"))?
+        .pop_if_empty()
+        .push(train);
+    Ok(url.into())
+}
+
+fn accepts_browser_login(status: u16) -> bool {
+    (200..300).contains(&status) || matches!(status, 401 | 405)
+}
+
+async fn primary_available(url: &str) -> bool {
+    let Ok(client) = vagflash_fetch::client() else {
+        return false;
+    };
+    match client
+        .head(url)
+        .timeout(std::time::Duration::from_secs(5))
+        .send()
+        .await
+    {
+        Ok(response) => accepts_browser_login(response.status().as_u16()),
+        Err(_) => false,
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
     use vagflash_catalog::{CatalogVersion, Content};
+
+    #[tokio::test]
+    async fn primary_probe_preserves_login_and_falls_back_on_an_outage() {
+        use tokio::io::{AsyncReadExt, AsyncWriteExt};
+        for (status, available) in [(401, true), (530, false)] {
+            let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+            let url = format!("http://{}/", listener.local_addr().unwrap());
+            let serve = tokio::spawn(async move {
+                let (mut stream, _) = listener.accept().await.unwrap();
+                let mut buffer = [0; 2048];
+                let n = stream.read(&mut buffer).await.unwrap();
+                let request = String::from_utf8_lossy(&buffer[..n]).to_ascii_lowercase();
+                assert!(request.starts_with("head / "));
+                assert!(!request.contains("authorization:"));
+                stream.write_all(format!("HTTP/1.1 {status} Test\r\nContent-Length: 0\r\nConnection: close\r\n\r\n").as_bytes()).await.unwrap();
+            });
+            assert_eq!(primary_available(&url).await, available);
+            serve.await.unwrap();
+        }
+    }
+
+    #[test]
+    fn primary_login_is_not_an_outage_and_vault_uses_the_job_train() {
+        assert!(accepts_browser_login(200));
+        assert!(accepts_browser_login(401));
+        assert!(!accepts_browser_login(530));
+        assert!(!accepts_browser_login(503));
+        assert_eq!(
+            vault_page("https://mibvault.com/firmware/", "MHI2Q_ER_AUG22_P5092").unwrap(),
+            "https://mibvault.com/firmware/MHI2Q_ER_AUG22_P5092"
+        );
+    }
 
     fn catalog() -> Catalog {
         let source = |id: &str, access: &str| {

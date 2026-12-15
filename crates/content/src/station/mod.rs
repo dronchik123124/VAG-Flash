@@ -13,7 +13,7 @@ mod table;
 
 pub use database::{
     Country, DatabaseOptions, DatabaseReport, LogoImage, LogoTarget, VersionChange, build_database,
-    check_schema,
+    check_schema, inspect_ukrainian_base,
 };
 pub use error::StationError;
 pub use input::{parse_dab_csv, parse_mhz, parse_transmitters_csv};

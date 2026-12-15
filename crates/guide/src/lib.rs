@@ -227,10 +227,12 @@ impl<'a> Renderer<'_, 'a> {
             step: Some(step.id.clone()),
             language: self.language,
         })?;
-        template::fill(raw, |v| self.value(v)).map_err(|error| RenderError::Template {
-            procedure: procedure.id.clone(),
-            step: step.id.clone(),
-            error,
+        template::fill(raw, |v| self.value(v, &procedure.id)).map_err(|error| {
+            RenderError::Template {
+                procedure: procedure.id.clone(),
+                step: step.id.clone(),
+                error,
+            }
         })
     }
 
@@ -268,7 +270,7 @@ impl<'a> Renderer<'_, 'a> {
             .and_then(|d| d.label.clone())
     }
 
-    fn value(&self, variable: Variable) -> Option<String> {
+    fn value(&self, variable: Variable, procedure: &str) -> Option<String> {
         match variable {
             Variable::Train => Some(self.context.train.to_string()),
             Variable::TargetBuild => self
@@ -287,7 +289,19 @@ impl<'a> Renderer<'_, 'a> {
             Variable::ToolboxLabel => self.label(MediumRole::Toolbox),
             Variable::FirmwareLabel => self.label(MediumRole::Firmware),
             Variable::MapsLabel => self.label(MediumRole::Maps),
-            Variable::ExtrasLabel => self.label(MediumRole::Extras),
+            Variable::ExtrasLabel => self
+                .context
+                .recipe
+                .packages
+                .iter()
+                .find(|p| p.procedure.as_deref() == Some(procedure))
+                .and_then(|pkg| {
+                    self.context.media.drives.iter().find(|d| {
+                        d.roles.contains(&MediumRole::Extras) && d.packages.contains(&pkg.id)
+                    })
+                })
+                .and_then(|d| d.label.clone())
+                .or_else(|| self.label(MediumRole::Extras)),
         }
     }
 }

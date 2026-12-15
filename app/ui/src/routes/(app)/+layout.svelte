@@ -2,6 +2,7 @@
   import { goto } from '$app/navigation';
   import { resolve } from '$app/paths';
   import { page } from '$app/state';
+  import { updates } from '#lib/settings/updates.svelte.ts';
   import Badge from '#lib/components/Badge.svelte';
   import Tooltip from '#lib/components/Tooltip.svelte';
   import { catalog } from '#lib/catalog.svelte.ts';
@@ -66,6 +67,11 @@
               </span>
             {/snippet}
           </Tooltip>
+        </li>
+      {/if}
+      {#if updates.version}
+        <li>
+          <Badge tone="success">{m['updates.available']({ version: updates.version })}</Badge>
         </li>
       {/if}
       <li>{@render link(settingsSection)}</li>

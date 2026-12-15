@@ -147,6 +147,7 @@ pub fn prepare_start<R: Runtime>(
         planned,
         &now(),
     );
+    record.mu_before = car.mu_version;
     if record.plan.recipe.packages.is_empty() {
         // Region conversion alone: nothing to download or write.
         record.stage = PrepareStage::Steps;
@@ -306,7 +307,12 @@ pub async fn prepare_download<R: Runtime>(
     let control = Control::new();
     *state.control.lock().unwrap_or_else(|e| e.into_inner()) = Some(control.clone());
     let mut pending = Vec::new();
-    for item in missing {
+    for mut item in missing {
+        if record.cache_name(&item.package, &item.file) != item.file {
+            item.order
+                .browser
+                .sort_by_key(|s| s.source != "mibsolution");
+        }
         let (tx, mut rx) = watch::channel(Progress::default());
         let channel = on_progress.clone();
         let (package, file) = (item.package.clone(), item.file.clone());
@@ -490,6 +496,17 @@ async fn stage_for<R: Runtime>(
 ) -> CommandResult<Staged> {
     let catalog = catalog(app)?;
     let state = state(app)?;
+    if record.goals.contains(&Goal::Activation) {
+        let train = vagflash_core::Train::parse(&record.train_before)
+            .map_err(|_| CommandError::new("garage_invalid_train"))?;
+        if !record.expert
+            || !crate::settings::expert(app)
+            || train.supplier() != vagflash_core::Supplier::Delphi
+            || train.prefix().as_str() != "MST2"
+        {
+            return Err(CommandError::new("recipe_no_package").with("kind", "activation"));
+        }
+    }
     let planned = record
         .plan
         .media
@@ -503,23 +520,16 @@ async fn stage_for<R: Runtime>(
         let _guard = lock.lock();
         Cache::open(&root).map_err(|e| cache_error(&e))?.0
     };
-    let kinds: Vec<(String, vagflash_core::compat::PackageKind)> = record
-        .plan
-        .recipe
-        .packages
-        .iter()
-        .map(|p| (p.id.clone(), p.kind))
-        .collect();
+    let record = record.clone();
     let cancel = state.cancel.clone();
     cancel.store(false, Ordering::SeqCst);
     blocking(move || {
         let mut send = throttled(|(done, total): (u64, u64)| {
             let _ = on_stage.send(StageProgress { done, total });
         });
-        let kind_of = |id: &str| kinds.iter().find(|(p, _)| p == id).map(|(_, k)| *k);
         stage_drive(
             &planned,
-            &kind_of,
+            &record,
             &catalog.content,
             &cache,
             &dir,
@@ -748,4 +758,202 @@ pub fn prepare_finish<R: Runtime>(
 pub fn prepare_report<R: Runtime>(app: AppHandle<R>, job_id: String) -> CommandResult<ReportView> {
     let record = state(&app)?.store.get(&job_id)?;
     Ok(report(&record, &catalog(&app)?.content))
+}
+
+pub(crate) fn set_firmware_build<R: Runtime>(
+    app: &AppHandle<R>,
+    id: &str,
+    build: vagflash_core::Build,
+) -> CommandResult<()> {
+    state(app)?.store.update(id, |r| {
+        r.plan.recipe.target_build = Some(build);
+        Ok(())
+    })?;
+    Ok(())
+}
+
+#[derive(Serialize, specta::Type)]
+pub struct StationPreview {
+    file: String,
+    station: String,
+    image: String,
+}
+
+#[tauri::command]
+#[specta::specta]
+pub async fn station_previews<R: Runtime>(app: AppHandle<R>) -> CommandResult<Vec<StationPreview>> {
+    let (path, root) = station_pack(app).await?;
+    blocking(move || preview_pack(&path, &root)).await
+}
+
+pub(super) async fn station_pack<R: Runtime>(
+    app: AppHandle<R>,
+) -> CommandResult<(PathBuf, PathBuf)> {
+    use vagflash_fetch::order_sources;
+    let catalog = catalog(&app)?;
+    let pkg = catalog
+        .content
+        .packages
+        .iter()
+        .find(|p| {
+            p.logo_pack.is_some()
+                && p.files
+                    .first()
+                    .is_some_and(|f| f.unpack_root.as_deref() == Some("*"))
+        })
+        .ok_or_else(|| CommandError::new("logos_empty"))?;
+    let file = &pkg.files[0];
+    let state = state(&app)?;
+    let (root, _) = cache::root(&app)?;
+    let lock = app.state::<CacheLock>();
+    let cached = {
+        let _guard = lock.lock();
+        let cache = Cache::open(&root).map_err(|e| cache_error(&e))?.0;
+        cache.get(&pkg.id, &file.name).is_some_and(|e| {
+            Some(&e.sha256) == file.sha256.as_ref()
+                && e.verification != vagflash_fetch::Verification::Failed
+        })
+    };
+    if !cached {
+        state
+            .downloading
+            .compare_exchange(false, true, Ordering::SeqCst, Ordering::SeqCst)
+            .map_err(|_| CommandError::new("prepare_busy"))?;
+        let _running = Running(&state.downloading);
+        let item = super::fetch::Missing {
+            package: pkg.id.clone(),
+            file: file.name.clone(),
+            size: file.size,
+            sha256: file.sha256.clone(),
+            order: order_sources(pkg, &catalog.content.sources, &FailureLog::default(), 0),
+        };
+        let (tx, _) = watch::channel(Progress::default());
+        match fetch(
+            &state.downloader,
+            &root,
+            lock.mutex(),
+            &item,
+            &state.failures,
+            &Control::new(),
+            &tx,
+        )
+        .await
+        {
+            Fetched::Done(_) => {}
+            Fetched::Failed(e) => return Err(e),
+            Fetched::NeedsBrowser => return Err(CommandError::new("logos_empty")),
+        }
+    }
+    let path = {
+        let _guard = lock.lock();
+        let cache = Cache::open(&root).map_err(|e| cache_error(&e))?.0;
+        cache.path_of(
+            cache
+                .get(&pkg.id, &file.name)
+                .ok_or_else(|| CommandError::new("logos_empty"))?,
+        )
+    };
+    Ok((path, root))
+}
+
+fn preview_pack(
+    path: &std::path::Path,
+    root: &std::path::Path,
+) -> CommandResult<Vec<StationPreview>> {
+    use base64::{Engine, engine::general_purpose::STANDARD};
+    use vagflash_content::{logopack, station};
+    use vagflash_verify::archive;
+    let unpack = root.join(format!("preview-{}", uuid::Uuid::new_v4()));
+    let result = (|| {
+        let source =
+            archive::ArchiveSource::detect(path).map_err(|e| CommandError::new(e.code()))?;
+        archive::extract(&source, &unpack, &mut |_| {}, &AtomicBool::new(false))
+            .map_err(|e| CommandError::new(e.code()))?;
+        let dir = super::stage::unpack_root(&unpack, Some("*"))?;
+        let pack = logopack::validate_source(&dir).map_err(|e| {
+            CommandError::new(e.code())
+                .with("first", e)
+                .with("count", 1)
+        })?;
+        pack.images
+            .into_iter()
+            .map(|entry| {
+                let bytes = std::fs::read(dir.join(logopack::LOGOS_DIR).join(&entry.file))
+                    .map_err(|_| CommandError::new("logopack_io"))?;
+                let png = station::prepare_logo(&bytes, station::LogoSize::Mib2, &entry.file)
+                    .map_err(|e| CommandError::new(e.code()))?;
+                Ok(StationPreview {
+                    file: entry.file,
+                    station: entry.station,
+                    image: format!("data:image/png;base64,{}", STANDARD.encode(png)),
+                })
+            })
+            .collect()
+    })();
+    let _ = std::fs::remove_dir_all(unpack);
+    result
+}
+
+#[tauri::command]
+#[specta::specta]
+pub fn prepare_select_logos<R: Runtime>(
+    app: AppHandle<R>,
+    job_id: String,
+    files: Vec<String>,
+) -> CommandResult<JobView> {
+    let catalog = catalog(&app)?;
+    let _exclusive = Exclusive::take(&app)?;
+    let (_, record) = state(&app)?
+        .store
+        .update(&job_id, |r| r.select_logos(&catalog.content, files))?;
+    Ok(record.view(&catalog.content))
+}
+
+#[tauri::command]
+#[specta::specta]
+pub async fn prepare_audi_database<R: Runtime>(
+    app: AppHandle<R>,
+    job_id: String,
+    title: Option<String>,
+) -> CommandResult<JobView> {
+    use super::radio::{self, AUDI_PACKAGE, DATABASE};
+    let _exclusive = Exclusive::take(&app)?;
+    let catalog = catalog(&app)?;
+    let record = job(&app, &job_id)?;
+    let index = record
+        .plan
+        .media
+        .drives
+        .iter()
+        .position(|d| d.packages.iter().any(|p| p == AUDI_PACKAGE))
+        .ok_or_else(|| CommandError::new("prepare_unknown_drive"))?;
+    if record.stage != PrepareStage::Drives || record.outcome.is_some() {
+        return Err(CommandError::new("prepare_stage_not_ready"));
+    }
+    let (root, _) = cache::root(&app)?;
+    blocking(move || {
+        let file = if let Some(title) = title {
+            let path = radio::choose(&app, title, "sqlite")?;
+            let lock = app.state::<CacheLock>();
+            let _guard = lock.lock();
+            let mut cache = Cache::open(&root).map_err(|e| cache_error(&e))?.0;
+            Some(radio::cache_audi_database(&mut cache, &record, &path)?)
+        } else {
+            None
+        };
+        let (_, updated) = state(&app)?.store.update(&job_id, |r| {
+            if r.stage != PrepareStage::Drives || r.outcome.is_some() {
+                return Err(CommandError::new("prepare_stage_not_ready"));
+            }
+            r.files
+                .retain(|f| f.package != AUDI_PACKAGE || f.name != DATABASE);
+            if let Some(file) = file {
+                r.record_file(file);
+            }
+            r.drives.retain(|d| d.index as usize != index);
+            Ok(())
+        })?;
+        Ok(updated.view(&catalog.content))
+    })
+    .await
 }

@@ -13,6 +13,7 @@
   import { errorMessage, i18n } from '#lib/i18n.svelte.ts';
   import { m } from '#lib/paraglide/messages.js';
   import DownloadStep from '#lib/prepare/DownloadStep.svelte';
+  import LogoPicker from '#lib/prepare/LogoPicker.svelte';
   import DriveCard from '#lib/prepare/DriveCard.svelte';
   import { goalHint, goalLabel, wizardStepLabel } from '#lib/prepare/labels.ts';
   import { prepare } from '#lib/prepare/prepare.svelte.ts';
@@ -83,6 +84,8 @@
     }))
   );
 
+  let logosReady = $state(false);
+  const manualLogos = $derived(prepare.job?.recipe.packages.some((p) => p.manual_logos));
   const job = $derived(prepare.job);
   const car = $derived(garage.cars.find((c) => c.id === prepare.carId) ?? null);
 
@@ -268,9 +271,23 @@
   {:else if prepare.step === 'drives' && job}
     <section class="block" aria-labelledby="drives-title">
       <h2 id="drives-title">{m['prepare.drives_title']()}</h2>
-      {#each job.recipe.drives as planned (planned.index)}
-        <DriveCard {planned} />
-      {/each}
+      {#if job.recipe.target_build}
+        <p>{m['prepare.recipe_target_build']({ build: job.recipe.target_build })}</p>
+      {/if}
+      {#if manualLogos}
+        {#key job.id}<LogoPicker
+            jobId={job.id}
+            initial={job.logo_files}
+            onready={(ready: boolean) => {
+              logosReady = ready;
+            }}
+          />{/key}
+      {/if}
+      {#if !manualLogos || logosReady}
+        {#each job.recipe.drives as planned (planned.index)}
+          <DriveCard {planned} />
+        {/each}
+      {/if}
       <div class="actions">
         <Button variant="ghost" icon={ArrowLeft} onclick={() => void prepare.goTo('download')}>
           {m['prepare.back']()}

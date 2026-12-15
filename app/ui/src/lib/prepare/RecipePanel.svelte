@@ -43,7 +43,16 @@
               {/if}
             </div>
             <div class="meta">
-              <span>{m['prepare.recipe_version']({ version: pkg.version })}</span>
+              <span>
+                {m['prepare.recipe_version']({
+                  version:
+                    pkg.version === 'import'
+                      ? (recipe.target_build ?? m['guides.target']())
+                      : pkg.version === 'local'
+                        ? m['radio.local']()
+                        : pkg.version
+                })}
+              </span>
               <span>
                 {total.complete
                   ? size(total.bytes)

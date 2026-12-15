@@ -7,6 +7,8 @@ export interface ImportRequest {
   packageId: string;
   fileName: string;
   sourceId: string;
+  jobId?: string;
+  chooseOnly?: boolean;
   size: number | null;
 }
 
@@ -35,6 +37,8 @@ class BrowserImportState {
           request.packageId,
           request.fileName,
           request.sourceId,
+          request.jobId ?? null,
+          request.chooseOnly ?? false,
           channel
         )
       );

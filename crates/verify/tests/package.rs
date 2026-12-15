@@ -167,6 +167,18 @@ fn metainfo_inside_the_archive_verifies_the_package() {
 }
 
 #[test]
+fn imported_zip_with_a_generic_7z_cache_key_verifies() {
+    let f = fixture(|_| {});
+    let file = cached(&f.cache, "job-firmware.7z", &f.zip);
+    assert_eq!(
+        run(&[file], &f.scratch).unwrap(),
+        Outcome::Metainfo {
+            release: Some(RELEASE.into())
+        }
+    );
+}
+
+#[test]
 fn payload_that_differs_from_metainfo_is_listed() {
     let f = fixture(|root| corrupt(&root.join("Unit/0/default/app.bin"), 2000));
     let file = cached(&f.cache, "fw.zip", &f.zip);

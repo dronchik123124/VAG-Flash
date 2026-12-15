@@ -19,6 +19,7 @@ import {
 function job(overrides: Partial<JobView> = {}): JobView {
   return {
     id: 'job',
+    logo_files: null,
     car_id: 'car',
     train_before: 'MST2_EU_VW_ZR_P0480T',
     goals: ['toolbox', 'maps'],
@@ -34,6 +35,7 @@ function job(overrides: Partial<JobView> = {}): JobView {
           reason: 'goal',
           files: [{ name: 'tb.zip', size: 10, checksum: true }],
           role: 'toolbox',
+          manual_logos: false,
           expert_only: false
         },
         {
@@ -44,6 +46,7 @@ function job(overrides: Partial<JobView> = {}): JobView {
           reason: 'goal',
           files: [{ name: 'maps.7z', size: null, checksum: false }],
           role: 'maps',
+          manual_logos: false,
           expert_only: false
         }
       ],

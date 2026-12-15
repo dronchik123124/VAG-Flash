@@ -85,6 +85,26 @@
       url: https://driver.top/exp/470587/
   checked: 2026-12-05
 
+- id: q5_svm_1555
+  applies_to:
+    trains: ["MHI2Q_*_AUG22_*"]
+    package_kinds: [firmware]
+  codes: ["1555"]
+  symptom:
+    en: Module 5F reports fault 1555 after an update.
+    uk: Після оновлення блок 5F показує помилку 1555.
+  cause:
+    en: Software version management (SVM) can flag a change in the installed software.
+    uk: Система керування версіями ПЗ (SVM) може зафіксувати зміну встановленого ПЗ.
+  fix:
+    en: Confirm the fault in 5F and follow the SVM step after the update. Check other faults separately.
+    uk: Підтвердьте код помилки в блоці 5F і виконайте крок SVM після оновлення. Інші помилки перевірте окремо.
+  severity: info
+  sources:
+    - source: driver_top
+      url: https://driver.top/exp/470587/
+  checked: 2026-12-15
+
 - id: cluster_language_firmware
   applies_to:
     families: [mib2_high, mib25_high]

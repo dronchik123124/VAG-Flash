@@ -18,10 +18,11 @@ medium:
   filesystem: fat32
   mode: format
 procedure: toolbox/olli991-install
+expect: [metainfo2.txt, install.sh, cpu, toolbox]
 citations:
   - source: olli991_toolbox
     url: https://github.com/olli991/mib-std2-pq-zr-toolbox/releases/tag/v1.5.1
   - source: olli991_toolbox
     url: https://github.com/olli991/mib-std2-pq-zr-toolbox/blob/master/README.md
-checked: 2026-12-05
+checked: 2026-12-15
 todo: "Size and SHA-256 are the asset digest from the GitHub API on 2026-12-05. The zip holds the card files at its root."

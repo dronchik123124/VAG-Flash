@@ -204,6 +204,7 @@ class PrepareState {
   private update(job: JobView): void {
     const before = this.job?.stage;
     this.job = job;
+    this.recipe = job.recipe;
     if (before !== job.stage) this.step = stepOfStage(job.stage);
   }
 
@@ -362,6 +363,21 @@ class PrepareState {
         w.phase = 'failed';
         w.running = false;
       }
+    }
+  }
+
+  async chooseRadio(index: number, title: string | null): Promise<void> {
+    const id = this.job?.id;
+    if (!id) return;
+    this.error = null;
+    try {
+      const next = unwrap(await commands.prepareAudiDatabase(id, title));
+      if (this.job?.id !== id) return;
+      this.forgetDrive(index);
+      this.update(next);
+    } catch (error) {
+      const e = asIpcError(error);
+      if (this.job?.id === id && e.code !== 'cancelled') this.error = e;
     }
   }
 

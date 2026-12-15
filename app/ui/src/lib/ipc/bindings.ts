@@ -7,6 +7,8 @@ import * as __TAURI_EVENT from "@tauri-apps/api/event";
 
 /** Commands */
 export const commands = {
+	checkUpdate: (options?: InvokeOptions) => typedError<string | null, CommandError>(__TAURI_INVOKE("check_update", undefined, options)),
+	installUpdate: (version: string, options?: InvokeOptions) => typedError<null, CommandError>(__TAURI_INVOKE("install_update", { version }, options)),
 	getTheme: (options?: InvokeOptions) => __TAURI_INVOKE<Theme>("get_theme", undefined, options),
 	setTheme: (theme: Theme, options?: InvokeOptions) => typedError<null, CommandError>(__TAURI_INVOKE("set_theme", { theme }, options)),
 	getLocale: (options?: InvokeOptions) => __TAURI_INVOKE<Locale>("get_locale", undefined, options),
@@ -15,6 +17,8 @@ export const commands = {
 	setExpertMode: (enabled: boolean, options?: InvokeOptions) => typedError<null, CommandError>(__TAURI_INVOKE("set_expert_mode", { enabled }, options)),
 	catalogInfo: (options?: InvokeOptions) => __TAURI_INVOKE<CatalogInfo | null>("catalog_info", undefined, options),
 	catalogFamilies: (options?: InvokeOptions) => __TAURI_INVOKE<Family_Serialize[]>("catalog_families", undefined, options),
+	catalogGuides: (options?: InvokeOptions) => __TAURI_INVOKE<Procedure_Serialize[]>("catalog_guides", undefined, options),
+	catalogGuideQr: (procedure: string, locale: Locale, options?: InvokeOptions) => __TAURI_INVOKE<GuideQr | null>("catalog_guide_qr", { procedure, locale }, options),
 	/**  The brand's "find the train" procedure, or the generic one. */
 	findTrainProcedure: (brand: Brand | null, options?: InvokeOptions) => __TAURI_INVOKE<Procedure_Serialize | null>("find_train_procedure", { brand }, options),
 	trainFirmwareStatus: (train: string, options?: InvokeOptions) => __TAURI_INVOKE<FirmwareStatus>("train_firmware_status", { train }, options),
@@ -50,7 +54,7 @@ export const commands = {
 	 *  Opens the source page and waits until the file is in the cache, the user
 	 *  cancels, or a picked file passes the checks.
 	 */
-	browserImportStart: (packageId: string, fileName: string, sourceId: string, onEvent: Channel<ImportEventView>, options?: InvokeOptions) => typedError<ImportResult, CommandError>(__TAURI_INVOKE("browser_import_start", { packageId, fileName, sourceId, onEvent }, options)),
+	browserImportStart: (packageId: string, fileName: string, sourceId: string, jobId: string | null, chooseOnly: boolean, onEvent: Channel<ImportEventView>, options?: InvokeOptions) => typedError<ImportResult, CommandError>(__TAURI_INVOKE("browser_import_start", { packageId, fileName, sourceId, jobId, chooseOnly, onEvent }, options)),
 	/**
 	 *  Opens a file picker in the Downloads folder and hands the file to the
 	 *  running import. `false` when the user closed the picker.
@@ -71,6 +75,10 @@ export const commands = {
 	libraryDelete: (packageId: string, options?: InvokeOptions) => typedError<LibraryInfo_Serialize, CommandError>(__TAURI_INVOKE("library_delete", { packageId }, options)),
 	/**  The goals that fit a car's unit, for the Goals step. */
 	prepareGoals: (carId: string, options?: InvokeOptions) => typedError<GoalsView_Serialize, CommandError>(__TAURI_INVOKE("prepare_goals", { carId }, options)),
+	stationPreviews: (options?: InvokeOptions) => typedError<StationPreview[], CommandError>(__TAURI_INVOKE("station_previews", undefined, options)),
+	prepareAudiDatabase: (jobId: string, title: string | null, options?: InvokeOptions) => typedError<JobView_Serialize, CommandError>(__TAURI_INVOKE("prepare_audi_database", { jobId, title }, options)),
+	buildRadioDatabase: (mh2p: boolean, baseTitle: string, csvTitle: string, folderTitle: string, options?: InvokeOptions) => typedError<RadioResult, CommandError>(__TAURI_INVOKE("build_radio_database", { mh2p, baseTitle, csvTitle, folderTitle }, options)),
+	prepareSelectLogos: (jobId: string, files: string[], options?: InvokeOptions) => typedError<JobView_Serialize, CommandError>(__TAURI_INVOKE("prepare_select_logos", { jobId, files }, options)),
 	/**
 	 *  The recipe for a car and goals, for the Recipe step. Nothing is saved
 	 *  and nothing is downloaded.
@@ -593,6 +601,11 @@ export type GoalsView_Serialize = {
 
 export type GuideLanguage = "en" | "uk";
 
+export type GuideQr = {
+	url: string,
+	image: string,
+};
+
 export type IdentityView = {
 	label: string,
 	size: number,
@@ -647,6 +660,7 @@ export type JobView_Deserialize = {
 	expert: boolean,
 	stage: PrepareStage,
 	recipe: RecipeView_Deserialize,
+	logo_files?: string[] | null,
 	files: FileRecord[],
 	drives: DriveRecord_Deserialize[],
 	steps_done: string[],
@@ -664,6 +678,7 @@ export type JobView_Serialize = {
 	expert: boolean,
 	stage: PrepareStage,
 	recipe: RecipeView_Serialize,
+	logo_files: string[] | null,
 	files: FileRecord[],
 	drives: DriveRecord_Serialize[],
 	steps_done: string[],
@@ -936,6 +951,15 @@ export type Procedure_Serialize = {
 	todo?: string,
 };
 
+export type RadioResult = {
+	logos: number,
+	stations: number,
+	skipped: number,
+	conflicts: number,
+	missing_pi: number,
+	revision: string,
+};
+
 export type ReasonView = "goal" | "intermediate" | "required";
 
 export type RecipeFileView = RecipeFileView_Serialize | RecipeFileView_Deserialize;
@@ -964,6 +988,7 @@ export type RecipePackageView_Deserialize = {
 	reason: ReasonView,
 	files: RecipeFileView_Deserialize[],
 	role: MediumRole,
+	manual_logos: boolean,
 	expert_only: boolean,
 };
 
@@ -975,6 +1000,7 @@ export type RecipePackageView_Serialize = {
 	reason: ReasonView,
 	files: RecipeFileView_Serialize[],
 	role: MediumRole,
+	manual_logos: boolean,
 	expert_only: boolean,
 };
 
@@ -1049,6 +1075,12 @@ export type Severity = "info" | "warning" | "danger";
 export type StageProgress = {
 	done: number,
 	total: number,
+};
+
+export type StationPreview = {
+	file: string,
+	station: string,
+	image: string,
 };
 
 export type Step = Step_Serialize | Step_Deserialize;

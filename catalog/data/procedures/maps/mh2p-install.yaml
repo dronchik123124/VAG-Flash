@@ -1,0 +1,58 @@
+id: maps/mh2p-install
+title:
+  en: European maps on MH2p
+  uk: Європейські карти для MH2p
+applies_to:
+  families: [mib2_high_plus]
+  trains: ["MH2p_ER_AU_*", "MH2p_ER_AUG33_*", "MH2p_ER_AUG35_*", "MH2p_ER_VWG36_*"]
+steps:
+  - id: check_region
+    type: warning
+    text:
+      en: Confirm that your vehicle supports this European map release and that your map subscription covers it. The archive is hosted by Volkswagen. Compatibility with your exact unit is unconfirmed.
+      uk: Перевірте, чи підтримує автомобіль цю версію європейських карт і чи охоплює її ваша підписка. Архів розміщено на сервері Volkswagen. Сумісність із вашою магнітолою ще не підтверджено.
+    sources: [https://github.com/LateAlways/mibwiki-mirror/blob/main/docs/General%20information/Maps%20download%20links/index.md, https://navibocian.pl/nawigacje/audi/mmi-touch-alpine-mib2p-mh2p/]
+  - id: media
+    type: check
+    text:
+      en: Use a separate 64 GB or larger exFAT drive. Check that {maps_label} contains Data and Meta at the root. Keep the ModKit on another drive.
+      uk: Використайте окремий носій exFAT обсягом від 64 ГБ. Перевірте, що папки Data і Meta лежать у корені {maps_label}. Для ModKit потрібен інший носій.
+    sources: [https://github.com/LateAlways/mibwiki-mirror/blob/main/docs/General%20information/Maps%20download%20links/index.md, https://static.nhtsa.gov/odi/tsbs/2022/MC-10209266-0001.pdf]
+  - id: audi
+    type: check
+    when:
+      trains: ["MH2p_ER_AU*"]
+    text:
+      en: In Audi MMI, check Settings, System maintenance, Software update. Continue only if MMI recognises the European navigation update and offers it for this unit.
+      uk: В Audi MMI відкрийте налаштування, обслуговування системи й оновлення ПЗ. Продовжуйте лише тоді, коли MMI розпізнає й запропонує європейське оновлення навігації для цієї магнітоли.
+    sources: [https://static.nhtsa.gov/odi/tsbs/2022/MC-10209266-0001.pdf]
+  - id: follow
+    type: car_action
+    text:
+      en: Follow the navigation update prompts on the unit.
+      uk: Виконуйте підказки оновлення навігації на екрані магнітоли.
+    sources: [https://github.com/LateAlways/mibwiki-mirror/blob/main/docs/General%20information/Maps%20download%20links/index.md, https://static.nhtsa.gov/odi/tsbs/2022/MC-10209266-0001.pdf]
+if_it_fails:
+  steps:
+    - id: refused
+      type: decision
+      text:
+        en: If the update is unavailable or refused, stop and check eligibility with the vehicle manufacturer.
+        uk: Якщо оновлення недоступне або магнітола його відхиляє, зупиніться й уточніть сумісність у виробника авто.
+      sources: [https://github.com/LateAlways/mibwiki-mirror/blob/main/docs/General%20information/Maps%20download%20links/index.md, https://static.nhtsa.gov/odi/tsbs/2022/MC-10209266-0001.pdf]
+after_update:
+  steps:
+    - id: verify
+      type: check
+      text:
+        en: Check the navigation database version and the region on the unit.
+        uk: Перевірте версію та регіон навігаційної бази на магнітолі.
+      sources: [https://github.com/LateAlways/mibwiki-mirror/blob/main/docs/General%20information/Maps%20download%20links/index.md, https://static.nhtsa.gov/odi/tsbs/2022/MC-10209266-0001.pdf]
+sources:
+  - source: mibwiki_mirror
+    url: https://github.com/LateAlways/mibwiki-mirror/blob/main/docs/General%20information/Maps%20download%20links/index.md
+  - source: nhtsa_tsb
+    url: https://static.nhtsa.gov/odi/tsbs/2022/MC-10209266-0001.pdf
+  - source: navibocian_mh2p
+    url: https://navibocian.pl/nawigacje/audi/mmi-touch-alpine-mib2p-mh2p/
+checked: 2026-12-15

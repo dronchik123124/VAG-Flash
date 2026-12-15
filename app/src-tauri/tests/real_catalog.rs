@@ -102,7 +102,7 @@ fn mst2_toolbox_and_maps() {
 #[test]
 fn region_conversion_is_expert_only() {
     let content = content();
-    let vw = car("MHI2_ER_VWG11_K4526", Brand::Volkswagen);
+    let vw = car("MHI2_US_VWG11_K4526", Brand::Volkswagen);
     let error = plan_for(&content, &vw, &[Goal::RegionConversion], false).unwrap_err();
     assert_eq!(error.code, "recipe_needs_expert_mode");
     let keys = render(&content, &vw, &[Goal::RegionConversion], true);
@@ -224,18 +224,24 @@ fn mh2p_modkit() {
 }
 
 #[test]
-fn activation_is_offered_for_technisat_in_expert_mode_only() {
+fn activation_is_offered_for_delphi_in_expert_mode_only() {
     let content = content();
     let tech = car("MST2_EU_VW_ZR_P0480T", Brand::Volkswagen);
 
-    let off = goals_for(&content, &tech, false);
+    let tech_goals = goals_for(&content, &tech, true);
+    assert!(tech_goals.available.contains(&Goal::Toolbox));
+    assert!(!tech_goals.available.contains(&Goal::Activation));
+    let delphi = car("MST2_EU_VW_P0883D", Brand::Volkswagen);
+    assert!(plan_for(&content, &delphi, &[Goal::Activation, Goal::Toolbox], true).is_err());
+    let off = goals_for(&content, &delphi, false);
     assert!(
         !off.available.contains(&Goal::Activation),
         "{:?}",
         off.available
     );
 
-    let on = goals_for(&content, &tech, true);
+    let on = goals_for(&content, &delphi, true);
+    assert_eq!(on.available, [Goal::Activation]);
     assert!(
         on.available.contains(&Goal::Activation),
         "{:?}",
@@ -243,7 +249,7 @@ fn activation_is_offered_for_technisat_in_expert_mode_only() {
     );
 
     // The activation goal plans and renders, with no codes in the steps.
-    let keys = render(&content, &tech, &[Goal::Activation], true);
+    let keys = render(&content, &delphi, &[Goal::Activation], true);
     assert!(keys.iter().any(|k| k.starts_with("activation/congo/")));
 
     // Not for Audi MHI2Q (Harman): no activation package fits.
@@ -259,7 +265,7 @@ fn activation_is_offered_for_technisat_in_expert_mode_only() {
 fn goals_follow_the_unit() {
     let content = content();
 
-    let delphi = goals_for(&content, &car("MST2_US_VW_P0635D", Brand::Skoda), true);
+    let delphi = goals_for(&content, &car("MST2_US_VW_P0635D", Brand::Skoda), false);
     assert!(delphi.available.is_empty(), "{:?}", delphi.available);
     assert_eq!(
         delphi.blocked.map(|e| e.code),
@@ -291,4 +297,277 @@ fn goals_follow_the_unit() {
     );
     assert!(!technisat.available.contains(&Goal::RegionConversion));
     assert!(!technisat.available.contains(&Goal::Gracenote));
+}
+
+#[test]
+fn firmware_and_toolbox_sources_are_distinct_and_follow_the_train() {
+    let content = content();
+    for train in [
+        "MHI2Q_ER_AUG22_P5092",
+        "MHI2Q_US_AUG22_P5145",
+        "MHI2_ER_VWG11_K4526",
+        "MST2_EU_VW_ZR_P0480T",
+    ] {
+        let unit = car(
+            train,
+            if train.contains("_AU") {
+                Brand::Audi
+            } else {
+                Brand::Volkswagen
+            },
+        );
+        assert!(
+            goals_for(&content, &unit, false)
+                .available
+                .contains(&Goal::Firmware)
+        );
+        let mut plan = plan_for(&content, &unit, &[Goal::Firmware], false).unwrap();
+        assert!(plan.recipe.target_build.is_none());
+        let pkg = content
+            .packages
+            .iter()
+            .find(|p| p.id == plan.recipe.packages[0].id)
+            .unwrap();
+        assert_eq!(
+            pkg.sources
+                .iter()
+                .map(|s| s.source.as_str())
+                .collect::<Vec<_>>(),
+            ["mibsolution", "mibvault"]
+        );
+        plan.recipe.target_build = vagflash_core::Build::parse(if train.starts_with("MST2") {
+            "P0490T"
+        } else {
+            "P6000"
+        });
+        let record = JobRecord::new(
+            uuid::Uuid::new_v4().to_string(),
+            unit.id,
+            unit.train,
+            vec![Goal::Firmware],
+            false,
+            plan,
+            &now(),
+        );
+        for language in [GuideLanguage::En, GuideLanguage::Uk] {
+            let view = steps(&record, &content, language).unwrap();
+            assert!(
+                view.iter()
+                    .any(|s| s.text.contains(if train.starts_with("MST2") {
+                        "P0490T"
+                    } else {
+                        "P6000"
+                    }))
+            );
+        }
+    }
+    let tech = car("MST2_EU_VW_ZR_P0480T", Brand::Volkswagen);
+    let p = plan_for(&content, &tech, &[Goal::Toolbox], false).unwrap();
+    let toolbox = content
+        .packages
+        .iter()
+        .find(|p1| p1.id == p.recipe.packages[0].id)
+        .unwrap();
+    assert!(
+        toolbox.sources[0]
+            .url
+            .starts_with("https://github.com/olli991/mib-std2-pq-zr-toolbox/releases/download/")
+    );
+    assert!(toolbox.files[0].sha256.is_some());
+    assert_eq!(
+        plan_for(&content, &tech, &[Goal::Logos], false)
+            .unwrap()
+            .recipe
+            .packages[0]
+            .id,
+        "ua_radio_logos"
+    );
+    let audi = car("MHI2Q_ER_AUG22_P5092", Brand::Audi);
+    assert_eq!(
+        plan_for(&content, &audi, &[Goal::Logos], false)
+            .unwrap()
+            .recipe
+            .packages[0]
+            .id,
+        "audi_rsdb"
+    );
+    assert_eq!(
+        plan_for(&content, &audi, &[Goal::Gracenote], false)
+            .unwrap()
+            .recipe
+            .packages[0]
+            .version,
+        "v26"
+    );
+}
+
+#[test]
+fn q5_guidance_follows_the_current_region() {
+    let content = content();
+    let us = car("MHI2Q_US_AUG22_P5145", Brand::Audi);
+    let eu = car("MHI2Q_ER_AUG22_P5092", Brand::Audi);
+    assert!(
+        !goals_for(&content, &eu, true)
+            .available
+            .contains(&Goal::RegionConversion)
+    );
+    assert!(
+        !goals_for(&content, &us, true)
+            .available
+            .contains(&Goal::Gracenote)
+    );
+    assert!(
+        render(&content, &us, &[Goal::RegionConversion], true)
+            .iter()
+            .any(|k| k.ends_with("/q5_train"))
+    );
+    assert!(
+        render(&content, &eu, &[Goal::Gracenote], false)
+            .iter()
+            .any(|k| k.ends_with("/q5_cockpit"))
+    );
+    for unit in [us, eu] {
+        let mut plan = plan_for(&content, &unit, &[Goal::Firmware], false).unwrap();
+        assert!(plan.recipe.warnings.iter().any(|w| w.id == "q5_svm_1555"));
+        plan.recipe.target_build = vagflash_core::Build::parse("P6000");
+        let record = JobRecord::new(
+            uuid::Uuid::new_v4().to_string(),
+            unit.id,
+            unit.train,
+            vec![Goal::Firmware],
+            false,
+            plan,
+            &now(),
+        );
+        for lang in [GuideLanguage::En, GuideLanguage::Uk] {
+            let view = steps(&record, &content, lang).unwrap();
+            assert!(view.iter().any(|s| s.id == "q5_language"));
+            assert!(view.iter().any(|s| s.text.contains("1555")));
+        }
+    }
+}
+
+#[test]
+fn audi_extras_get_distinct_cards_and_matching_step_labels() {
+    let content = content();
+    let unit = car("MHI2_ER_AUG22_K3346", Brand::Audi);
+    let goals = vec![Goal::Poi, Goal::Logos, Goal::Gracenote];
+    let plan = plan_for(&content, &unit, &goals, false).unwrap();
+    let drives = &plan.media.drives;
+    assert_eq!(drives.len(), 3);
+    assert_eq!(
+        drives
+            .iter()
+            .map(|d| d.label.clone().unwrap())
+            .collect::<std::collections::HashSet<_>>()
+            .len(),
+        3
+    );
+    let label = drives
+        .iter()
+        .find(|d| d.packages == ["audi_rsdb"])
+        .unwrap()
+        .label
+        .clone()
+        .unwrap();
+    let record = JobRecord::new(
+        uuid::Uuid::new_v4().to_string(),
+        unit.id,
+        unit.train,
+        goals,
+        false,
+        plan,
+        &now(),
+    );
+    for lang in [GuideLanguage::En, GuideLanguage::Uk] {
+        let view = steps(&record, &content, lang).unwrap();
+        assert!(
+            view.iter()
+                .any(|s| s.procedure == "logos/audi-rsdb" && s.text.contains(&label))
+        );
+    }
+}
+
+#[test]
+fn saved_logo_changes_require_only_the_affected_card_again() {
+    use vagflash_app::prepare::record::{DriveRecord, PrepareStage};
+    let content = content();
+    let unit = car("MST2_EU_VW_ZR_P0480T", Brand::Volkswagen);
+    let goals = vec![Goal::Toolbox, Goal::Logos];
+    let plan = plan_for(&content, &unit, &goals, false).unwrap();
+    let mut record = JobRecord::new(
+        uuid::Uuid::new_v4().to_string(),
+        unit.id,
+        unit.train,
+        goals,
+        false,
+        plan,
+        &now(),
+    );
+    record.stage = PrepareStage::Drives;
+    record
+        .select_logos(&content, vec!["a.png".into(), "b.png".into()])
+        .unwrap();
+    for index in 0..record.plan.media.drives.len() {
+        record.record_drive(DriveRecord {
+            index: index as u32,
+            label: None,
+            size: None,
+            manual: false,
+            verified: true,
+            at: now(),
+        });
+    }
+    let mut record: JobRecord =
+        serde_json::from_str(&serde_json::to_string(&record).unwrap()).unwrap();
+    record
+        .select_logos(&content, vec!["b.png".into(), "a.png".into()])
+        .unwrap();
+    assert!(record.all_drives_done());
+    record.select_logos(&content, vec!["a.png".into()]).unwrap();
+    assert!(!record.all_drives_done());
+    assert_eq!(record.drives.len(), 1);
+    assert!(
+        !record.plan.media.drives[record.drives[0].index as usize]
+            .packages
+            .iter()
+            .any(|id| id == "ua_radio_logos")
+    );
+}
+
+#[test]
+fn mh2p_maps_keep_regions_and_modkit_media_separate() {
+    let content = content();
+    for train in [
+        "MH2p_ER_AU_P2873",
+        "MH2p_ER_AUG33_P2718",
+        "MH2p_ER_AUG35_P2873",
+        "MH2p_ER_VWG36_P2869",
+    ] {
+        let audi = train.contains("_AU");
+        let unit = car(train, if audi { Brand::Audi } else { Brand::Volkswagen });
+        let keys = render(&content, &unit, &[Goal::Maps], false);
+        assert_eq!(keys.iter().any(|k| k.ends_with("/audi")), audi);
+        let plan = plan_for(&content, &unit, &[Goal::Maps, Goal::Toolbox], false).unwrap();
+        assert_eq!(plan.media.drives.len(), 2);
+        let maps = plan
+            .media
+            .drives
+            .iter()
+            .find(|d| d.packages == ["mh2p_maps_eu_p0780"])
+            .unwrap();
+        assert_eq!(maps.filesystem, vagflash_core::compat::Filesystem::Exfat);
+        assert_eq!(maps.content_size, 30408258810);
+    }
+    for train in [
+        "MH2p_US_AU_P2711",
+        "MH2p_AS_AUG35_P2482",
+        "MH2p_ER_POG35_K2872",
+    ] {
+        assert!(
+            !goals_for(&content, &car(train, Brand::Audi), false)
+                .available
+                .contains(&Goal::Maps)
+        );
+    }
 }

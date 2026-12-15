@@ -21,7 +21,7 @@ mod provenance;
 pub use cutout::{Background, Cutout, cutout};
 pub use error::LogoPackError;
 pub use pack::{
-    ATTRIBUTION_FILE, CardReport, LOGOS_DIR, PROVENANCE_FILE, build_card, validate_card,
-    validate_source,
+    ATTRIBUTION_FILE, CardReport, LOGOS_DIR, PROVENANCE_FILE, build_card, build_selection,
+    validate_card, validate_source,
 };
 pub use provenance::{Basis, ImageEntry, Provenance};

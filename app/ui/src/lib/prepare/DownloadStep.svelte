@@ -31,11 +31,13 @@
       : []
   );
 
-  async function importFile(item: PendingFile, source: string) {
+  async function importFile(item: PendingFile, source: string, chooseOnly = false) {
     const ok = await browserImport.start({
       packageId: item.package,
       fileName: item.file,
       sourceId: source,
+      chooseOnly,
+      jobId: job?.id,
       size: item.size
     });
     if (ok) await prepare.refreshFiles();
@@ -77,16 +79,34 @@
 
   {#if prepare.pending.length > 0}
     <Alert tone="warning" title={m['prepare.pending_title']()}>
-      <p>{m['prepare.pending_body']()}</p>
+      {#if prepare.pending.some( (item) => item.browser.some((s) => !s.source.startsWith('local_')) )}<p>
+          {m['prepare.pending_body']()}
+        </p>{/if}
+      {#if prepare.pending.some((item) => item.browser.some((s) => s.source === 'local_mh2p_rsdb'))}
+        <p>{m['prepare.mh2p_radio']()}</p>
+      {/if}
+      {#if prepare.pending.some((item) => item.browser.some((s) => s.source === 'mibsolution'))}
+        <p>{m['prepare.firmware_import']()}</p>
+      {/if}
     </Alert>
     <ul class="files">
       {#each prepare.pending as item (fileKey(item.package, item.file))}
+        {@const first = item.browser[0]}
         <li>
           <span class="name mono">{item.file}</span>
           {#if item.error}
             <span class="error">{errorMessage(item.error.code, item.error.params)}</span>
           {/if}
           <div class="actions">
+            {#if first && !first.source.startsWith('local_')}
+              <Button
+                size="sm"
+                disabled={browserImport.running}
+                onclick={() => void importFile(item, first.source, true)}
+              >
+                {m['library.import_choose_file']()}
+              </Button>
+            {/if}
             {#each item.browser as source (source.source)}
               <Button
                 size="sm"
@@ -94,7 +114,16 @@
                 disabled={browserImport.running}
                 onclick={() => void importFile(item, source.source)}
               >
-                {m['prepare.pending_open']({ source: source.source })}
+                {source.source.startsWith('local_')
+                  ? m['library.import_choose_file']()
+                  : m['prepare.pending_open']({
+                      source:
+                        source.source === 'mibsolution'
+                          ? 'MIB Solution'
+                          : source.source === 'mibvault'
+                            ? 'MIB Vault'
+                            : source.source
+                    })}
               </Button>
             {/each}
           </div>

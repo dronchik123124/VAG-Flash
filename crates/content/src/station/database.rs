@@ -93,6 +93,43 @@ pub struct DatabaseReport {
     pub version: Option<VersionChange>,
 }
 
+/// Identify Ukraine by the international country name. The numerical id varies
+/// between versions and the ECC field can contain a placeholder.
+pub fn inspect_ukrainian_base(path: &Path, size: LogoSize) -> Result<Country, StationError> {
+    let conn = Connection::open_with_flags(path, rusqlite::OpenFlags::SQLITE_OPEN_READ_ONLY)?;
+    conn.pragma_update(None, "trusted_schema", false)?;
+    check_schema(&conn)?;
+    check_table(&conn, VERSION, &["regionCode", "versionRevision"])?;
+    check_table(&conn, COUNTRIES, &["countryNameInternational"])?;
+    let invalid = || StationError::InvalidRadioBase;
+    let good: String = conn.query_row("PRAGMA quick_check(1)", [], |r| r.get(0))?;
+    let european: bool = conn.query_row(
+        "SELECT count(*) = 1 AND min(lower(trim(regionCode))) = 'europe' FROM DatabaseVersion",
+        [],
+        |r| r.get(0),
+    )?;
+    if !european || good != "ok" {
+        return Err(invalid());
+    }
+    let id:Option<i64>=conn.query_row(
+        "SELECT min(countryId) FROM CountryRegionData WHERE upper(trim(countryNameInternational)) = 'UKRAINE' HAVING count(DISTINCT countryId) = 1",
+        [],|r|r.get(0)).optional()?;
+    let id = id.filter(|i| *i > 0).ok_or_else(invalid)?;
+    let (w, h) = size.dimensions();
+    let header = [
+        b"\x89PNG\r\n\x1a\n\0\0\0\rIHDR".as_slice(),
+        &w.to_be_bytes(),
+        &h.to_be_bytes(),
+    ]
+    .concat();
+    let valid:bool=conn.query_row(
+        "SELECT count(*) > 0 AND count(*) = sum(CASE WHEN substr(stationLogo,1,24) = ?1 THEN 1 ELSE 0 END) FROM StationLogos", [header],|r|r.get(0))?;
+    if !valid {
+        return Err(invalid());
+    }
+    Ok(Country { id, ecc: 0xE4 })
+}
+
 /// Checks that the tables and columns the builder writes exist.
 pub fn check_schema(conn: &Connection) -> Result<(), StationError> {
     check_table(conn, STATIONS, &STATION_COLUMNS)?;
@@ -182,6 +219,7 @@ fn apply(
     options: &DatabaseOptions,
 ) -> Result<DatabaseReport, StationError> {
     let mut conn = Connection::open(path)?;
+    conn.pragma_update(None, "trusted_schema", false)?;
     check_schema(&conn)?;
     let known: Option<i64> = conn
         .query_row(
@@ -248,12 +286,20 @@ fn existing_rows(
     match station {
         Resolved::Fm(s) => {
             let mut stmt = tx.prepare(&format!(
-                "SELECT stationId, logoId FROM {STATIONS} \
+                "SELECT stationId, logoId, shortName FROM {STATIONS} \
                  WHERE country = ?1 AND type = 'FM' AND piSid = ?2 AND frequency = ?3"
             ))?;
             for &f in &s.frequencies_khz {
-                for row in stmt.query_map(params![country, i64::from(s.pi), i64::from(f)], read)? {
-                    out.push((Some(f), row?));
+                let mut rows = stmt.query(params![country, i64::from(s.pi), i64::from(f)])?;
+                while let Some(row) = rows.next()? {
+                    if s.pi == 0x6000
+                        && row
+                            .get::<_, Option<String>>(2)?
+                            .is_none_or(|name| name_key(&name) != name_key(&s.name))
+                    {
+                        return Err(StationError::AmbiguousStation);
+                    }
+                    out.push((Some(f), read(row)?));
                 }
             }
         }
@@ -318,7 +364,7 @@ fn add_logo(
             tx.execute(
                 &format!(
                     "INSERT INTO {LOGOS} (logoId, country, fileName, stationLogo) \
-                     VALUES (?1, -1, -1, ?2)"
+                     VALUES (?1, -1, '-1', ?2)"
                 ),
                 params![logo, png],
             )?;
@@ -394,18 +440,26 @@ fn insert_station(
     row: Row,
 ) -> Result<(), StationError> {
     let id = ids.next_station(tx)?;
+    let defaults = if row.kind == "FM" {
+        ids.fm_defaults
+    } else {
+        (-1, row.ensemble, -1, -1)
+    };
     tx.execute(
         &format!(
             "INSERT INTO {STATIONS} (stationId, country, ecc, piSid, linkedPi, ensembleId, \
              scidi, subChannelId, frequency, shortName, type, logoId) \
-             VALUES (?1, ?2, ?3, ?4, -1, ?5, -1, -1, ?6, ?7, ?8, ?9)"
+             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12)"
         ),
         params![
             id,
             options.country.id,
             i64::from(options.country.ecc),
             row.pi_sid,
-            row.ensemble,
+            defaults.0,
+            defaults.1,
+            defaults.2,
+            defaults.3,
             row.frequency,
             row.name,
             row.kind,
@@ -418,6 +472,7 @@ fn insert_station(
 /// Hands out `stationId` and `logoId` values that continue the numbering of the
 /// country and never collide with a row that exists.
 struct Ids {
+    fm_defaults: (i64, i64, i64, i64),
     station: i64,
     logo: i64,
 }
@@ -447,7 +502,21 @@ impl Ids {
         )?
         .or(max(format!("SELECT MAX(logoId) FROM {LOGOS}"), false)?)
         .unwrap_or(0);
+        // A country can also have linked and simulcast services. Only take
+        // defaults shared by its ordinary FM rows.
+        let fm_defaults = tx
+            .query_row(
+                "SELECT linkedPi, ensembleId, scidi, subChannelId FROM Stations
+             WHERE country=?1 AND type='FM' AND linkedPi<0
+             GROUP BY linkedPi, ensembleId, scidi, subChannelId
+             ORDER BY COUNT(*) DESC, ensembleId, scidi, subChannelId LIMIT 1",
+                [country],
+                |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?)),
+            )
+            .optional()?
+            .unwrap_or((-1, -1, -1, -1));
         Ok(Self {
+            fm_defaults,
             station: station + 1,
             logo: logo.max(0) + 1,
         })

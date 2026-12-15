@@ -22,7 +22,6 @@ use vagflash_app::prepare::stage::{Confirm, JobInput, drive_job, stage_drive};
 use vagflash_app::prepare::steps::{GuideLanguage, StepPart, steps};
 use vagflash_catalog::Content;
 use vagflash_catalog::types::*;
-use vagflash_core::compat::PackageKind as CoreKind;
 use vagflash_elevate::{
     ExfatHost, Identity, Job, JobError, Operation, Target, run_exfat, run_on_device,
 };
@@ -434,7 +433,7 @@ fn env() -> Env {
     }
 }
 
-/// Download stage: everything comes from the local server into the cache.
+/// Download one package through the same cache path as the wizard.
 async fn download(env: &Env, content: &Content, job_id: &str, expect_verified: bool) {
     let lock = Mutex::new(());
     let failures = Mutex::new(FailureLog::default());
@@ -477,18 +476,6 @@ async fn download(env: &Env, content: &Content, job_id: &str, expect_verified: b
     let record = env.store.get(job_id).unwrap();
     let (present, missing) = check_cache(&record, content, &cache, &FailureLog::default()).unwrap();
     assert_eq!((present.len(), missing.len()), (1, 0));
-}
-
-fn kind_of(record: &JobRecord) -> impl Fn(&str) -> Option<CoreKind> + '_ {
-    |id| {
-        record
-            .plan
-            .recipe
-            .packages
-            .iter()
-            .find(|p| p.id == id)
-            .map(|p| p.kind)
-    }
 }
 
 async fn start_server(f: &Fixture) -> support::Server {
@@ -540,7 +527,7 @@ async fn toolbox_from_unit_to_steps() {
     let (cache, _) = Cache::open(&env.cache_root).unwrap();
     let staged = stage_drive(
         planned,
-        &kind_of(&record),
+        &record,
         &content,
         &cache,
         &env.root.join("staging/0"),
@@ -696,7 +683,7 @@ async fn map_card_is_cleaned_not_formatted() {
     let (cache, _) = Cache::open(&env.cache_root).unwrap();
     let staged = stage_drive(
         planned,
-        &kind_of(&record),
+        &record,
         &content,
         &cache,
         &env.root.join("staging/0"),
@@ -802,7 +789,7 @@ async fn poi_without_size_or_checksum_reaches_the_card() {
     let (cache, _) = Cache::open(&env.cache_root).unwrap();
     let staged = stage_drive(
         planned,
-        &kind_of(&record),
+        &record,
         &content,
         &cache,
         &env.root.join("staging/0"),
@@ -879,7 +866,7 @@ async fn logo_pack_is_checked_and_reaches_the_card() {
     let (cache, _) = Cache::open(&env.cache_root).unwrap();
     let staged = stage_drive(
         planned,
-        &kind_of(&record),
+        &record,
         &content,
         &cache,
         &env.root.join("staging/0"),
@@ -946,7 +933,7 @@ async fn logo_pack_with_an_image_without_provenance_is_not_staged() {
     let staging = env.root.join("staging/0");
     let error = stage_drive(
         &record.plan.media.drives[0],
-        &kind_of(&record),
+        &record,
         &content,
         &cache,
         &staging,
@@ -1037,7 +1024,7 @@ async fn exfat_maps_go_through_the_os_formatter() {
     let (cache, _) = Cache::open(&env.cache_root).unwrap();
     let staged = stage_drive(
         planned,
-        &kind_of(&record),
+        &record,
         &content,
         &cache,
         &env.root.join("staging/0"),
@@ -1108,7 +1095,7 @@ async fn a_card_above_the_slot_limit_is_refused() {
     let (cache, _) = Cache::open(&env.cache_root).unwrap();
     let staged = stage_drive(
         planned,
-        &kind_of(&record),
+        &record,
         &content,
         &cache,
         &env.root.join("staging/0"),
@@ -1128,4 +1115,387 @@ async fn a_card_above_the_slot_limit_is_refused() {
     })
     .unwrap_err();
     assert_eq!(err.code, "prepare_drive_too_large");
+}
+
+#[test]
+fn imported_firmware_is_bound_to_the_job_train_and_verified_before_writing() {
+    let content = vagflash_catalog::compile::load(
+        &Path::new(env!("CARGO_MANIFEST_DIR")).join("../../catalog/data"),
+    )
+    .content;
+    let env = env();
+    let car = car("MST2_EU_VW_ZR_P0369T");
+    let plan = plan_for(&content, &car, &[Goal::Firmware], false).unwrap();
+    let mut record = JobRecord::new(
+        uuid::Uuid::new_v4().to_string(),
+        car.id,
+        car.train,
+        vec![Goal::Firmware],
+        false,
+        plan,
+        &now(),
+    );
+    let (mut cache, _) = Cache::open(&env.cache_root).unwrap();
+    let (pkg, name) = record.wanted_files().next().unwrap();
+    let pkg = pkg.to_string();
+    let name = record.cache_name(&pkg, name);
+    record.plan.recipe.target_build = vagflash_core::Build::parse("P0480T");
+    let out = env.root.join("firmware");
+    for (supported, release, payload, error) in [
+        ("MST2_EU_VW_ZR_*", "MST2_EU_VW_ZR_P0480T", "abc", None),
+        (
+            "MST2_EU_VW_ZR_*",
+            "MST2_EU_VW_ZR_P0490T",
+            "abc",
+            Some("firmware_manifest"),
+        ),
+        (
+            "MST2_EU_SK_ZR_*",
+            "MST2_EU_VW_ZR_P0480T",
+            "abc",
+            Some("firmware_train"),
+        ),
+        (
+            "MST2_EU_VW_ZR_*",
+            "MST2_US_VW_ZR_P0480T",
+            "abc",
+            Some("firmware_train"),
+        ),
+        (
+            "MST2_EU_VW_ZR_*",
+            "MST2_EU_VW_ZR_P0480D",
+            "abc",
+            Some("firmware_train"),
+        ),
+        (
+            "MST2_EU_VW_ZR_*",
+            "MST2_EU_VW_ZR_P0369T",
+            "abc",
+            Some("firmware_older"),
+        ),
+        (
+            "MST2_EU_VW_ZR_*",
+            "MST2_EU_VW_ZR_P0350T",
+            "abc",
+            Some("firmware_older"),
+        ),
+        (
+            "MST2_EU_VW_ZR_*",
+            "MST2_EU_VW_ZR_P0480T",
+            "bad",
+            Some("prepare_metainfo_mismatch"),
+        ),
+    ] {
+        let meta = format!(
+            "[common]\nrelease={release}\nSupportedTrains={supported}\n[File]\nFileName=app.bin\nFileSize=3\nCheckSum=a9993e364706816aba3e25717850c26c9cd0d89d\n"
+        );
+        let zip = zip_of(&[
+            ("folder/metainfo2.txt", meta.as_bytes()),
+            ("folder/app.bin", payload.as_bytes()),
+        ]);
+        let path = env.root.join("test.zip");
+        std::fs::write(&path, &zip).unwrap();
+        cache.insert(&pkg, &name, &path, &sha(&zip)).unwrap();
+        let result = stage_drive(
+            &record.plan.media.drives[0],
+            &record,
+            &content,
+            &cache,
+            &out,
+            &AtomicBool::new(false),
+            &mut |_, _| {},
+        );
+        assert_eq!(
+            result.as_ref().err().map(|e| e.code.as_str()),
+            error,
+            "{result:?}"
+        );
+        assert_eq!(out.exists(), error.is_none());
+    }
+    record.id = uuid::Uuid::new_v4().to_string();
+    assert_eq!(
+        check_cache(&record, &content, &cache, &FailureLog::default())
+            .unwrap()
+            .1
+            .len(),
+        1
+    );
+}
+
+#[test]
+#[ignore = "requires the local radio package archives"]
+fn local_radio_archives_stage_without_writing_a_device() {
+    let content = vagflash_catalog::compile::load(
+        &Path::new(env!("CARGO_MANIFEST_DIR")).join("../../catalog/data"),
+    )
+    .content;
+    for (train, var, expected) in [
+        (
+            "MST2_EU_VW_ZR_P0480T",
+            "VAG_LOGO_ZIP",
+            "logos/109fm-1418.png",
+        ),
+        (
+            "MHI2Q_ER_AUG22_P5092",
+            "VAG_RSDB_ZIP",
+            "mod/RSDB/VW_STL_DB.sqlite",
+        ),
+    ] {
+        let env = env();
+        let unit = car(train);
+        let plan = plan_for(&content, &unit, &[Goal::Logos], false).unwrap();
+        let mut record = JobRecord::new(
+            uuid::Uuid::new_v4().to_string(),
+            unit.id,
+            unit.train,
+            vec![Goal::Logos],
+            false,
+            plan,
+            &now(),
+        );
+        record.logo_files = Some(vec!["109fm-1418.png".into()]);
+        let (mut cache, _) = Cache::open(&env.cache_root).unwrap();
+        let (pkg, name) = record.wanted_files().next().unwrap();
+        let src = env.root.join("copy.zip");
+        std::fs::copy(std::env::var(var).unwrap(), &src).unwrap();
+        let digest = sha(&std::fs::read(&src).unwrap());
+        cache.insert(pkg, name, &src, &digest).unwrap();
+        assert!(
+            check_cache(&record, &content, &cache, &FailureLog::default())
+                .unwrap()
+                .1
+                .is_empty()
+        );
+        let out = env.root.join("card");
+        stage_drive(
+            &record.plan.media.drives[0],
+            &record,
+            &content,
+            &cache,
+            &out,
+            &AtomicBool::new(false),
+            &mut |_, _| {},
+        )
+        .unwrap();
+        assert!(out.join(expected).is_file());
+        if var == "VAG_RSDB_ZIP" {
+            use vagflash_content::station::{LogoSize, inspect_ukrainian_base};
+            assert_eq!(
+                inspect_ukrainian_base(&out.join(expected), LogoSize::Mib2)
+                    .unwrap()
+                    .id,
+                38
+            );
+            assert!(inspect_ukrainian_base(&out.join(expected), LogoSize::Mh2p).is_err());
+            let copy = env.root.join("custom.sqlite");
+            std::fs::copy(out.join(expected), &copy).unwrap();
+            rusqlite::Connection::open(&copy)
+                .unwrap()
+                .execute(
+                    "UPDATE DatabaseVersion SET versionRevision=versionRevision+1",
+                    [],
+                )
+                .unwrap();
+            let file =
+                vagflash_app::prepare::radio::cache_audi_database(&mut cache, &record, &copy)
+                    .unwrap();
+            record.record_file(file);
+            let stage = |record: &JobRecord| {
+                stage_drive(
+                    &record.plan.media.drives[0],
+                    record,
+                    &content,
+                    &cache,
+                    &out,
+                    &AtomicBool::new(false),
+                    &mut |_, _| {},
+                )
+            };
+            stage(&record).unwrap();
+            assert_eq!(
+                std::fs::read(out.join(expected)).unwrap(),
+                std::fs::read(&copy).unwrap()
+            );
+            record.id = uuid::Uuid::new_v4().to_string();
+            assert_eq!(stage(&record).unwrap_err().code, "station_selected_missing");
+        }
+    }
+}
+
+#[test]
+fn mh2p_database_built_from_a_backup_reaches_its_own_card() {
+    use std::fs;
+    use vagflash_app::prepare::radio;
+    use vagflash_content::station::LogoSize;
+    let env = env();
+    let base = env.root.join("backup.sqlite");
+    let output = env.root.join("VW_STL_DB.sqlite");
+    let pack = env.root.join("logos.zip");
+    let csv = env.root.join("stations.csv");
+    let mut png = std::io::Cursor::new(Vec::new());
+    image::RgbaImage::from_pixel(320, 240, image::Rgba([10, 50, 70, 255]))
+        .write_to(&mut png, image::ImageFormat::Png)
+        .unwrap();
+    let conn = rusqlite::Connection::open(&base).unwrap();
+    conn.execute_batch("
+        CREATE TABLE CountryRegionData(countryId INTEGER PRIMARY KEY, countryNameInternational TEXT);
+        INSERT INTO CountryRegionData VALUES(77,'Ukraine');
+        CREATE TABLE Stations(stationId INTEGER PRIMARY KEY, country INTEGER NOT NULL, ecc INTEGER NOT NULL, piSid INTEGER NOT NULL, linkedPi INTEGER NOT NULL, ensembleId INTEGER NOT NULL, scidi INTEGER NOT NULL, subChannelId INTEGER NOT NULL, frequency INTEGER NOT NULL, shortName TEXT NOT NULL, type TEXT NOT NULL, logoId INTEGER NOT NULL);
+        INSERT INTO Stations VALUES(80000,77,228,24576,-1,-1,-1,-1,98500,'Other','FM',1000);
+        CREATE TABLE StationLogos(logoId INTEGER PRIMARY KEY, country INTEGER, isOnPreset INTEGER, fileName TEXT, stationLogo BLOB);
+        CREATE TABLE DatabaseVersion(versionRevision INTEGER,creationDate TEXT,regionCode TEXT);
+        INSERT INTO DatabaseVersion VALUES(1,'2026-08-23','Europe');
+    ").unwrap();
+    conn.execute(
+        "INSERT INTO StationLogos VALUES(1000,-1,NULL,'-1',?1)",
+        [png.get_ref()],
+    )
+    .unwrap();
+    drop(conn);
+    let before = fs::read(&base).unwrap();
+    let metadata = b"schema_version: 1
+images:
+  - file: alpha.png
+    station: Alpha FM
+    source_url: https://example.test/alpha
+    basis: permission
+    terms: Allowed by the station
+    date: 2026-12-07
+";
+    fs::write(
+        &pack,
+        zip_of(&[
+            ("repo/PROVENANCE.yaml", metadata),
+            ("repo/logos/alpha.png", png.get_ref()),
+        ]),
+    )
+    .unwrap();
+    let build = |size| radio::build(&base, &csv, &pack, &output, &env.root, size);
+    fs::write(&csv, "pi,frequency,ps\n6000,98.5,Alpha FM\n").unwrap();
+    assert_eq!(
+        build(LogoSize::Mib2).err().unwrap().code,
+        "station_invalid_base"
+    );
+    assert_eq!(
+        build(LogoSize::Mh2p).err().unwrap().code,
+        "station_ambiguous"
+    );
+    assert!(!output.exists());
+    fs::write(
+        &csv,
+        "pi,frequency,ps\n6000,98.6,Alpha FM\n,99.9,Missing\n7001,99.9,Ignored\n",
+    )
+    .unwrap();
+    let result = build(LogoSize::Mh2p).unwrap();
+    assert_eq!(
+        (
+            result.logos,
+            result.stations,
+            result.missing_pi,
+            result.revision.as_str()
+        ),
+        (1, 1, 1, "2")
+    );
+    assert_eq!(
+        build(LogoSize::Mh2p).err().unwrap().code,
+        "station_output_exists"
+    );
+    assert_eq!(fs::read(&base).unwrap(), before);
+    let content = vagflash_catalog::compile::load(
+        &Path::new(env!("CARGO_MANIFEST_DIR")).join("../../catalog/data"),
+    )
+    .content;
+    let unit = car("MH2p_ER_AUG35_P2873");
+    let plan = plan_for(&content, &unit, &[Goal::Logos], false).unwrap();
+    let mut record = JobRecord::new(
+        uuid::Uuid::new_v4().to_string(),
+        unit.id,
+        unit.train,
+        vec![Goal::Logos],
+        false,
+        plan,
+        &now(),
+    );
+    let (mut cache, _) = Cache::open(&env.cache_root).unwrap();
+    let (pkg, name) = record.wanted_files().next().unwrap();
+    assert_eq!(pkg, "mh2p_rsdb");
+    let digest = sha(&fs::read(&output).unwrap());
+    cache
+        .insert(pkg, &record.cache_name(pkg, name), &output, &digest)
+        .unwrap();
+    let card = env.root.join("card");
+    let staged = stage_drive(
+        &record.plan.media.drives[0],
+        &record,
+        &content,
+        &cache,
+        &card,
+        &AtomicBool::new(false),
+        &mut |_, _| {},
+    )
+    .unwrap();
+    assert_eq!(staged.top_level, ["VW_STL_DB.sqlite"]);
+    let db = rusqlite::Connection::open(card.join("VW_STL_DB.sqlite")).unwrap();
+    let data:Vec<u8>=db.query_row("SELECT stationLogo FROM StationLogos JOIN Stations USING (logoId) WHERE Stations.country=77 AND frequency=98600 AND shortName='Alpha FM'",[],|r|r.get(0)).unwrap();
+    assert_eq!(
+        image::load_from_memory(&data)
+            .unwrap()
+            .into_rgba8()
+            .dimensions(),
+        (320, 240)
+    );
+    assert!(
+        steps(&record, &content, GuideLanguage::Uk)
+            .unwrap()
+            .iter()
+            .any(|s| s.procedure == "logos/mh2p-station-db")
+    );
+    record.id = uuid::Uuid::new_v4().to_string();
+    assert_eq!(
+        check_cache(&record, &content, &cache, &FailureLog::default())
+            .unwrap()
+            .1
+            .len(),
+        1
+    );
+}
+
+#[tokio::test]
+#[ignore = "downloads the pinned Toolbox release from GitHub"]
+async fn technisat_release_downloads_and_stages_without_a_device() {
+    let content = vagflash_catalog::compile::load(
+        &Path::new(env!("CARGO_MANIFEST_DIR")).join("../../catalog/data"),
+    )
+    .content;
+    let env = env();
+    let unit = car("MST2_EU_VW_ZR_P0480T");
+    let plan = plan_for(&content, &unit, &[Goal::Toolbox], false).unwrap();
+    assert_eq!(plan.recipe.packages[0].id, "olli991_toolbox_v1_5_1");
+    let mut job = JobRecord::new(
+        uuid::Uuid::new_v4().to_string(),
+        unit.id,
+        unit.train,
+        vec![Goal::Toolbox],
+        false,
+        plan,
+        &now(),
+    );
+    env.store.save(&mut job).unwrap();
+    download(&env, &content, &job.id, true).await;
+    let record = env.store.get(&job.id).unwrap();
+    assert_eq!(record.stage, PrepareStage::Drives);
+    let (cache, _) = Cache::open(&env.cache_root).unwrap();
+    let card = env.root.join("card");
+    stage_drive(
+        &record.plan.media.drives[0],
+        &record,
+        &content,
+        &cache,
+        &card,
+        &AtomicBool::new(false),
+        &mut |_, _| {},
+    )
+    .unwrap();
+    assert!(card.join("metainfo2.txt").is_file());
+    assert!(card.join("toolbox").is_dir());
 }

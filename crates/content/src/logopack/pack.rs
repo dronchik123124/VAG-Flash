@@ -79,7 +79,24 @@ pub fn validate_source(repo: &Path) -> Result<Provenance, LogoPackError> {
 /// Writes the card tree for the manual import menu into `out`: every image converted to
 /// the unit's size, the provenance file and a credit list. `out` must be missing or empty.
 pub fn build_card(repo: &Path, out: &Path, size: LogoSize) -> Result<CardReport, LogoPackError> {
-    let provenance = validate_source(repo)?;
+    build_selection(repo, out, size, None)
+}
+
+pub fn build_selection(
+    repo: &Path,
+    out: &Path,
+    size: LogoSize,
+    selected: Option<&[String]>,
+) -> Result<CardReport, LogoPackError> {
+    let mut provenance = validate_source(repo)?;
+    if let Some(files) = selected {
+        provenance.images.retain(|e| files.contains(&e.file));
+        if files.is_empty() || files.len() != provenance.images.len() {
+            return Err(LogoPackError::Invalid(vec![
+                "Select at least one station and use each known file only once".to_owned(),
+            ]));
+        }
+    }
     if out.exists() && fs::read_dir(out)?.next().is_some() {
         return Err(LogoPackError::OutputNotEmpty(out.to_owned()));
     }
@@ -92,7 +109,9 @@ pub fn build_card(repo: &Path, out: &Path, size: LogoSize) -> Result<CardReport,
         bytes += png.len() as u64;
         fs::write(target.join(&entry.file), png)?;
     }
-    fs::copy(repo.join(PROVENANCE_FILE), target.join(PROVENANCE_FILE))?;
+    let yaml =
+        serde_yaml_ng::to_string(&provenance).map_err(|e| LogoPackError::Parse(e.to_string()))?;
+    fs::write(target.join(PROVENANCE_FILE), yaml)?;
     fs::write(target.join(ATTRIBUTION_FILE), attribution(&provenance))?;
     Ok(CardReport {
         images: provenance.images.len(),

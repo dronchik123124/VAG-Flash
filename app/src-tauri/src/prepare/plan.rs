@@ -9,7 +9,7 @@ use vagflash_catalog::types::{
     AppliesTo, Filesystem, MediumMode, MediumRole, PackageKind, ProcedureGoal, Severity, Text,
 };
 use vagflash_core::compat::{self, Reason, Recipe, Unit};
-use vagflash_core::media_plan::{MediaPlan, PlannedDrive, media_plan};
+use vagflash_core::media_plan::{MediaPlan, PlannedDrive, media_plan_with_roots};
 use vagflash_core::{HardwarePartNumber, MuVersion, Supplier, Train, pattern};
 
 use crate::error::{CommandError, CommandResult};
@@ -122,10 +122,13 @@ pub fn plan_for(
         return Err(CommandError::new("recipe_no_goals"));
     }
     let unit = unit_of(car)?;
-    // PLAN 3.18: Delphi MIB2 Standard is recognised but not supported, and
-    // shares the family with Technisat, so it is refused here by name.
-    if unit.train.supplier() == Supplier::Delphi {
+    if unit.train.supplier() == Supplier::Delphi
+        && !(expert && goals == [Goal::Activation] && unit.train.prefix().as_str() == "MST2")
+    {
         return Err(CommandError::new("recipe_supplier_not_supported").with("train", &car.train));
+    }
+    if goals.contains(&Goal::Activation) && unit.train.supplier() != Supplier::Delphi {
+        return Err(CommandError::new("recipe_no_package").with("kind", "activation"));
     }
     let catalog = engine_catalog(content)
         .map_err(|e| CommandError::new("catalog_invalid").with("reason", e))?;
@@ -152,7 +155,17 @@ pub fn plan_for(
         }
         procedures.extend(found.into_iter().map(str::to_owned));
     }
-    let media = media_plan(&recipe, &catalog.procedures);
+    let roots: Vec<_> = content
+        .packages
+        .iter()
+        .filter(|p| {
+            p.expect
+                .iter()
+                .any(|path| path.eq_ignore_ascii_case("metainfo2.txt"))
+        })
+        .map(|p| p.id.as_str())
+        .collect();
+    let media = media_plan_with_roots(&recipe, &catalog.procedures, &roots);
     Ok(Planned {
         recipe,
         media,
@@ -186,6 +199,15 @@ const ALL_GOALS: [Goal; 8] = [
 /// A goal that only needs more details from the user or a firmware update
 /// first still counts: the Recipe step explains what is missing.
 pub fn goals_for(content: &Content, car: &Car, expert: bool) -> GoalsView {
+    if expert
+        && unit_of(car).is_ok_and(|u| u.train.supplier() == Supplier::Delphi)
+        && plan_for(content, car, &[Goal::Activation], true).is_ok()
+    {
+        return GoalsView {
+            available: vec![Goal::Activation],
+            blocked: None,
+        };
+    }
     let mut available = Vec::new();
     for goal in ALL_GOALS {
         if matches!(goal, Goal::RegionConversion | Goal::Activation) && !expert {
@@ -243,6 +265,7 @@ pub struct RecipePackageView {
     pub reason: ReasonView,
     pub files: Vec<RecipeFileView>,
     pub role: MediumRole,
+    pub manual_logos: bool,
     pub expert_only: bool,
 }
 
@@ -361,6 +384,7 @@ pub fn recipe_view(planned: &Planned, content: &Content) -> RecipeView {
                 RecipePackageView {
                     id: p.id.clone(),
                     kind: catalog_kind(p.kind),
+                    manual_logos: entry.is_some_and(|pkg| pkg.logo_pack.is_some()),
                     name: entry.map(|e| e.name.clone()),
                     version: p.version.clone(),
                     reason: match p.reason {

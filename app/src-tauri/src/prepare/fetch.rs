@@ -70,11 +70,13 @@ pub fn check_cache(
                 CommandError::new("prepare_unknown_package").with("package", package_id)
             })?;
         let expected = file.sha256.as_ref().map(|s| s.to_ascii_lowercase());
-        let cached = cache.get(package_id, name).filter(|e| {
-            e.verification != Verification::Failed
-                && expected.as_ref().is_none_or(|sha| *sha == e.sha256)
-                && file.size.is_none_or(|size| size == e.size)
-        });
+        let cached = cache
+            .get(package_id, &record.cache_name(package_id, name))
+            .filter(|e| {
+                e.verification != Verification::Failed
+                    && expected.as_ref().is_none_or(|sha| *sha == e.sha256)
+                    && file.size.is_none_or(|size| size == e.size)
+            });
         match cached {
             Some(entry) => present.push(FileRecord {
                 package: package_id.to_owned(),

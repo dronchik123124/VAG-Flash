@@ -275,7 +275,9 @@ impl<'a> Checker<'a> {
                     self.reference(&at, "package", id, self.packages.contains(id.as_str()));
                 }
             }
-            if package.kind == PackageKind::Firmware && CoreBuild::parse(&package.version).is_none()
+            if package.kind == PackageKind::Firmware
+                && package.version != vagflash_core::compat::IMPORT_VERSION
+                && CoreBuild::parse(&package.version).is_none()
             {
                 self.report(
                     &at,

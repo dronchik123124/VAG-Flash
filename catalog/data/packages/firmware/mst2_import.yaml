@@ -1,0 +1,27 @@
+id: mst2_import
+kind: firmware
+name:
+  en: MST2 firmware from archive
+  uk: Прошивка MST2 з архіву
+version: import
+files:
+  - name: mst2-firmware.7z
+    download_name: "MST2*"
+sources:
+  - source: mibsolution
+    url: https://mibsolution.one/
+  - source: mibvault
+    url: https://mibvault.com/firmware/
+compatible:
+  trains: ["MST2_*T"]
+medium:
+  role: firmware
+  filesystem: fat32
+  mode: format
+procedure: firmware/mst2-update
+expect: [metainfo2.txt]
+citations:
+  - source: mibvault
+    url: https://mibvault.com/
+checked: 2026-12-15
+verified: false

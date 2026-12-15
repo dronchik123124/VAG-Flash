@@ -4,6 +4,7 @@ title:
   uk: Конвертація магнітоли MIB2 High у регіон EU
 applies_to:
   families: [mib2_high, mib25_high]
+  trains: ["MHI2*_US_*", "MHI2*_CN_*", "MHI2*_JP_*", "MHI2*_KR_*", "MHI2*_TW_*"]
 goal: region_conversion
 expert_only: true
 steps:
@@ -30,7 +31,17 @@ steps:
     menu: ["=>m.i.b.<=", "advanced_settings", "eu_conversion_train", "Convert unit to EU"]
     sources:
       - https://github.com/LateAlways/mibwiki-mirror/blob/main/docs/MHI2%20MHI2Q%20Harman%20Aisin/Recovery/Conversion%20%26%20Cross-flashing/Conversion%20of%20CN%20JP%20KR%20TW%20US%20to%20EU/index.md
+  - id: q5_train
+    type: check
+    when:
+      trains: ["MHI2Q_US_AUG22_*"]
+    text:
+      en: After restarting, read the train from MMI again and update it in Garage before planning European maps, radio logos or Gracenote.
+      uk: Після перезапуску знову перевірте трейн у MMI та оновіть його в Гаражі перед підготовкою європейських карт, логотипів радіостанцій чи Gracenote.
+    sources: [https://driver.top/exp/470587/]
 sources:
+  - source: driver_top
+    url: https://driver.top/exp/470587/
   - source: mibwiki_mirror
     url: https://github.com/LateAlways/mibwiki-mirror/blob/main/docs/MHI2%20MHI2Q%20Harman%20Aisin/Recovery/Conversion%20%26%20Cross-flashing/Conversion%20of%20CN%20JP%20KR%20TW%20US%20to%20EU/index.md
   - source: mib_toolbox

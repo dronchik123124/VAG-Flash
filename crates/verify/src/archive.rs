@@ -105,6 +105,21 @@ fn kind_of(name: &str) -> Option<ArchiveKind> {
     }
 }
 
+impl ArchiveKind {
+    /// Browser imports can use a catalog cache key independent of the actual format.
+    pub fn sniff_zip_or_7z(path: &Path) -> Result<Self, ArchiveError> {
+        let mut header = [0; 6];
+        File::open(path)
+            .and_then(|mut file| file.read_exact(&mut header))
+            .map_err(io_err(path))?;
+        match header {
+            [0x50, 0x4b, 3, 4, ..] => Ok(Self::Zip),
+            [0x37, 0x7a, 0xbc, 0xaf, 0x27, 0x1c] => Ok(Self::SevenZ),
+            _ => Err(ArchiveError::Unsupported(path.to_owned())),
+        }
+    }
+}
+
 impl ArchiveSource {
     /// Recognises `.7z`, `.zip` and `.tar` by name, and split archives from
     /// their first part (`name.zip.001`); the following parts must sit next to it.

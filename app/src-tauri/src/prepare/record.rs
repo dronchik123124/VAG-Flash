@@ -67,10 +67,14 @@ pub struct JobRecord {
     pub id: String,
     pub car_id: String,
     pub train_before: String,
+    #[serde(default)]
+    pub mu_before: Option<String>,
     pub goals: Vec<Goal>,
     pub expert: bool,
     pub stage: PrepareStage,
     pub plan: Planned,
+    #[serde(default)]
+    pub logo_files: Option<Vec<String>>,
     #[serde(default)]
     pub files: Vec<FileRecord>,
     #[serde(default)]
@@ -97,6 +101,7 @@ pub struct JobView {
     pub expert: bool,
     pub stage: PrepareStage,
     pub recipe: RecipeView,
+    pub logo_files: Option<Vec<String>>,
     pub files: Vec<FileRecord>,
     pub drives: Vec<DriveRecord>,
     pub steps_done: Vec<String>,
@@ -107,6 +112,22 @@ pub struct JobView {
 }
 
 impl JobRecord {
+    pub fn cache_name(&self, package: &str, file: &str) -> String {
+        if (package == super::radio::AUDI_PACKAGE && file == super::radio::DATABASE)
+            || self.plan.recipe.packages.iter().any(|p| {
+                p.id == package
+                    && ((p.kind == vagflash_core::compat::PackageKind::Firmware
+                        && p.version == vagflash_core::compat::IMPORT_VERSION)
+                        || (p.kind == vagflash_core::compat::PackageKind::Logos
+                            && p.version == "local"))
+            })
+        {
+            format!("{}-{file}", self.id)
+        } else {
+            file.to_owned()
+        }
+    }
+
     pub fn new(
         id: String,
         car_id: String,
@@ -121,10 +142,12 @@ impl JobRecord {
             id,
             car_id,
             train_before: train,
+            mu_before: None,
             goals,
             expert,
             stage: PrepareStage::Download,
             plan,
+            logo_files: None,
             files: Vec::new(),
             drives: Vec::new(),
             steps_done: Vec::new(),
@@ -144,6 +167,7 @@ impl JobRecord {
             goals: self.goals.clone(),
             expert: self.expert,
             stage: self.stage,
+            logo_files: self.logo_files.clone(),
             recipe: recipe_view(&self.plan, content),
             files: self.files.clone(),
             drives: self.drives.clone(),
@@ -174,6 +198,34 @@ impl JobRecord {
         self.files
             .retain(|f| !(f.package == file.package && f.name == file.name));
         self.files.push(file);
+    }
+
+    pub fn select_logos(&mut self, content: &Content, mut files: Vec<String>) -> CommandResult<()> {
+        let is_manual = |id: &String| {
+            content
+                .packages
+                .iter()
+                .any(|p| p.id == *id && p.logo_pack.is_some())
+        };
+        let media = &self.plan.media.drives;
+        if files.is_empty()
+            || self.stage != PrepareStage::Drives
+            || !self.goals.contains(&Goal::Logos)
+            || !media.iter().any(|d| d.packages.iter().any(is_manual))
+        {
+            return Err(CommandError::new("logos_empty"));
+        }
+        files.sort_unstable();
+        files.dedup();
+        if self.logo_files.as_ref() != Some(&files) {
+            self.drives.retain(|d| {
+                media
+                    .get(d.index as usize)
+                    .is_some_and(|drive| !drive.packages.iter().any(is_manual))
+            });
+            self.logo_files = Some(files);
+        }
+        Ok(())
     }
 
     pub fn record_drive(&mut self, drive: DriveRecord) {

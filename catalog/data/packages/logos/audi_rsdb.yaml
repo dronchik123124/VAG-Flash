@@ -1,0 +1,26 @@
+id: audi_rsdb
+kind: logos
+name:
+  en: Audi European station database with Ukrainian logos (local Toolbox ZIP)
+  uk: Європейська база станцій Audi з українськими логотипами (локальний ZIP Toolbox)
+version: 1.26.1
+files:
+  - name: MIB2_toolbox_RSDB_2026.zip
+    size: 252427621
+    sha256: fa8a1cd48e2eac9662678ecf8c898c5c7617961914daeb51989e10968f953646
+sources:
+  - source: local_rsdb
+    url: https://driver.top/exp/470587/
+compatible:
+  trains: ["MHI2_ER_AU*", "MHI2Q_ER_AU*"]
+medium:
+  role: extras
+  filesystem: fat32
+  mode: format
+procedure: logos/audi-rsdb
+expect: [metainfo2.txt, mod/RSDB/VW_STL_DB.sqlite, esd/scripts/rsdb.sh]
+citations:
+  - source: driver_top
+    url: https://driver.top/exp/470587/
+checked: 2026-12-15
+verified: false

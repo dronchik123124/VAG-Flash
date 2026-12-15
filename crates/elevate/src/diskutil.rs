@@ -254,7 +254,7 @@ mod tests {
             let report = run_exfat(&job, &drive, &mut Diskutil::new(&whole), &mut |s, _, _| {
                 stages.push(s)
             })
-            .unwrap();
+            .unwrap_or_else(|e| panic!("exFAT failed after {stages:?}: {e:?}"));
             assert!(report.verify.is_clean(), "{:?}", report.verify);
             assert!(report.ejected);
             assert!(stages.contains(&Stage::Verify));

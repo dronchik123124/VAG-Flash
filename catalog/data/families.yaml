@@ -108,7 +108,7 @@
     - source: mh2p_sd_modkit
       url: "https://github.com/LawPaul/MH2p_SD_ModKit/blob/main/README.md"
   checked: 2026-12-11
-  todo: "Supported for the SD ModKit and the station database only; no firmware or map package yet."
+  todo: "Firmware requires an Alpine manifest verifier."
 - id: mib2_high_scale
   name:
     en: "MIB2 High Scale"

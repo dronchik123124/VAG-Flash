@@ -86,7 +86,7 @@ fn merge_into(from: &Path, to: &Path) -> CommandResult<()> {
 }
 
 /// The folder whose contents go to the drive root.
-fn unpack_root(extracted: &Path, root: Option<&str>) -> CommandResult<PathBuf> {
+pub(super) fn unpack_root(extracted: &Path, root: Option<&str>) -> CommandResult<PathBuf> {
     match root {
         None => Ok(extracted.to_owned()),
         Some("*") => {
@@ -111,19 +111,99 @@ fn unpack_root(extracted: &Path, root: Option<&str>) -> CommandResult<PathBuf> {
     }
 }
 
-fn check_metainfo(dir: &Path) -> CommandResult<()> {
+fn firmware_kind(path: &Path) -> CommandResult<archive::ArchiveKind> {
+    archive::ArchiveKind::sniff_zip_or_7z(path).map_err(|_| CommandError::new("firmware_manifest"))
+}
+
+pub(crate) fn inspect_firmware(
+    path: &Path,
+    train: &str,
+    mu: Option<&str>,
+    root: &Path,
+) -> CommandResult<vagflash_core::Build> {
+    let source = ArchiveSource {
+        kind: firmware_kind(path)?,
+        parts: vec![path.to_owned()],
+    };
+    let unpack = root.join(format!("inspect-{}", uuid::Uuid::new_v4()));
+    let result = (|| {
+        archive::extract(&source, &unpack, &mut |_| {}, &AtomicBool::new(false))
+            .map_err(|e| CommandError::new(e.code()))?;
+        let inner = if unpack.join("metainfo2.txt").is_file() {
+            unpack.clone()
+        } else {
+            unpack_root(&unpack, Some("*"))?
+        };
+        check_metainfo(&inner, train, mu)
+    })();
+    let _ = fs::remove_dir_all(unpack);
+    result
+}
+
+fn check_metainfo(
+    dir: &Path,
+    train: &str,
+    mu: Option<&str>,
+) -> CommandResult<vagflash_core::Build> {
     let path = dir.join("metainfo2.txt");
+    let invalid = || CommandError::new("firmware_manifest");
     if !path.is_file() {
-        return Ok(());
+        return Err(invalid());
     }
-    let metainfo = Metainfo::read(&path).map_err(|e| CommandError::new(e.code()))?;
+    let metainfo = Metainfo::read(&path).map_err(|_| invalid())?;
+    let current = vagflash_core::Train::parse(train).map_err(|_| invalid())?;
+    let release = metainfo.release().ok_or_else(invalid)?;
+    let target = vagflash_core::Train::parse(release).map_err(|_| invalid())?;
+    use vagflash_core::Region;
+    // The archive may spell the market out instead of using the train token.
+    let matches = |region| {
+        metainfo
+            .accepts(&vagflash_verify::Unit {
+                train: &current,
+                variant: None,
+                region,
+            })
+            .verdict
+            == vagflash_verify::Verdict::Accepted
+    };
+    let markets: &[&str] = match current.region() {
+        Some(Region::Eu | Region::Er) => &["Europe", "EU", "ER", "ECE"],
+        Some(Region::Us | Region::Nar) => &["North America", "US", "NAR", "USA"],
+        _ => &[],
+    };
+    let accepted =
+        matches(current.region().map(Region::as_str)) || markets.iter().any(|m| matches(Some(m)));
+    if !accepted || current.base() != target.base() || current.supplier() != target.supplier() {
+        return Err(CommandError::new("firmware_train")
+            .with("train", train)
+            .with("release", release));
+    }
+    let before = current.build().ok_or_else(invalid)?;
+    let after = target.build().ok_or_else(invalid)?;
+    if before.suffix() != after.suffix() || after.number() <= before.number() {
+        return Err(CommandError::new("firmware_older")
+            .with("train", train)
+            .with("release", release));
+    }
+    if let Some(current_mu) = mu {
+        let before = vagflash_core::MuVersion::parse(current_mu).map_err(|_| invalid())?;
+        let target_mu = metainfo
+            .mu_version()
+            .and_then(|m| vagflash_core::MuVersion::parse(m).ok());
+        if target_mu.is_none_or(|m| m <= before) {
+            return Err(CommandError::new("firmware_mu").with("mu", current_mu));
+        }
+    }
     let report = metainfo.verify(dir);
+    if report.files.is_empty() {
+        return Err(invalid());
+    }
     if let Some(first) = report.failures().next() {
         return Err(CommandError::new("prepare_metainfo_mismatch")
             .with("path", &first.path)
             .with("count", report.failures().count()));
     }
-    Ok(())
+    Ok(after.clone())
 }
 
 fn check_logo_pack(dir: &Path, size: LogoPackSize) -> CommandResult<()> {
@@ -160,7 +240,7 @@ fn check_expected(dir: &Path, expected: &[(&str, &str)]) -> CommandResult<()> {
 /// written to a drive.
 pub fn stage_drive(
     drive: &PlannedDrive,
-    kinds: &dyn Fn(&str) -> Option<PackageKind>,
+    record: &super::record::JobRecord,
     content: &Content,
     cache: &Cache,
     dir: &Path,
@@ -173,11 +253,17 @@ pub fn stage_drive(
     fs::create_dir_all(dir).map_err(io(dir))?;
     let scratch = dir.with_extension("unpack");
     let result = (|| {
-        let mut has_firmware = false;
+        let mut firmware_version = None;
         let mut logo_pack = None;
         let mut expected: Vec<(&str, &str)> = Vec::new();
         for package_id in &drive.packages {
-            has_firmware |= kinds(package_id) == Some(PackageKind::Firmware);
+            let firmware = record
+                .plan
+                .recipe
+                .packages
+                .iter()
+                .any(|p| p.id == *package_id && p.kind == PackageKind::Firmware);
+
             let package = content
                 .packages
                 .iter()
@@ -185,6 +271,9 @@ pub fn stage_drive(
                 .ok_or_else(|| {
                     CommandError::new("prepare_unknown_package").with("package", package_id)
                 })?;
+            if firmware {
+                firmware_version = Some(package.version.as_str());
+            }
             logo_pack = logo_pack.or(package.logo_pack);
             expected.extend(
                 package
@@ -194,20 +283,60 @@ pub fn stage_drive(
             );
             let mut files = Vec::new();
             for file in &package.files {
-                let entry = cache.get(package_id, &file.name).ok_or_else(|| {
-                    CommandError::new("prepare_file_missing")
-                        .with("package", package_id)
-                        .with("file", &file.name)
-                })?;
+                let entry = cache
+                    .get(package_id, &record.cache_name(package_id, &file.name))
+                    .ok_or_else(|| {
+                        CommandError::new("prepare_file_missing")
+                            .with("package", package_id)
+                            .with("file", &file.name)
+                    })?;
                 files.push((file.name.as_str(), cache.path_of(entry)));
             }
             let named: Vec<(&str, &Path)> = files.iter().map(|(n, p)| (*n, p.as_path())).collect();
-            if let Some(source) = ArchiveSource::from_files(&named) {
+            if let Some(mut source) = ArchiveSource::from_files(&named) {
+                if firmware && package.version == vagflash_core::compat::IMPORT_VERSION {
+                    source.kind = firmware_kind(&source.parts[0])?;
+                }
                 let unpack = scratch.join(package_id);
                 archive::extract(&source, &unpack, &mut |p| progress(p.done, p.total), cancel)
                     .map_err(|e| CommandError::new(e.code()))?;
                 let root = package.files.first().and_then(|f| f.unpack_root.as_deref());
-                merge_into(&unpack_root(&unpack, root)?, dir)?;
+                let root = if (firmware
+                    || package
+                        .expect
+                        .iter()
+                        .any(|path| path.eq_ignore_ascii_case("metainfo2.txt")))
+                    && root.is_none()
+                    && !unpack.join("metainfo2.txt").is_file()
+                {
+                    Some("*")
+                } else {
+                    root
+                };
+                let folder = unpack_root(&unpack, root)?;
+                if let Some(size) = package.logo_pack
+                    && folder.join(logopack::PROVENANCE_FILE).is_file()
+                {
+                    let size = match size {
+                        LogoPackSize::Mib2 => LogoSize::Mib2,
+                        LogoPackSize::Mh2p => LogoSize::Mh2p,
+                    };
+                    let selection = record
+                        .logo_files
+                        .as_deref()
+                        .ok_or_else(|| CommandError::new("logos_empty"))?;
+                    let card = scratch.join("card");
+                    logopack::build_selection(&folder, &card, size, Some(selection)).map_err(
+                        |e| {
+                            CommandError::new(e.code())
+                                .with("count", 1)
+                                .with("first", e)
+                        },
+                    )?;
+                    merge_into(&card, dir)?;
+                } else {
+                    merge_into(&folder, dir)?;
+                }
             } else {
                 for (name, path) in &files {
                     let dest = dir.join(name);
@@ -219,13 +348,35 @@ pub fn stage_drive(
             }
         }
         remove_junk(dir)?;
-        if has_firmware {
-            check_metainfo(dir)?;
+        if expected.iter().any(|(_, path)| *path == "VW_STL_DB.sqlite") {
+            vagflash_content::station::inspect_ukrainian_base(
+                &dir.join("VW_STL_DB.sqlite"),
+                LogoSize::Mh2p,
+            )
+            .map_err(|_| CommandError::new("station_invalid_base"))?;
+        }
+        if let Some(version) = firmware_version {
+            let build = check_metainfo(dir, &record.train_before, record.mu_before.as_deref())?;
+            let expected = if version == vagflash_core::compat::IMPORT_VERSION {
+                record.plan.recipe.target_build.clone()
+            } else {
+                vagflash_core::Build::parse(version.trim())
+            };
+            if expected.as_ref() != Some(&build) {
+                return Err(CommandError::new("firmware_manifest"));
+            }
         }
         if let Some(size) = logo_pack {
             check_logo_pack(dir, size)?;
         }
         check_expected(dir, &expected)?;
+        if drive
+            .packages
+            .iter()
+            .any(|p| p == super::radio::AUDI_PACKAGE)
+        {
+            super::radio::apply_audi_database(cache, record, dir)?;
+        }
         let target = match drive.filesystem {
             Filesystem::Fat32 => TreeTarget::Fat32,
             Filesystem::Exfat | Filesystem::Ntfs => TreeTarget::Exfat,
@@ -346,6 +497,43 @@ pub fn drive_job(input: JobInput<'_>) -> CommandResult<Job> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn import_checks_region_and_saved_mu_before_accepting_a_higher_build() {
+        use std::io::Write;
+        let tmp = tempfile::tempdir().unwrap();
+        let path = tmp.path().join("download.7z");
+        for (region, mu, expected) in [
+            ("Europe", "1330", None),
+            ("ER", "MU1330", None),
+            ("USA", "1330", Some("firmware_train")),
+            ("Europe", "1329", Some("firmware_mu")),
+            ("EU", "1328", Some("firmware_mu")),
+            ("Europe", "", Some("firmware_mu")),
+        ] {
+            let manifest = format!(
+                "[common]\nrelease=MHI2Q_ER_AUG22_P5152\nSupportedTrains=MHI2Q_ER_AUG22_*\nregion={region}\nMUVersion={mu}\n[File]\nFileName=app.bin\nFileSize=3\nCheckSum=a9993e364706816aba3e25717850c26c9cd0d89d\n"
+            );
+            let mut zip = zip::ZipWriter::new(fs::File::create(&path).unwrap());
+            for (name, data) in [
+                ("metainfo2.txt", manifest.as_bytes()),
+                ("app.bin", b"abc".as_slice()),
+            ] {
+                zip.start_file(name, zip::write::SimpleFileOptions::default())
+                    .unwrap();
+                zip.write_all(data).unwrap();
+            }
+            zip.finish().unwrap();
+            let result =
+                inspect_firmware(&path, "MHI2Q_ER_AUG22_P5092", Some("MU1329"), tmp.path());
+            assert_eq!(
+                result.as_ref().err().map(|e| e.code.as_str()),
+                expected,
+                "{region} {mu}"
+            );
+            assert_eq!(fs::read_dir(tmp.path()).unwrap().count(), 1);
+        }
+    }
 
     #[test]
     fn os_junk_names() {

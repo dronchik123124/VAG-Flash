@@ -5,11 +5,19 @@ title:
 applies_to:
   families: [mib2_high, mib25_high]
 steps:
+  - id: q5_language
+    type: check
+    when:
+      trains: ["MHI2Q_*_AUG22_*"]
+    text:
+      en: If Ukrainian is available, select it in the MMI language settings. Check the instrument cluster separately. Its firmware determines which languages it supports.
+      uk: Якщо українська мова доступна, виберіть її в налаштуваннях мови MMI. Окремо перевірте приладову панель. Перелік мов залежить від її власної прошивки.
+    sources: [https://driver.top/exp/470587/]
   - id: svm
     type: decision
     text:
-      en: Any firmware update leaves a software version management (SVM) fault in 5F. Clear it with the M.I.B. "SVM fix" function, or with official SVM if you have ODIS access.
-      uk: Будь-яке оновлення прошивки залишає в блоці 5F помилку керування версіями ПЗ (SVM). Приберіть її функцією M.I.B. "SVM fix" або офіційним SVM, якщо маєте доступ до ODIS.
+      en: Check 5F for a software version management fault (SVM, 1555). If confirmed, resolve it with the M.I.B. "SVM fix" function, or with official SVM if you have ODIS access.
+      uk: Перевірте блок 5F на помилку керування версіями ПЗ (SVM, 1555). Якщо вона є, усуньте її функцією M.I.B. "SVM fix" або офіційним SVM, якщо маєте доступ до ODIS.
     menu: ["=>m.i.b.<=", "advanced_settings", "svm_fix", "Fix SVM error"]
     sources:
       - https://github.com/Mr-MIBonk/M.I.B._More-Incredible-Bash/wiki/M.I.B-functions

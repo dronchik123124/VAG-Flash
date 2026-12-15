@@ -191,6 +191,81 @@ pub fn catalog_families<R: Runtime>(app: AppHandle<R>) -> Vec<Family> {
         .unwrap_or_default()
 }
 
+#[tauri::command]
+#[specta::specta]
+pub fn catalog_guides<R: Runtime>(app: AppHandle<R>) -> Vec<Procedure> {
+    let expert = crate::settings::expert(&app);
+    let Some(c) = state(&app) else {
+        return Vec::new();
+    };
+    c.content
+        .procedures
+        .iter()
+        .filter(|p| {
+            expert
+                || (!p.expert_only
+                    && !c
+                        .content
+                        .packages
+                        .iter()
+                        .any(|pkg| pkg.expert_only && pkg.procedure.as_ref() == Some(&p.id)))
+        })
+        .cloned()
+        .collect()
+}
+
+#[derive(Serialize, specta::Type)]
+pub struct GuideQr {
+    url: String,
+    image: String,
+}
+
+fn guide_qr(base: &str, procedure: &str, locale: crate::locale::Locale) -> Option<GuideQr> {
+    use base64::Engine;
+    let mut url = tauri::Url::parse(base.trim()).ok()?;
+    if url.scheme() != "https"
+        || !url.username().is_empty()
+        || url.password().is_some()
+        || url.query().is_some()
+        || url.fragment().is_some()
+        || procedure
+            .split('/')
+            .any(|p| p.is_empty() || p == "." || p == "..")
+    {
+        return None;
+    }
+    url.path_segments_mut()
+        .ok()?
+        .pop_if_empty()
+        .push(locale.as_str())
+        .extend(procedure.split('/'))
+        .push("");
+    let qr = qrcode::QrCode::new(url.as_str()).ok()?;
+    let svg = qr
+        .render::<qrcode::render::svg::Color>()
+        .min_dimensions(192, 192)
+        .build();
+    let data = base64::engine::general_purpose::STANDARD.encode(svg);
+    Some(GuideQr {
+        url: url.into(),
+        image: format!("data:image/svg+xml;base64,{data}"),
+    })
+}
+
+#[tauri::command]
+#[specta::specta]
+pub fn catalog_guide_qr<R: Runtime>(
+    app: AppHandle<R>,
+    procedure: String,
+    locale: crate::locale::Locale,
+) -> Option<GuideQr> {
+    let base = option_env!("VAGFLASH_GUIDES_URL")?;
+    if !catalog_guides(app).iter().any(|p| p.id == procedure) {
+        return None;
+    }
+    guide_qr(base, &procedure, locale)
+}
+
 /// The brand's "find the train" procedure, or the generic one.
 #[tauri::command]
 #[specta::specta]
@@ -340,6 +415,17 @@ mod tests {
             FirmwareStatus::NoData
         );
         assert_eq!(firmware_status(&catalog, "garbage"), FirmwareStatus::NoData);
+    }
+
+    #[test]
+    fn guide_qr_contains_only_the_localized_procedure_url() {
+        use crate::locale::Locale;
+        let base = "https://example.org/app";
+        let qr = guide_qr(base, "maps/mhi2-install", Locale::Uk).unwrap();
+        assert_eq!(qr.url, "https://example.org/app/uk/maps/mhi2-install/");
+        assert!(qr.image.starts_with("data:image/svg+xml;base64,"));
+        assert!(guide_qr("http://example.org", "maps/mhi2-install", Locale::En).is_none());
+        assert!(guide_qr(base, "../other", Locale::En).is_none());
     }
 
     #[test]

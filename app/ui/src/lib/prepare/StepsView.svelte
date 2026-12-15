@@ -4,7 +4,8 @@
   import Button from '#lib/components/Button.svelte';
   import ProgressBar from '#lib/components/ProgressBar.svelte';
   import { openExternal } from '#lib/external.ts';
-  import type { StepView_Serialize as StepView } from '#lib/ipc/index.ts';
+  import { i18n } from '#lib/i18n.svelte.ts';
+  import { commands, inTauri, type StepView_Serialize as StepView } from '#lib/ipc/index.ts';
   import { m } from '#lib/paraglide/messages.js';
   import ChevronLeft from '@lucide/svelte/icons/chevron-left';
   import ChevronRight from '@lucide/svelte/icons/chevron-right';
@@ -36,6 +37,10 @@
     )
   );
   const step = $derived(steps[Math.min(index, steps.length - 1)]);
+  const procedure = $derived(step?.procedure);
+  const qr = $derived(
+    inTauri && procedure ? commands.catalogGuideQr(procedure, i18n.current).catch(() => null) : null
+  );
   const doneCount = $derived(steps.filter((s) => done.includes(s.key)).length);
   const last = $derived(index >= steps.length - 1);
 
@@ -151,6 +156,21 @@
             </button>
           {/each}
         </div>
+      {/if}
+
+      {#if qr}
+        {#await qr then code}
+          {#if code}
+            <details>
+              <summary>{m['steps.qr']()}</summary>
+              <div><img src={code.image} alt={m['steps.qr']()} /></div>
+              <button type="button" class="link" onclick={() => void openExternal(code.url)}>
+                <ExternalLink size={14} aria-hidden="true" />
+                <span>{code.url}</span>
+              </button>
+            </details>
+          {/if}
+        {/await}
       {/if}
 
       {#if onproblem}

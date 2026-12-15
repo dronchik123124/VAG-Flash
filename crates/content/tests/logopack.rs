@@ -257,3 +257,28 @@ fn an_undecodable_image_is_refused_with_its_name() {
     assert_eq!(error.code(), "logopack_bad_image");
     assert!(error.to_string().contains("alpha.png"), "{error}");
 }
+
+#[test]
+fn only_selected_stations_reach_the_card_and_credits() {
+    use vagflash_content::logopack::build_selection;
+    let dir = tempfile::tempdir().unwrap();
+    let src = dir.path().join("pack");
+    let out = dir.path().join("card");
+    good_repo(&src);
+    for bad in [
+        vec![],
+        vec!["absent.png".into()],
+        vec!["alpha.png".into(), "alpha.png".into()],
+    ] {
+        assert!(build_selection(&src, &out, LogoSize::Mib2, Some(&bad)).is_err());
+    }
+    build_selection(&src, &out, LogoSize::Mib2, Some(&["beta.png".into()])).unwrap();
+    let p = validate_card(&out, LogoSize::Mib2).unwrap();
+    assert_eq!(p.images.len(), 1);
+    assert_eq!(p.images[0].file, "beta.png");
+    assert!(
+        !fs::read_to_string(out.join("logos").join(ATTRIBUTION_FILE))
+            .unwrap()
+            .contains("Alpha FM")
+    );
+}

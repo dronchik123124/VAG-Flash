@@ -45,7 +45,17 @@ after_update:
         uk: Увімкніть доріжку з диска або підключеного пристрою й перевірте, чи з'являються виконавець та обкладинка.
       sources:
         - https://github.com/LateAlways/mibwiki-mirror/blob/main/docs/General%20information/Parameterization%20Study/Gracenote%20DB/index.md
+    - id: q5_cockpit
+      type: check
+      when:
+        trains: ["MHI2Q_ER_AUG22_*"]
+      text:
+        en: If the car has Audi virtual cockpit, check the same track there and on the MMI display.
+        uk: Якщо автомобіль має Audi virtual cockpit, перевірте обкладинку тієї самої композиції на приладовій панелі та на екрані MMI.
+      sources: [https://driver.top/exp/470587/]
 sources:
+  - source: driver_top
+    url: https://driver.top/exp/470587/
   - source: mibwiki_mirror
     url: https://github.com/LateAlways/mibwiki-mirror/blob/main/docs/General%20information/Parameterization%20Study/Gracenote%20DB/index.md
   - source: mib_toolbox

@@ -1,0 +1,31 @@
+id: mh2p_maps_eu_p0780
+kind: maps
+name:
+  en: European navigation maps for MH2p (P0780)
+  uk: Навігаційні карти Європи для MH2p (P0780)
+version: P0780
+files:
+  - name: P0780_MIB2P_EU.7z
+    size: 30408258810
+sources:
+  - source: vw_maps_files
+    url: https://navigation-maps.volkswagen.com/vw-maps/Update_25_25/P0780_MIB2P_EU.7z
+  - source: vw_maps_cdn
+    url: https://vw-maps-cdn.lighthouselabs.eu/vw-maps/Update_25_25/P0780_MIB2P_EU.7z
+compatible:
+  trains: ["MH2p_ER_AU_*", "MH2p_ER_AUG33_*", "MH2p_ER_AUG35_*", "MH2p_ER_VWG36_*"]
+medium:
+  role: maps
+  filesystem: exfat
+  mode: format
+procedure: maps/mh2p-install
+expect: [Data/NavDB.UKR_1180, Meta/multiset.mnf, Meta/NavDB.UKR_1180/NavDB/780.146.0.mnf]
+citations:
+  - source: vw_maps_files
+    url: https://navigation-maps.volkswagen.com/vw-maps/Update_25_25/P0780_MIB2P_EU.7z
+  - source: mibwiki_mirror
+    url: https://github.com/LateAlways/mibwiki-mirror/blob/main/docs/General%20information/Maps%20download%20links/index.md
+  - source: navibocian_mh2p
+    url: https://navibocian.pl/nawigacje/audi/mmi-touch-alpine-mib2p-mh2p/
+checked: 2026-12-15
+verified: false

@@ -7,6 +7,7 @@
   import '#lib/styles/print.css';
   import { catalog } from '#lib/catalog.svelte.ts';
   import { i18n } from '#lib/i18n.svelte.ts';
+  import { updates } from '#lib/settings/updates.svelte.ts';
   import { theme } from '#lib/theme.svelte.ts';
   import { onMount } from 'svelte';
   import type { Snippet } from 'svelte';
@@ -17,6 +18,7 @@
     void theme.sync();
     void i18n.sync();
     void catalog.sync();
+    void updates.check();
   });
 </script>
 

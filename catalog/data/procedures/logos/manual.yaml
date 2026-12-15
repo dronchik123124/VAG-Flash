@@ -1,0 +1,34 @@
+id: logos/manual
+title:
+  en: Assign a station logo to a preset
+  uk: Призначення логотипа збереженій станції
+applies_to:
+  families: [mib2_standard, mib2_high, mib25_high]
+  brands: [volkswagen, skoda, seat]
+steps:
+  - id: assign
+    type: car_action
+    text:
+      en: In the radio settings, select the preset and choose its PNG image from the logos folder on {extras_label}.
+      uk: У налаштуваннях радіо виберіть збережену станцію та відповідне PNG-зображення з папки logos на {extras_label}.
+    sources: [https://github.com/dronchik123124/VAG-Flash-logos]
+if_it_fails:
+  steps:
+    - id: missing
+      type: decision
+      text:
+        en: If the image is missing, check the station selection in Prepare.
+        uk: Якщо зображення немає, перевірте вибір станцій під час підготовки носія.
+      sources: [https://github.com/dronchik123124/VAG-Flash-logos]
+after_update:
+  steps:
+    - id: check
+      type: check
+      text:
+        en: Check the logo on the preset before removing the card.
+        uk: Перед вийманням картки перевірте логотип збереженої станції.
+      sources: [https://github.com/dronchik123124/VAG-Flash-logos]
+sources:
+  - source: ua_radio_logos
+    url: https://github.com/dronchik123124/VAG-Flash-logos
+checked: 2026-12-15

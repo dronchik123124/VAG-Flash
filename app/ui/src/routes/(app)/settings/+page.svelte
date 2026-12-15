@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { updates } from '#lib/settings/updates.svelte.ts';
+  import Button from '#lib/components/Button.svelte';
   import Page from '#lib/components/Page.svelte';
   import SegmentedControl from '#lib/components/SegmentedControl.svelte';
   import Select from '#lib/components/Select.svelte';
@@ -104,6 +106,33 @@
     ontest={() => void ai.testKey()}
     onmodel={(model: string) => void ai.setModel(model)}
   />
+
+  <section>
+    <h2>{m['updates.title']()}</h2>
+    <div class="row">
+      <Button
+        loading={updates.busy}
+        disabled={updates.installed}
+        onclick={() => void updates.check()}
+      >
+        {m['updates.check']()}
+      </Button>
+      {#if updates.version}
+        <Button variant="primary" disabled={updates.busy} onclick={() => void updates.install()}>
+          {m['updates.install']({ version: updates.version })}
+        </Button>
+      {/if}
+    </div>
+    <div aria-live="polite">
+      {#if updates.error}
+        <p class="hint">{errorMessage(updates.error)}</p>
+      {:else if updates.installed}
+        <p>{m['updates.restart']()}</p>
+      {:else if updates.checked && !updates.version}
+        <p>{m['updates.latest']()}</p>
+      {/if}
+    </div>
+  </section>
 
   <CacheSection
     info={cache.info}

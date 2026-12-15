@@ -128,14 +128,24 @@ fn can_merge(a: &Group<'_>, b: &Group<'_>, procedures: &[Procedure]) -> bool {
 }
 
 pub fn media_plan(recipe: &Recipe, procedures: &[Procedure]) -> MediaPlan {
+    media_plan_with_roots(recipe, procedures, &[])
+}
+
+pub fn media_plan_with_roots(
+    recipe: &Recipe,
+    procedures: &[Procedure],
+    exclusive: &[&str],
+) -> MediaPlan {
+    let isolated =
+        |p: &RecipePackage| p.kind == PackageKind::Firmware || exclusive.contains(&p.id.as_str());
     let mut groups: Vec<Group<'_>> = Vec::new();
     for package in &recipe.packages {
         let medium = &package.medium;
-        let same_role = (package.kind != PackageKind::Firmware)
+        let same_role = (!isolated(package))
             .then(|| {
                 groups.iter_mut().find(|g| {
                     g.roles == [medium.role]
-                        && !g.has_firmware()
+                        && !g.packages.iter().any(|p| isolated(p))
                         && g.media_match(medium.filesystem, medium.mode, medium.cluster_size)
                 })
             })
@@ -150,7 +160,13 @@ pub fn media_plan(recipe: &Recipe, procedures: &[Procedure]) -> MediaPlan {
     'merge: loop {
         for i in 0..groups.len() {
             for j in i + 1..groups.len() {
-                if can_merge(&groups[i], &groups[j], procedures) {
+                if !groups[i]
+                    .packages
+                    .iter()
+                    .chain(&groups[j].packages)
+                    .any(|p| exclusive.contains(&p.id.as_str()))
+                    && can_merge(&groups[i], &groups[j], procedures)
+                {
                     let other = groups.remove(j);
                     groups[i].absorb(other);
                     continue 'merge;

@@ -7,12 +7,12 @@ version: activator
 files:
   - name: congo-activator.zip
     # The package is shared under several names; the user often picks it by hand.
-    download_name: "*ctivator*"
+    download_name: "*Congo*Duke*.zip"
 sources:
   - source: congo_activator
-    url: https://www.seatcupra.net/forums/threads/system-update.480291/
+    url: https://mibvault.com/files/MST2%20-%20DELPHI/MST2_Activator_Made_By_Congo_and_Duke_v3.0_Unbroken
 compatible:
-  trains: ["MST2_*T"]
+  trains: ["MST2_*D"]
 medium:
   role: extras
   filesystem: fat32
@@ -20,10 +20,9 @@ medium:
 procedure: activation/congo
 expert_only: true
 # It installs like a software update, so the card root carries a metainfo2.txt.
-expect: [metainfo2.txt]
+expect: [metainfo2.txt, common, EXCEPTION_LIST]
 citations:
   - source: congo_activator
-    url: https://www.seatcupra.net/forums/threads/system-update.480291/
-checked: 2026-12-12
+    url: https://mibvault.com/files/MST2%20-%20DELPHI/MST2_Activator_Made_By_Congo_and_Duke_v3.0_Unbroken
+checked: 2026-12-15
 verified: false
-todo: "Congo & Duke's MST2 function activator (by Congo, Q3 2022; install like a software update). VAG Flash delivers it like any toolbox and never generates or transcribes FEC/SWaP codes; the procedure links the author's own instructions, which list the functions it offers. Needs the owner's confirmation: the exact download source and page, the file name (download_name is a guess), and the internal layout (expect). No size or checksum - the package is community-distributed and changes. MST2 Technisat only (MST2_*T); Delphi units stay unsupported."

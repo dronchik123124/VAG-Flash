@@ -2,6 +2,8 @@
   import Alert from '#lib/components/Alert.svelte';
   import Button from '#lib/components/Button.svelte';
   import EmptyState from '#lib/components/EmptyState.svelte';
+  import RadioBuilder from '#lib/library/RadioBuilder.svelte';
+  import LogoPicker from '#lib/prepare/LogoPicker.svelte';
   import Page from '#lib/components/Page.svelte';
   import ProgressBar from '#lib/components/ProgressBar.svelte';
   import { formatBytes } from '#lib/drives/bytes.ts';
@@ -47,6 +49,8 @@
 </script>
 
 <Page title={m['nav.library']()} subtitle={m['library.subtitle']()}>
+  <LogoPicker />
+  <RadioBuilder />
   {#if browserImport.view}
     <BrowserImportPanel
       view={browserImport.view}

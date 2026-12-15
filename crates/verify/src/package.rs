@@ -150,9 +150,15 @@ pub fn verify_package(
         .iter()
         .map(|f| (f.name.as_str(), f.path.as_path()))
         .collect();
-    let Some(src) = ArchiveSource::from_files(&named) else {
+    let Some(mut src) = ArchiveSource::from_files(&named) else {
         return Ok(Outcome::Unverified);
     };
+    if src.parts.len() == 1
+        && src.kind != archive::ArchiveKind::Tar
+        && let Ok(kind) = archive::ArchiveKind::sniff_zip_or_7z(&src.parts[0])
+    {
+        src.kind = kind;
+    }
     let members = archive::list(&src)?;
     let Some(meta) = metainfo_member(&members) else {
         return Ok(Outcome::Unverified);
@@ -228,7 +234,7 @@ fn metainfo_member(members: &[Member]) -> Option<&Member> {
         .min_by_key(|m| m.path.components().count())
 }
 
-fn sha256_file(
+pub fn sha256_file(
     path: &Path,
     cancel: &AtomicBool,
     progress: &mut dyn FnMut(u64),

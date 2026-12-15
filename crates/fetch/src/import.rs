@@ -516,6 +516,32 @@ fn start_watcher(
     Some(watcher)
 }
 
+/// Local imports only consider files the user selected, even if Downloads
+/// does not exist or another matching file appears there.
+pub async fn wait_for_selection(
+    opts: &ImportOptions,
+    commands: &mut mpsc::Receiver<Command>,
+    on_event: &mut (dyn FnMut(ImportEvent) + Send),
+) -> Result<Found, ImportError> {
+    let mut session = Session {
+        opts,
+        commands,
+        on_event,
+    };
+    session.emit(ImportEvent::Waiting);
+    loop {
+        match session.commands.recv().await {
+            Some(Command::ChooseFile(path)) => {
+                if let Some(found) = session.check_chain(path, true).await? {
+                    return Ok(found);
+                }
+            }
+            Some(Command::Confirm(_)) => {}
+            Some(Command::Cancel) | None => return Err(ImportError::Cancelled),
+        }
+    }
+}
+
 /// Watches `opts.dir` until the expected file is found, the user picks a
 /// file that passes the same checks, or the import is cancelled. The file
 /// is left where it is; the caller moves it into the cache.

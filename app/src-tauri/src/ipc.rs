@@ -12,6 +12,8 @@ pub fn builder() -> Builder<Wry> {
     Builder::<Wry>::new()
         .error_handling(ErrorHandlingMode::Result)
         .commands(collect_commands![
+            crate::updates::check_update::<Wry>,
+            crate::updates::install_update::<Wry>,
             theme::get_theme::<Wry>,
             theme::set_theme::<Wry>,
             locale::get_locale::<Wry>,
@@ -20,6 +22,8 @@ pub fn builder() -> Builder<Wry> {
             settings::set_expert_mode::<Wry>,
             catalog::catalog_info::<Wry>,
             catalog::catalog_families::<Wry>,
+            catalog::catalog_guides::<Wry>,
+            catalog::catalog_guide_qr::<Wry>,
             catalog::find_train_procedure::<Wry>,
             catalog::train_firmware_status::<Wry>,
             identify::decode_train,
@@ -48,6 +52,10 @@ pub fn builder() -> Builder<Wry> {
             library::library_reveal::<Wry>,
             library::library_delete::<Wry>,
             prepare::prepare_goals::<Wry>,
+            prepare::station_previews::<Wry>,
+            prepare::prepare_audi_database::<Wry>,
+            crate::prepare::radio::build_radio_database::<Wry>,
+            prepare::prepare_select_logos::<Wry>,
             prepare::prepare_plan::<Wry>,
             prepare::prepare_start::<Wry>,
             prepare::prepare_get::<Wry>,

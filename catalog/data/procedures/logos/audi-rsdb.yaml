@@ -1,0 +1,41 @@
+id: logos/audi-rsdb
+title:
+  en: Audi station database from the RSDB card
+  uk: База радіостанцій Audi з картки RSDB
+applies_to:
+  families: [mib2_high, mib25_high]
+  trains: ["MHI2_ER_AU*", "MHI2Q_ER_AU*"]
+steps:
+  - id: ready
+    type: check
+    text:
+      en: Keep your original backup separate. Confirm the unit is set to Europe and M.I.B. is installed before inserting {extras_label} into SD1.
+      uk: Збережіть початкову резервну копію окремо. Перевірте, що вибрано регіон Європа та встановлено M.I.B., потім вставте {extras_label} у SD1.
+    sources: [https://driver.top/exp/470587/]
+  - id: copy
+    type: menu_path
+    text:
+      en: Open the green engineering menu. Select EU in the radio database menu. Start the copy and wait for the completion message before restarting.
+      uk: Відкрийте зелене інженерне меню. У меню бази радіостанцій виберіть EU. Запустіть копіювання й дочекайтеся повідомлення про завершення перед перезапуском.
+    menu: ["m.i.b.", "multimedia_system", "radio", "radiostation_db", "EU", "Copy RSDB to unit"]
+    sources: [https://driver.top/exp/470587/]
+if_it_fails:
+  steps:
+    - id: missing
+      type: decision
+      text:
+        en: If the menu or file is missing, stop. Check the RSDB card and the M.I.B. version.
+        uk: Якщо пункту меню або файлу немає, зупиніться. Перевірте картку RSDB і версію M.I.B.
+      sources: [https://driver.top/exp/470587/]
+after_update:
+  steps:
+    - id: presets
+      type: check
+      text:
+        en: After restarting, save the presets again and check their logos.
+        uk: Після перезапуску повторно збережіть станції та перевірте логотипи.
+      sources: [https://driver.top/exp/470587/]
+sources:
+  - source: driver_top
+    url: https://driver.top/exp/470587/
+checked: 2026-12-15

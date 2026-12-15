@@ -1,0 +1,27 @@
+id: mhi2_import
+kind: firmware
+name:
+  en: MHI2 firmware from archive
+  uk: Прошивка MHI2 з архіву
+version: import
+files:
+  - name: mhi2-firmware.7z
+    download_name: "MHI2*"
+sources:
+  - source: mibsolution
+    url: https://mibsolution.one/
+  - source: mibvault
+    url: https://mibvault.com/firmware/
+compatible:
+  trains: ["MHI2_*", "MHI2Q_*"]
+medium:
+  role: firmware
+  filesystem: fat32
+  mode: format
+procedure: firmware/mhi2-update
+expect: [metainfo2.txt]
+citations:
+  - source: mibvault
+    url: https://mibvault.com/
+checked: 2026-12-15
+verified: false

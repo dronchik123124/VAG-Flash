@@ -4,6 +4,7 @@
 pub mod commands;
 pub mod fetch;
 pub mod plan;
+pub mod radio;
 pub mod record;
 pub mod report;
 pub mod stage;

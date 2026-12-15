@@ -377,6 +377,8 @@ pub fn compare_versions(a: &str, b: &str) -> Ordering {
     }
 }
 
+pub const IMPORT_VERSION: &str = "import";
+
 fn firmware_build(package: &Package) -> Option<Build> {
     Build::parse(package.version.trim())
 }
@@ -531,7 +533,7 @@ impl<'a> Engine<'a> {
         if !self.matches_train(&package.compatible.trains) {
             return Fit::No;
         }
-        if package.kind == PackageKind::Firmware {
+        if package.kind == PackageKind::Firmware && package.version != IMPORT_VERSION {
             // MIB2 Standard Technisat (T) and Delphi (D) units share trains but
             // never firmware, so the supplier letter of the build must match.
             match firmware_build(package) {
@@ -601,6 +603,14 @@ impl<'a> Engine<'a> {
             .filter_map(|(p, fit)| firmware_build(p).map(|b| (p, b.number(), fit)))
             .collect();
         if candidates.is_empty() {
+            // An import never promises a target build before its manifest has been read.
+            if let Some((p, _)) = self
+                .candidates(PackageKind::Firmware)
+                .into_iter()
+                .find(|(p, fit)| p.version == IMPORT_VERSION && *fit == Fit::Fits)
+            {
+                return Ok(Some(vec![p]));
+            }
             return Err(Unsupported::NoPackage {
                 kind: PackageKind::Firmware,
             });
@@ -852,7 +862,7 @@ impl<'a> Engine<'a> {
                     min_build: build.clone(),
                 });
             }
-            if package.kind == PackageKind::Firmware {
+            if package.kind == PackageKind::Firmware && package.version != IMPORT_VERSION {
                 let Some(build) = firmware_build(package) else {
                     return Err(Unsupported::NoUpgradePath);
                 };
