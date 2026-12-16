@@ -13,10 +13,26 @@ sources:
     url: https://github.com/olli991/mib-std2-pq-zr-toolbox/releases/download/v1.5.1/MIBSTD2_Toolbox-v1.5.1.zip
 compatible:
   trains: ["MST2_*T"]
+  exclude_hardware: ["5C0035684F", "5F003587*", "5QA035874*"]
+  exclude_trains:
+    - "MST2_*_SE_*_?05??T"
+    - "MST2_*_VW_*_?07??T"
+    - "MST2_*_VW_*_?08??T"
+    - "MST2_*_VW_*_?09??T"
+    - "MST2_*_VW_*_?1???T"
+    - "MST2_*_VW_*_?2???T"
+    - "MST2_*_VW_*_?3???T"
+    - "MST2_*_VW_*_?4???T"
+    - "MST2_*_VW_*_?5???T"
+    - "MST2_*_VW_*_?6???T"
+    - "MST2_*_VW_*_?7???T"
+    - "MST2_*_VW_*_?8???T"
+    - "MST2_*_VW_*_?9???T"
 medium:
   role: toolbox
   filesystem: fat32
   mode: format
+  min_size: 1000000001
 procedure: toolbox/olli991-install
 expect: [metainfo2.txt, install.sh, cpu, toolbox]
 citations:
@@ -24,5 +40,6 @@ citations:
     url: https://github.com/olli991/mib-std2-pq-zr-toolbox/releases/tag/v1.5.1
   - source: olli991_toolbox
     url: https://github.com/olli991/mib-std2-pq-zr-toolbox/blob/master/README.md
-checked: 2026-12-15
+checked: 2026-12-16
+verified: false
 todo: "Size and SHA-256 are the asset digest from the GitHub API on 2026-12-05. The zip holds the card files at its root."

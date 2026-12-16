@@ -21,7 +21,7 @@ export const commands = {
 	catalogGuideQr: (procedure: string, locale: Locale, options?: InvokeOptions) => __TAURI_INVOKE<GuideQr | null>("catalog_guide_qr", { procedure, locale }, options),
 	/**  The brand's "find the train" procedure, or the generic one. */
 	findTrainProcedure: (brand: Brand | null, options?: InvokeOptions) => __TAURI_INVOKE<Procedure_Serialize | null>("find_train_procedure", { brand }, options),
-	trainFirmwareStatus: (train: string, options?: InvokeOptions) => __TAURI_INVOKE<FirmwareStatus>("train_firmware_status", { train }, options),
+	trainFirmwareStatus: (train: string, mu: string | null, brand: Brand | null, options?: InvokeOptions) => __TAURI_INVOKE<FirmwareView_Serialize>("train_firmware_status", { train, mu, brand }, options),
 	decodeTrain: (input: string, options?: InvokeOptions) => typedError<DecodedTrain_Serialize, CommandError>(__TAURI_INVOKE("decode_train", { input }, options)),
 	/**  Returns the canonical form, such as `MU1329`. */
 	checkMuVersion: (input: string, options?: InvokeOptions) => typedError<string, CommandError>(__TAURI_INVOKE("check_mu_version", { input }, options)),
@@ -560,7 +560,23 @@ export type FileRecord = {
 export type Filesystem = "fat32" | "exfat" | "ntfs";
 
 /**  What the garage card says about a car's firmware. */
-export type FirmwareStatus = { kind: "up_to_date" } | { kind: "newer_known"; build: string } | { kind: "no_data" };
+export type FirmwareStatus = { kind: "up_to_date" } | { kind: "newer_known"; build: string } | { kind: "unconfirmed" } | { kind: "conflict" } | { kind: "no_data" };
+
+export type FirmwareView = FirmwareView_Serialize | FirmwareView_Deserialize;
+
+export type FirmwareView_Deserialize = {
+	status: FirmwareStatus,
+	mu?: string | null,
+	series?: string | null,
+	notice?: Text | null,
+};
+
+export type FirmwareView_Serialize = {
+	status: FirmwareStatus,
+	mu: string | null,
+	series: string | null,
+	notice: Text | null,
+};
 
 export type FormatRequest = {
 	label: string,

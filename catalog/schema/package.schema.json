@@ -132,6 +132,22 @@
             "pattern": "^[0-9A-Z*?]+$"
           },
           "uniqueItems": true
+        },
+        "exclude_hardware": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "^[0-9A-Z*?]+$"
+          },
+          "uniqueItems": true
+        },
+        "exclude_trains": {
+          "type": "array",
+          "items": {
+            "$ref": "common.schema.json#/$defs/train_pattern"
+          },
+          "uniqueItems": true
         }
       }
     },

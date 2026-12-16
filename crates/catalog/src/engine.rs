@@ -14,8 +14,43 @@ pub enum EngineError {
     Build { package: String, value: String },
 }
 
+pub fn firmware(content: &Content) -> vagflash_core::Firmware {
+    use vagflash_core::status::Release;
+    let mut graph = vagflash_core::Firmware::default();
+    for b in &content.builds {
+        let id = format!("{}_{}", b.train, b.code()).to_ascii_uppercase();
+        let info = b.firmware.as_ref();
+        let mut node = Release {
+            mu: b
+                .mu_version
+                .as_deref()
+                .and_then(|s| MuVersion::parse(s).ok()),
+            conflict: info.is_none_or(|f| f.conflict)
+                || b.sources.is_empty()
+                || graph.0.contains_key(&id),
+            latest: info.is_some_and(|f| f.latest),
+            next: Vec::new(),
+        };
+        if let Some(f) = info {
+            let mut targets = std::collections::BTreeSet::new();
+            for edge in &f.transitions {
+                if !targets.insert(&edge.to) {
+                    node.conflict = true;
+                }
+                if edge.status == TransitionStatus::Documented && !edge.sources.is_empty() {
+                    node.next
+                        .push(format!("{}_{}", b.train, edge.to).to_ascii_uppercase());
+                }
+            }
+        }
+        graph.0.insert(id, node);
+    }
+    graph
+}
+
 pub fn engine_catalog(content: &Content) -> Result<compat::Catalog, EngineError> {
     Ok(compat::Catalog {
+        firmware: firmware(content),
         families: content
             .families
             .iter()
@@ -100,6 +135,8 @@ fn package(p: &Package) -> Result<compat::Package, EngineError> {
                 })
                 .collect::<Result<_, _>>()?,
             hardware: p.compatible.hardware.clone(),
+            exclude_trains: p.compatible.exclude_trains.clone(),
+            exclude_hardware: p.compatible.exclude_hardware.clone(),
         },
         requires,
         medium: compat::Medium {
@@ -223,6 +260,8 @@ mod tests {
                         max: None,
                     }],
                     hardware: vec![],
+                    exclude_trains: vec![],
+                    exclude_hardware: vec![],
                 },
                 requires: vec![
                     Requirement::Package("toolbox".into()),

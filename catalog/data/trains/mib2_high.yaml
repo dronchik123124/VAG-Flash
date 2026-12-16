@@ -1,0 +1,3503 @@
+trains:
+  - pattern: "MHI2Q_CN_AUG22"
+    family: "mib2_high"
+    supplier: "harman_aisin"
+    region: "CN"
+    brand: "AUG22"
+    builds: ["K1004", "P0915", "P1002", "P1404"]
+    sources:
+      - url: "https://mibultimate.com/firmware"
+    checked: "2026-12-16"
+  - pattern: "MHI2Q_ER_AUG22"
+    family: "mib2_high"
+    supplier: "harman_aisin"
+    region: "ER"
+    brand: "AUG22"
+    builds: ["K2156", "P3638", "P4170", "P4212", "P5092", "P5152"]
+    sources:
+      - url: "https://mibultimate.com/firmware"
+    checked: "2026-12-16"
+  - pattern: "MHI2Q_JP_AUG22"
+    family: "mib2_high"
+    supplier: "harman_aisin"
+    region: "JP"
+    brand: "AUG22"
+    builds: ["P0902", "P1017"]
+    sources:
+      - url: "https://mibultimate.com/firmware"
+    checked: "2026-12-16"
+  - pattern: "MHI2Q_KR_AUG22"
+    family: "mib2_high"
+    supplier: "harman_aisin"
+    region: "KR"
+    brand: "AUG22"
+    builds: ["P1018"]
+    sources:
+      - url: "https://mibultimate.com/firmware"
+    checked: "2026-12-16"
+  - pattern: "MHI2Q_US_AUG22"
+    family: "mib2_high"
+    supplier: "harman_aisin"
+    region: "US"
+    brand: "AUG22"
+    builds: ["P3639", "P4171", "P4213", "P4246", "P5087", "P5145"]
+    sources:
+      - url: "https://mibultimate.com/firmware"
+    checked: "2026-12-16"
+  - pattern: "MHI2_CN_AU276"
+    family: "mib2_high"
+    supplier: "harman_aisin"
+    region: "CN"
+    brand: "AU276"
+    builds: ["P1215", "P1603"]
+    sources:
+      - url: "https://mibultimate.com/firmware"
+    checked: "2026-12-16"
+  - pattern: "MHI2_CN_AU37X"
+    family: "mib2_high"
+    supplier: "harman_aisin"
+    region: "CN"
+    brand: "AU37X"
+    builds: ["P0916"]
+    sources:
+      - url: "https://mibultimate.com/firmware"
+    checked: "2026-12-16"
+  - pattern: "MHI2_CN_AU43X"
+    family: "mib2_high"
+    supplier: "harman_aisin"
+    region: "CN"
+    brand: "AU43X"
+    builds: ["K0039", "P0812"]
+    sources:
+      - url: "https://mibultimate.com/firmware"
+    checked: "2026-12-16"
+  - pattern: "MHI2_CN_AU57X"
+    family: "mib2_high"
+    supplier: "harman_aisin"
+    region: "CN"
+    brand: "AU57X"
+    builds: ["K0612", "K1006", "P0623", "P0632", "P1006", "S0037"]
+    sources:
+      - url: "https://mibultimate.com/firmware"
+    checked: "2026-12-16"
+  - pattern: "MHI2_CN_AUG11"
+    family: "mib2_high"
+    supplier: "harman_aisin"
+    region: "CN"
+    brand: "AUG11"
+    builds: ["S0012"]
+    sources:
+      - url: "https://mibultimate.com/firmware"
+    checked: "2026-12-16"
+  - pattern: "MHI2_CN_AUG22"
+    family: "mib2_high"
+    supplier: "harman_aisin"
+    region: "CN"
+    brand: "AUG22"
+    builds: ["K0730", "P0618", "P0730", "S0011", "S0038", "S0039"]
+    sources:
+      - url: "https://mibultimate.com/firmware"
+    checked: "2026-12-16"
+  - pattern: "MHI2_CN_AUG24"
+    family: "mib2_high"
+    supplier: "harman_aisin"
+    region: "CN"
+    brand: "AUG24"
+    builds: ["P0016"]
+    sources:
+      - url: "https://mibultimate.com/firmware"
+    checked: "2026-12-16"
+  - pattern: "MHI2_CN_VW48X"
+    family: "mib2_high"
+    supplier: "harman_aisin"
+    region: "CN"
+    brand: "VW48X"
+    builds: ["P0627", "P0841", "P1002", "P1102", "P1202"]
+    sources:
+      - url: "https://mibultimate.com/firmware"
+    checked: "2026-12-16"
+  - pattern: "MHI2_CN_VW511"
+    family: "mib2_high"
+    supplier: "harman_aisin"
+    region: "CN"
+    brand: "VW511"
+    builds: ["P1002"]
+    sources:
+      - url: "https://mibultimate.com/firmware"
+    checked: "2026-12-16"
+  - pattern: "MHI2_ER_AU276"
+    family: "mib2_high"
+    supplier: "harman_aisin"
+    region: "ER"
+    brand: "AU276"
+    builds: ["P3621", "P4160", "P4206", "P5088", "P5154", "P5502", "P5506", "P5509", "P5510", "P5515", "P5600", "P5604"]
+    sources:
+      - url: "https://mibultimate.com/firmware"
+    checked: "2026-12-16"
+  - pattern: "MHI2_ER_AU37X"
+    family: "mib2_high"
+    supplier: "harman_aisin"
+    region: "ER"
+    brand: "AU37X"
+    builds: ["P3242", "P3370", "P3620", "P4159", "P4203", "P5089", "P5153", "P5169"]
+    sources:
+      - url: "https://mibultimate.com/firmware"
+    checked: "2026-12-16"
+  - pattern: "MHI2_ER_AU43X"
+    family: "mib2_high"
+    supplier: "harman_aisin"
+    region: "ER"
+    brand: "AU43X"
+    builds: ["K1074", "K1081", "P3626", "P4161", "P4204", "P5098", "P5151", "P5402", "P5404", "P5406", "S1072"]
+    sources:
+      - url: "https://mibultimate.com/firmware"
+    checked: "2026-12-16"
+  - pattern: "MHI2_ER_AU57X"
+    family: "mib2_high"
+    supplier: "harman_aisin"
+    region: "ER"
+    brand: "AU57X"
+    builds: ["K2519", "K2570", "K2589", "K3663", "P3236", "P3634", "P3663", "R5011", "S2519", "S2589"]
+    sources:
+      - url: "https://mibvault.com/files/MHI2%20-%20HARMAN/Firmware/Audi"
+    checked: "2026-12-16"
+  - pattern: "MHI2_ER_AU62X"
+    family: "mib2_high"
+    supplier: "harman_aisin"
+    region: "ER"
+    brand: "AU62X"
+    builds: ["K1078", "K1080", "K3331", "P5099", "P5403", "P5405", "P5407", "S1071"]
+    sources:
+      - url: "https://mibvault.com/files/MHI2%20-%20HARMAN/Firmware/Audi"
+    checked: "2026-12-16"
+  - pattern: "MHI2_ER_AUG11"
+    family: "mib2_high"
+    supplier: "harman_aisin"
+    region: "ER"
+    brand: "AUG11"
+    builds: ["P0034", "P0037", "P0040"]
+    sources:
+      - url: "https://mibultimate.com/firmware"
+    checked: "2026-12-16"
+  - pattern: "MHI2_ER_AUG22"
+    family: "mib2_high"
+    supplier: "harman_aisin"
+    region: "ER"
+    brand: "AUG22"
+    builds: ["K2042", "K2140", "K2148", "K2156", "K2161", "K3344", "K3346", "P2116", "P3241", "P3346", "S2116", "S2133", "S2140", "S2148"]
+    sources:
+      - url: "https://mibultimate.com/firmware"
+    checked: "2026-12-16"
+  - pattern: "MHI2_ER_AUG24"
+    family: "mib2_high"
+    supplier: "harman_aisin"
+    region: "ER"
+    brand: "AUG24"
+    builds: ["K1068", "P0316", "P0530", "P1061", "P1068", "S0316", "S0530", "S1061"]
+    sources:
+      - url: "https://mibvault.com/files/MHI2%20-%20HARMAN/Firmware/Audi"
+    checked: "2026-12-16"
+  - pattern: "MHI2_ER_SEG11"
+    family: "mib2_high"
+    supplier: "harman_aisin"
+    region: "ER"
+    brand: "SEG11"
+    builds: ["K4522", "P2105", "P3240", "P3302", "P3315", "P4193", "P4513", "P4517", "P4702", "P4704", "P4705", "P4708", "P4709", "S0257", "S2105", "S2130"]
+    sources:
+      - url: "https://mibultimate.com/firmware"
+    checked: "2026-12-16"
+  - pattern: "MHI2_ER_SKG11"
+    family: "mib2_high"
+    supplier: "harman_aisin"
+    region: "ER"
+    brand: "SKG11"
+    builds: ["K2129", "K3330", "K3333", "K3343", "P0257", "P0260", "P1000", "P2104", "P3260", "P3304", "P3325"]
+    sources:
+      - url: "https://mibultimate.com/firmware"
+    checked: "2026-12-16"
+  - pattern: "MHI2_ER_SKG13"
+    family: "mib2_high"
+    supplier: "harman_aisin"
+    region: "ER"
+    brand: "SKG13"
+    builds: ["K4524", "P3643", "P4177", "P4514", "P4518", "P4523", "P4526"]
+    sources:
+      - url: "https://mibvault.com/files/MHI2%20-%20HARMAN/Firmware/Skoda"
+    checked: "2026-12-16"
+  - pattern: "MHI2_ER_VWG11"
+    family: "mib2_high"
+    supplier: "harman_aisin"
+    region: "ER"
+    brand: "VWG11"
+    builds: ["K0259", "K0261", "K2158", "K3332", "K3342", "P2103", "P2125", "P3250", "P3301", "S0255", "S0259", "S2125", "S2158"]
+    sources:
+      - url: "https://mibultimate.com/firmware"
+    checked: "2026-12-16"
+  - pattern: "MHI2_JP_AU276"
+    family: "mib2_high"
+    supplier: "harman_aisin"
+    region: "JP"
+    brand: "AU276"
+    builds: ["P0812"]
+    sources:
+      - url: "https://mibultimate.com/firmware"
+    checked: "2026-12-16"
+  - pattern: "MHI2_JP_AU37X"
+    family: "mib2_high"
+    supplier: "harman_aisin"
+    region: "JP"
+    brand: "AU37X"
+    builds: ["P0701", "P0817", "P0902", "P1019"]
+    sources:
+      - url: "https://mibultimate.com/firmware"
+    checked: "2026-12-16"
+  - pattern: "MHI2_JP_AU43X"
+    family: "mib2_high"
+    supplier: "harman_aisin"
+    region: "JP"
+    brand: "AU43X"
+    builds: ["P0902", "P1201"]
+    sources:
+      - url: "https://mibultimate.com/firmware"
+    checked: "2026-12-16"
+  - pattern: "MHI2_JP_AU57X"
+    family: "mib2_high"
+    supplier: "harman_aisin"
+    region: "JP"
+    brand: "AU57X"
+    builds: ["K0038", "P0615"]
+    sources:
+      - url: "https://mibultimate.com/firmware"
+    checked: "2026-12-16"
+  - pattern: "MHI2_JP_AU62X"
+    family: "mib2_high"
+    supplier: "harman_aisin"
+    region: "JP"
+    brand: "AU62X"
+    builds: ["P0701", "P1301"]
+    sources:
+      - url: "https://mibultimate.com/firmware"
+    checked: "2026-12-16"
+  - pattern: "MHI2_JP_AUG22"
+    family: "mib2_high"
+    supplier: "harman_aisin"
+    region: "JP"
+    brand: "AUG22"
+    builds: ["P0713", "S0037"]
+    sources:
+      - url: "https://mibultimate.com/firmware"
+    checked: "2026-12-16"
+  - pattern: "MHI2_JP_AUG24"
+    family: "mib2_high"
+    supplier: "harman_aisin"
+    region: "JP"
+    brand: "AUG24"
+    builds: ["S0009"]
+    sources:
+      - url: "https://mibultimate.com/firmware"
+    checked: "2026-12-16"
+  - pattern: "MHI2_JP_VW270"
+    family: "mib2_high"
+    supplier: "harman_aisin"
+    region: "JP"
+    brand: "VW270"
+    builds: ["P1001", "P1203"]
+    sources:
+      - url: "https://mibultimate.com/firmware"
+    checked: "2026-12-16"
+  - pattern: "MHI2_JP_VW48X"
+    family: "mib2_high"
+    supplier: "harman_aisin"
+    region: "JP"
+    brand: "VW48X"
+    builds: ["K0654", "K0735", "P0636", "P0637", "P0651", "P0733", "P0829", "P0953", "P1001", "P1101", "P1201"]
+    sources:
+      - url: "https://www.drive2.ru/b/707401318251109335/"
+    checked: "2026-12-16"
+  - pattern: "MHI2_JP_VWG11"
+    family: "mib2_high"
+    supplier: "harman_aisin"
+    region: "JP"
+    brand: "VWG11"
+    builds: ["P0014", "P0021", "P0030", "P0031", "S0021", "S0024", "S0030", "S0035"]
+    sources:
+      - url: "https://mibultimate.com/firmware"
+    checked: "2026-12-16"
+  - pattern: "MHI2_KR_AU37X"
+    family: "mib2_high"
+    supplier: "harman_aisin"
+    region: "KR"
+    brand: "AU37X"
+    builds: ["P0901", "P1301"]
+    sources:
+      - url: "https://mibultimate.com/firmware"
+    checked: "2026-12-16"
+  - pattern: "MHI2_KR_AU43X"
+    family: "mib2_high"
+    supplier: "harman_aisin"
+    region: "KR"
+    brand: "AU43X"
+    builds: ["S0035"]
+    sources:
+      - url: "https://mibultimate.com/firmware"
+    checked: "2026-12-16"
+  - pattern: "MHI2_KR_AU57X"
+    family: "mib2_high"
+    supplier: "harman_aisin"
+    region: "KR"
+    brand: "AU57X"
+    builds: ["P0901", "S0035"]
+    sources:
+      - url: "https://mibultimate.com/firmware"
+    checked: "2026-12-16"
+  - pattern: "MHI2_KR_AUG24"
+    family: "mib2_high"
+    supplier: "harman_aisin"
+    region: "KR"
+    brand: "AUG24"
+    builds: ["S0008"]
+    sources:
+      - url: "https://mibultimate.com/firmware"
+    checked: "2026-12-16"
+  - pattern: "MHI2_TW_AU37X"
+    family: "mib2_high"
+    supplier: "harman_aisin"
+    region: "TW"
+    brand: "AU37X"
+    builds: ["P0901"]
+    sources:
+      - url: "https://mibultimate.com/firmware"
+    checked: "2026-12-16"
+  - pattern: "MHI2_TW_AUG11"
+    family: "mib2_high"
+    supplier: "harman_aisin"
+    region: "TW"
+    brand: "AUG11"
+    builds: ["S0011"]
+    sources:
+      - url: "https://mibultimate.com/firmware"
+    checked: "2026-12-16"
+  - pattern: "MHI2_TW_VW48X"
+    family: "mib2_high"
+    supplier: "harman_aisin"
+    region: "TW"
+    brand: "VW48X"
+    builds: ["P0725", "P0952"]
+    sources:
+      - url: "https://mibultimate.com/firmware"
+    checked: "2026-12-16"
+  - pattern: "MHI2_US_AU276"
+    family: "mib2_high"
+    supplier: "harman_aisin"
+    region: "US"
+    brand: "AU276"
+    builds: ["P5083"]
+    sources:
+      - url: "https://mibultimate.com/firmware"
+    checked: "2026-12-16"
+  - pattern: "MHI2_US_AU37X"
+    family: "mib2_high"
+    supplier: "harman_aisin"
+    region: "US"
+    brand: "AU37X"
+    builds: ["K5512", "P3319", "P4163", "P4219", "P4263", "P5107"]
+    sources:
+      - url: "https://mibultimate.com/firmware"
+    checked: "2026-12-16"
+  - pattern: "MHI2_US_AU43X"
+    family: "mib2_high"
+    supplier: "harman_aisin"
+    region: "US"
+    brand: "AU43X"
+    builds: ["K1075", "K1083", "K5512", "P4165", "P5107", "P5124", "P5151", "P5180", "S1069", "S1073"]
+    sources:
+      - url: "https://mibultimate.com/firmware"
+    checked: "2026-12-16"
+  - pattern: "MHI2_US_AU57X"
+    family: "mib2_high"
+    supplier: "harman_aisin"
+    region: "US"
+    brand: "AU57X"
+    builds: ["K0538", "K0539", "K3324", "K3341", "P3237", "P3327", "R6522", "S0536"]
+    sources:
+      - url: "https://mibultimate.com/firmware"
+    checked: "2026-12-16"
+  - pattern: "MHI2_US_AU62X"
+    family: "mib2_high"
+    supplier: "harman_aisin"
+    region: "US"
+    brand: "AU62X"
+    builds: ["K2569", "K2588", "P5125", "P5181"]
+    sources:
+      - url: "https://mibultimate.com/firmware"
+    checked: "2026-12-16"
+  - pattern: "MHI2_US_AUG11"
+    family: "mib2_high"
+    supplier: "harman_aisin"
+    region: "US"
+    brand: "AUG11"
+    builds: ["P0533", "S0533"]
+    sources:
+      - url: "https://mibultimate.com/firmware"
+    checked: "2026-12-16"
+  - pattern: "MHI2_US_AUG22"
+    family: "mib2_high"
+    supplier: "harman_aisin"
+    region: "US"
+    brand: "AUG22"
+    builds: ["K2153", "K2162", "K3345", "K3347", "P3252", "S2139", "S2149"]
+    sources:
+      - url: "https://mibultimate.com/firmware"
+    checked: "2026-12-16"
+  - pattern: "MHI2_US_AUG24"
+    family: "mib2_high"
+    supplier: "harman_aisin"
+    region: "US"
+    brand: "AUG24"
+    builds: ["S1065"]
+    sources:
+      - url: "https://mibultimate.com/firmware"
+    checked: "2026-12-16"
+  - pattern: "MHI2_US_VWG11"
+    family: "mib2_high"
+    supplier: "harman_aisin"
+    region: "US"
+    brand: "VWG11"
+    builds: ["P2126", "P3261", "S2126"]
+    sources:
+      - url: "https://mibultimate.com/firmware"
+    checked: "2026-12-16"
+  - pattern: "MHI2_XB_VWG11"
+    family: "mib2_high"
+    supplier: "harman_aisin"
+    region: "XB"
+    brand: "VWG11"
+    builds: ["P3288"]
+    sources:
+      - url: "https://mibultimate.com/firmware"
+    checked: "2026-12-16"
+builds:
+  - train: "MHI2Q_CN_AUG22"
+    kind: "K"
+    number: "1004"
+    mu_version: "MU1003"
+    software_part_number: "4M0906961EG"
+    firmware: {"archive_size": "1015 MB"}
+    sources:
+      - url: "https://mibultimate.com/firmware"
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+      - url: "https://mibvault.com/files/MHI2%20-%20HARMAN/Firmware/Audi/CN"
+      - url: "https://vagupdate.com/vag-infotainment-firmware-database-vagfrmser"
+    checked: "2026-12-16"
+    verified: false
+  - train: "MHI2Q_CN_AUG22"
+    kind: "P"
+    number: "0915"
+    mu_version: "MU0915"
+    firmware: {}
+    sources:
+      - url: "https://mibultimate.com/firmware"
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+    checked: "2026-12-16"
+    verified: false
+  - train: "MHI2Q_CN_AUG22"
+    kind: "P"
+    number: "1002"
+    mu_version: "MU1002"
+    firmware: {}
+    sources:
+      - url: "https://mibultimate.com/firmware"
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+    checked: "2026-12-16"
+    verified: false
+  - train: "MHI2Q_CN_AUG22"
+    kind: "P"
+    number: "1404"
+    mu_version: "MU1404"
+    firmware: {}
+    sources:
+      - url: "https://mibultimate.com/firmware"
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+    checked: "2026-12-16"
+    verified: false
+  - train: "MHI2Q_ER_AUG22"
+    kind: "K"
+    number: "2156"
+    mu_version: "MU0976"
+    firmware: {}
+    sources:
+      - url: "https://mibultimate.com/firmware"
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+    checked: "2026-12-16"
+    verified: false
+  - train: "MHI2Q_ER_AUG22"
+    kind: "P"
+    number: "3638"
+    firmware: {"conflict": true}
+    sources:
+      - url: "https://mibultimate.com/firmware"
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+    checked: "2026-12-16"
+    verified: false
+    todo: "Reported MU values 0916 and 0917. No unique mapping."
+  - train: "MHI2Q_ER_AUG22"
+    kind: "P"
+    number: "4170"
+    mu_version: "MU1117"
+    firmware: {}
+    sources:
+      - url: "https://mibultimate.com/firmware"
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+    checked: "2026-12-16"
+    verified: false
+  - train: "MHI2Q_ER_AUG22"
+    kind: "P"
+    number: "4212"
+    mu_version: "MU1177"
+    firmware: {}
+    sources:
+      - url: "https://mibultimate.com/firmware"
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+    checked: "2026-12-16"
+    verified: false
+  - train: "MHI2Q_ER_AUG22"
+    kind: "P"
+    number: "5092"
+    mu_version: "MU1329"
+    software_part_number: "4M0906961BP"
+    firmware:
+      notice:
+        en: "P5092 and P5152 both report MU1329. A higher build number alone does not establish an upgrade."
+        uk: "Для P5092 і P5152 вказано однаковий MU1329. Більший номер збірки сам по собі не підтверджує оновлення."
+      archive_size: "1.9 GB"
+      transitions:
+        - to: "P5152"
+          status: "blocked"
+          reason: "Both builds have MU1329."
+          sources:
+            - url: "https://mib-helper.com/index.php?train=MHI2Q_ER_AUG22_P5092"
+            - url: "https://mib-helper.com/index.php?train=MHI2Q_ER_AUG22_P5152"
+          checked: "2026-12-16"
+    sources:
+      - url: "https://mibultimate.com/firmware"
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+      - url: "https://mibvault.com/files/MHI2%20-%20HARMAN/Firmware/Audi"
+      - url: "https://vagupdate.com/vag-infotainment-firmware-database-vagfrmser"
+      - url: "https://mibvault.com/firmware/MHI2Q_ER_AUG22_P5092"
+      - url: "https://mib-helper.com/index.php?train=MHI2Q_ER_AUG22_P5092"
+    checked: "2026-12-16"
+    verified: false
+  - train: "MHI2Q_ER_AUG22"
+    kind: "P"
+    number: "5152"
+    mu_version: "MU1329"
+    firmware: {}
+    sources:
+      - url: "https://mibultimate.com/firmware"
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+      - url: "https://mib-helper.com/index.php?train=MHI2Q_ER_AUG22_P5092"
+    checked: "2026-12-16"
+    verified: false
+  - train: "MHI2Q_JP_AUG22"
+    kind: "P"
+    number: "0902"
+    mu_version: "MU0902"
+    firmware: {}
+    sources:
+      - url: "https://mibultimate.com/firmware"
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+    checked: "2026-12-16"
+    verified: false
+  - train: "MHI2Q_JP_AUG22"
+    kind: "P"
+    number: "1017"
+    mu_version: "MU1017"
+    software_part_number: "4M0906961DS"
+    firmware: {}
+    sources:
+      - url: "https://mibultimate.com/firmware"
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+      - url: "https://vagupdate.com/vag-infotainment-firmware-database-vagfrmser"
+    checked: "2026-12-16"
+    verified: false
+  - train: "MHI2Q_KR_AUG22"
+    kind: "P"
+    number: "1018"
+    mu_version: "MU1018"
+    firmware: {}
+    sources:
+      - url: "https://mibultimate.com/firmware"
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+    checked: "2026-12-16"
+    verified: false
+  - train: "MHI2Q_US_AUG22"
+    kind: "P"
+    number: "3639"
+    mu_version: "MU0918"
+    firmware: {}
+    sources:
+      - url: "https://mibultimate.com/firmware"
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+    checked: "2026-12-16"
+    verified: false
+  - train: "MHI2Q_US_AUG22"
+    kind: "P"
+    number: "4171"
+    mu_version: "MU1118"
+    firmware: {}
+    sources:
+      - url: "https://mibultimate.com/firmware"
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+    checked: "2026-12-16"
+    verified: false
+  - train: "MHI2Q_US_AUG22"
+    kind: "P"
+    number: "4213"
+    mu_version: "MU1178"
+    firmware: {}
+    sources:
+      - url: "https://mibultimate.com/firmware"
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+    checked: "2026-12-16"
+    verified: false
+  - train: "MHI2Q_US_AUG22"
+    kind: "P"
+    number: "4246"
+    mu_version: "MU1320"
+    firmware: {}
+    sources:
+      - url: "https://mibultimate.com/firmware"
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+    checked: "2026-12-16"
+    verified: false
+  - train: "MHI2Q_US_AUG22"
+    kind: "P"
+    number: "5087"
+    mu_version: "MU1316"
+    firmware: {"archive_size": "707 MB"}
+    sources:
+      - url: "https://mibultimate.com/firmware"
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+      - url: "https://mibvault.com/files/MHI2%20-%20HARMAN/Firmware/Audi/US"
+      - url: "https://vagupdate.com/vag-infotainment-firmware-database-vagfrmser"
+    checked: "2026-12-16"
+    verified: false
+  - train: "MHI2Q_US_AUG22"
+    kind: "P"
+    number: "5145"
+    mu_version: "MU1316"
+    firmware:
+      notice:
+        en: "P4246 has a higher MU but a lower build number. The update direction is unclear."
+        uk: "У P4246 вищий MU, але менший номер збірки. Напрямок оновлення не підтверджено."
+      transitions:
+        - to: "P4246"
+          status: "blocked"
+          reason: "Build order contradicts MU order."
+          sources:
+            - url: "https://mib-helper.com/index.php?train=MHI2Q_US_AUG22_P5145"
+          checked: "2026-12-16"
+    sources:
+      - url: "https://mibultimate.com/firmware"
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+    checked: "2026-12-16"
+    verified: false
+  - train: "MHI2_CN_AU276"
+    kind: "P"
+    number: "1215"
+    firmware: {"conflict": true}
+    sources:
+      - url: "https://mibultimate.com/firmware"
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+    checked: "2026-12-16"
+    verified: false
+    todo: "Reported MU values 1214 and 1215. No unique mapping."
+  - train: "MHI2_CN_AU276"
+    kind: "P"
+    number: "1603"
+    mu_version: "MU1603"
+    firmware: {}
+    sources:
+      - url: "https://mibultimate.com/firmware"
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+    checked: "2026-12-16"
+    verified: false
+  - train: "MHI2_CN_AU37X"
+    kind: "P"
+    number: "0916"
+    mu_version: "MU0916"
+    firmware: {}
+    sources:
+      - url: "https://mibultimate.com/firmware"
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+    checked: "2026-12-16"
+    verified: false
+  - train: "MHI2_CN_AU43X"
+    kind: "K"
+    number: "0039"
+    mu_version: "MU0039"
+    firmware: {}
+    sources:
+      - url: "https://mibultimate.com/firmware"
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+    checked: "2026-12-16"
+    verified: false
+  - train: "MHI2_CN_AU43X"
+    kind: "P"
+    number: "0812"
+    mu_version: "MU0812"
+    firmware: {}
+    sources:
+      - url: "https://mibultimate.com/firmware"
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+    checked: "2026-12-16"
+    verified: false
+  - train: "MHI2_CN_AU57X"
+    kind: "K"
+    number: "0612"
+    mu_version: "MU0037"
+    firmware: {}
+    sources:
+      - url: "https://mibultimate.com/firmware"
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+    checked: "2026-12-16"
+    verified: false
+  - train: "MHI2_CN_AU57X"
+    kind: "K"
+    number: "1006"
+    mu_version: "MU1005"
+    software_part_number: "4M0906961EJ"
+    firmware: {"archive_size": "914 MB"}
+    sources:
+      - url: "https://mibultimate.com/firmware"
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+      - url: "https://mibvault.com/files/MHI2%20-%20HARMAN/Firmware/Audi/CN"
+      - url: "https://vagupdate.com/vag-infotainment-firmware-database-vagfrmser"
+    checked: "2026-12-16"
+    verified: false
+    todo: "Archive label includes revision _2. Do not infer a match to a different revision."
+  - train: "MHI2_CN_AU57X"
+    kind: "P"
+    number: "0623"
+    mu_version: "MU0623"
+    firmware: {}
+    sources:
+      - url: "https://mibultimate.com/firmware"
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+    checked: "2026-12-16"
+    verified: false
+  - train: "MHI2_CN_AU57X"
+    kind: "P"
+    number: "0632"
+    mu_version: "MU0632"
+    firmware: {}
+    sources:
+      - url: "https://mibultimate.com/firmware"
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+    checked: "2026-12-16"
+    verified: false
+  - train: "MHI2_CN_AU57X"
+    kind: "P"
+    number: "1006"
+    mu_version: "MU1005"
+    firmware: {}
+    sources:
+      - url: "https://mibultimate.com/firmware"
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+    checked: "2026-12-16"
+    verified: false
+  - train: "MHI2_CN_AU57X"
+    kind: "S"
+    number: "0037"
+    mu_version: "MU0037"
+    firmware: {}
+    sources:
+      - url: "https://mibultimate.com/firmware"
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+    checked: "2026-12-16"
+    verified: false
+  - train: "MHI2_CN_AUG11"
+    kind: "S"
+    number: "0012"
+    mu_version: "MU0012"
+    firmware: {}
+    sources:
+      - url: "https://mibultimate.com/firmware"
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+    checked: "2026-12-16"
+    verified: false
+  - train: "MHI2_CN_AUG22"
+    kind: "K"
+    number: "0730"
+    mu_version: "MU0729"
+    software_part_number: "4M0906961EH"
+    firmware: {"archive_size": "1.1 GB"}
+    sources:
+      - url: "https://mibultimate.com/firmware"
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+      - url: "https://mibvault.com/files/MHI2%20-%20HARMAN/Firmware/Audi/CN"
+    checked: "2026-12-16"
+    verified: false
+  - train: "MHI2_CN_AUG22"
+    kind: "P"
+    number: "0618"
+    mu_version: "MU0618"
+    firmware: {}
+    sources:
+      - url: "https://mibultimate.com/firmware"
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+    checked: "2026-12-16"
+    verified: false
+  - train: "MHI2_CN_AUG22"
+    kind: "P"
+    number: "0730"
+    mu_version: "MU0729"
+    firmware: {}
+    sources:
+      - url: "https://mibultimate.com/firmware"
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+    checked: "2026-12-16"
+    verified: false
+  - train: "MHI2_CN_AUG22"
+    kind: "S"
+    number: "0011"
+    mu_version: "MU0011"
+    firmware: {}
+    sources:
+      - url: "https://mibultimate.com/firmware"
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+    checked: "2026-12-16"
+    verified: false
+  - train: "MHI2_CN_AUG22"
+    kind: "S"
+    number: "0038"
+    mu_version: "MU0038"
+    firmware: {}
+    sources:
+      - url: "https://mibultimate.com/firmware"
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+    checked: "2026-12-16"
+    verified: false
+  - train: "MHI2_CN_AUG22"
+    kind: "S"
+    number: "0039"
+    mu_version: "MU0039"
+    firmware: {}
+    sources:
+      - url: "https://mibultimate.com/firmware"
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+    checked: "2026-12-16"
+    verified: false
+  - train: "MHI2_CN_AUG24"
+    kind: "P"
+    number: "0016"
+    mu_version: "MU0016"
+    firmware: {}
+    sources:
+      - url: "https://mibultimate.com/firmware"
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+    checked: "2026-12-16"
+    verified: false
+  - train: "MHI2_CN_VW48X"
+    kind: "P"
+    number: "0627"
+    mu_version: "MU0627"
+    firmware: {"archive_size": "1.1 GB"}
+    sources:
+      - url: "https://mibultimate.com/firmware"
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+      - url: "https://mibvault.com/files/MHI2%20-%20HARMAN/Firmware/VW/CN"
+    checked: "2026-12-16"
+    verified: false
+  - train: "MHI2_CN_VW48X"
+    kind: "P"
+    number: "0841"
+    mu_version: "MU0841"
+    firmware: {"archive_size": "1.1 GB"}
+    sources:
+      - url: "https://mibultimate.com/firmware"
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+      - url: "https://mibvault.com/files/MHI2%20-%20HARMAN/Firmware/VW/CN"
+      - url: "https://vagupdate.com/vag-infotainment-firmware-database-vagfrmser"
+    checked: "2026-12-16"
+    verified: false
+  - train: "MHI2_CN_VW48X"
+    kind: "P"
+    number: "1002"
+    mu_version: "MU1002"
+    firmware: {"archive_size": "1.2 GB", "conflict": true}
+    sources:
+      - url: "https://mibvault.com/files/MHI2%20-%20HARMAN/Firmware/VW/CN"
+    checked: "2026-12-16"
+    verified: false
+    todo: "P1002 MU1002 is indexed under VW48X by Vault and VW511 by MIB Helper. Confirm the exact branch."
+  - train: "MHI2_CN_VW48X"
+    kind: "P"
+    number: "1102"
+    mu_version: "MU1102"
+    firmware: {"archive_size": "1.1 GB"}
+    sources:
+      - url: "https://mibultimate.com/firmware"
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+      - url: "https://mibvault.com/files/MHI2%20-%20HARMAN/Firmware/VW/CN"
+    checked: "2026-12-16"
+    verified: false
+  - train: "MHI2_CN_VW48X"
+    kind: "P"
+    number: "1202"
+    mu_version: "MU1202"
+    firmware: {}
+    sources:
+      - url: "https://mibultimate.com/firmware"
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+    checked: "2026-12-16"
+    verified: false
+  - train: "MHI2_CN_VW511"
+    kind: "P"
+    number: "1002"
+    mu_version: "MU1002"
+    firmware: {"conflict": true}
+    sources:
+      - url: "https://mibultimate.com/firmware"
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+    checked: "2026-12-16"
+    verified: false
+    todo: "P1002 MU1002 is indexed under VW48X by Vault and VW511 by MIB Helper. Confirm the exact branch."
+  - train: "MHI2_ER_AU276"
+    kind: "P"
+    number: "3621"
+    mu_version: "MU0876"
+    firmware: {}
+    sources:
+      - url: "https://mibultimate.com/firmware"
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+    checked: "2026-12-16"
+    verified: false
+  - train: "MHI2_ER_AU276"
+    kind: "P"
+    number: "4160"
+    mu_version: "MU1107"
+    firmware: {}
+    sources:
+      - url: "https://mibultimate.com/firmware"
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+    checked: "2026-12-16"
+    verified: false
+  - train: "MHI2_ER_AU276"
+    kind: "P"
+    number: "4206"
+    mu_version: "MU1171"
+    firmware: {}
+    sources:
+      - url: "https://mibultimate.com/firmware"
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+    checked: "2026-12-16"
+    verified: false
+  - train: "MHI2_ER_AU276"
+    kind: "P"
+    number: "5088"
+    mu_version: "MU1325"
+    firmware: {"archive_size": "2.1 GB"}
+    sources:
+      - url: "https://mibultimate.com/firmware"
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+      - url: "https://mibvault.com/files/MHI2%20-%20HARMAN/Firmware/Audi"
+      - url: "https://vagupdate.com/vag-infotainment-firmware-database-vagfrmser"
+    checked: "2026-12-16"
+    verified: false
+  - train: "MHI2_ER_AU276"
+    kind: "P"
+    number: "5154"
+    mu_version: "MU1325"
+    firmware: {}
+    sources:
+      - url: "https://mibultimate.com/firmware"
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+    checked: "2026-12-16"
+    verified: false
+  - train: "MHI2_ER_AU276"
+    kind: "P"
+    number: "5502"
+    mu_version: "MU1460"
+    firmware: {}
+    sources:
+      - url: "https://mibultimate.com/firmware"
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+    checked: "2026-12-16"
+    verified: false
+  - train: "MHI2_ER_AU276"
+    kind: "P"
+    number: "5506"
+    mu_version: "MU1466"
+    firmware: {}
+    sources:
+      - url: "https://mibultimate.com/firmware"
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+    checked: "2026-12-16"
+    verified: false
+  - train: "MHI2_ER_AU276"
+    kind: "P"
+    number: "5509"
+    mu_version: "MU1474"
+    firmware: {}
+    sources:
+      - url: "https://mibultimate.com/firmware"
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+    checked: "2026-12-16"
+    verified: false
+  - train: "MHI2_ER_AU276"
+    kind: "P"
+    number: "5510"
+    mu_version: "MU1477"
+    firmware: {}
+    sources:
+      - url: "https://mibultimate.com/firmware"
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+    checked: "2026-12-16"
+    verified: false
+  - train: "MHI2_ER_AU276"
+    kind: "P"
+    number: "5515"
+    mu_version: "MU1488"
+    firmware: {}
+    sources:
+      - url: "https://mibultimate.com/firmware"
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+    checked: "2026-12-16"
+    verified: false
+  - train: "MHI2_ER_AU276"
+    kind: "P"
+    number: "5600"
+    mu_version: "MU1498"
+    firmware: {}
+    sources:
+      - url: "https://mibultimate.com/firmware"
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+    checked: "2026-12-16"
+    verified: false
+  - train: "MHI2_ER_AU276"
+    kind: "P"
+    number: "5604"
+    mu_version: "MU1500"
+    firmware: {}
+    sources:
+      - url: "https://mibultimate.com/firmware"
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+    checked: "2026-12-16"
+    verified: false
+  - train: "MHI2_ER_AU37X"
+    kind: "P"
+    number: "3242"
+    mu_version: "MU0679"
+    firmware: {}
+    sources:
+      - url: "https://mibultimate.com/firmware"
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+    checked: "2026-12-16"
+    verified: false
+  - train: "MHI2_ER_AU37X"
+    kind: "P"
+    number: "3370"
+    mu_version: "MU0679"
+    firmware: {}
+    sources:
+      - url: "https://mibultimate.com/firmware"
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+    checked: "2026-12-16"
+    verified: false
+  - train: "MHI2_ER_AU37X"
+    kind: "P"
+    number: "3620"
+    mu_version: "MU0875"
+    firmware: {}
+    sources:
+      - url: "https://mibultimate.com/firmware"
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+    checked: "2026-12-16"
+    verified: false
+  - train: "MHI2_ER_AU37X"
+    kind: "P"
+    number: "4159"
+    mu_version: "MU1106"
+    firmware: {}
+    sources:
+      - url: "https://mibultimate.com/firmware"
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+    checked: "2026-12-16"
+    verified: false
+  - train: "MHI2_ER_AU37X"
+    kind: "P"
+    number: "4203"
+    mu_version: "MU1168"
+    firmware: {"archive_size": "2.2 GB"}
+    sources:
+      - url: "https://mibultimate.com/firmware"
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+      - url: "https://mibvault.com/files/MHI2%20-%20HARMAN/Firmware/Audi"
+      - url: "https://vagupdate.com/vag-infotainment-firmware-database-vagfrmser"
+    checked: "2026-12-16"
+    verified: false
+  - train: "MHI2_ER_AU37X"
+    kind: "P"
+    number: "5089"
+    mu_version: "MU1326"
+    firmware: {"archive_size": "2.0 GB"}
+    sources:
+      - url: "https://mibultimate.com/firmware"
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+      - url: "https://mibvault.com/files/MHI2%20-%20HARMAN/Firmware/Audi"
+      - url: "https://vagupdate.com/vag-infotainment-firmware-database-vagfrmser"
+    checked: "2026-12-16"
+    verified: false
+  - train: "MHI2_ER_AU37X"
+    kind: "P"
+    number: "5153"
+    mu_version: "MU1326"
+    firmware: {}
+    sources:
+      - url: "https://mibultimate.com/firmware"
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+    checked: "2026-12-16"
+    verified: false
+  - train: "MHI2_ER_AU37X"
+    kind: "P"
+    number: "5169"
+    mu_version: "MU1326"
+    firmware: {}
+    sources:
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+    checked: "2026-12-16"
+    verified: false
+  - train: "MHI2_ER_AU43X"
+    kind: "K"
+    number: "1074"
+    mu_version: "MU0884"
+    firmware: {"archive_size": "4.0 GB"}
+    sources:
+      - url: "https://mibultimate.com/firmware"
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+      - url: "https://mibvault.com/files/MHI2%20-%20HARMAN/Firmware/Audi"
+      - url: "https://vagupdate.com/vag-infotainment-firmware-database-vagfrmser"
+    checked: "2026-12-16"
+    verified: false
+    todo: "Archive label includes revision _1. Do not infer a match to a different revision."
+  - train: "MHI2_ER_AU43X"
+    kind: "K"
+    number: "1081"
+    mu_version: "MU1396"
+    firmware: {}
+    sources:
+      - url: "https://mibultimate.com/firmware"
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+    checked: "2026-12-16"
+    verified: false
+  - train: "MHI2_ER_AU43X"
+    kind: "P"
+    number: "3626"
+    mu_version: "MU0892"
+    firmware: {}
+    sources:
+      - url: "https://mibultimate.com/firmware"
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+    checked: "2026-12-16"
+    verified: false
+  - train: "MHI2_ER_AU43X"
+    kind: "P"
+    number: "4161"
+    mu_version: "MU1133"
+    firmware: {}
+    sources:
+      - url: "https://mibultimate.com/firmware"
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+    checked: "2026-12-16"
+    verified: false
+  - train: "MHI2_ER_AU43X"
+    kind: "P"
+    number: "4204"
+    mu_version: "MU1169"
+    firmware: {"archive_size": "2.1 GB"}
+    sources:
+      - url: "https://mibvault.com/files/MHI2%20-%20HARMAN/Firmware/Audi"
+    checked: "2026-12-16"
+    verified: false
+  - train: "MHI2_ER_AU43X"
+    kind: "P"
+    number: "5098"
+    mu_version: "MU1339"
+    firmware: {"archive_size": "2.0 GB"}
+    sources:
+      - url: "https://mibultimate.com/firmware"
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+      - url: "https://mibvault.com/files/MHI2%20-%20HARMAN/Firmware/Audi"
+      - url: "https://vagupdate.com/vag-infotainment-firmware-database-vagfrmser"
+    checked: "2026-12-16"
+    verified: false
+  - train: "MHI2_ER_AU43X"
+    kind: "P"
+    number: "5151"
+    mu_version: "MU1339"
+    firmware: {}
+    sources:
+      - url: "https://mibultimate.com/firmware"
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+    checked: "2026-12-16"
+    verified: false
+  - train: "MHI2_ER_AU43X"
+    kind: "P"
+    number: "5402"
+    mu_version: "MU1467"
+    firmware: {}
+    sources:
+      - url: "https://mibultimate.com/firmware"
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+    checked: "2026-12-16"
+    verified: false
+  - train: "MHI2_ER_AU43X"
+    kind: "P"
+    number: "5404"
+    mu_version: "MU1479"
+    firmware: {}
+    sources:
+      - url: "https://mibultimate.com/firmware"
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+    checked: "2026-12-16"
+    verified: false
+  - train: "MHI2_ER_AU43X"
+    kind: "P"
+    number: "5406"
+    mu_version: "MU1489"
+    firmware: {}
+    sources:
+      - url: "https://mibultimate.com/firmware"
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+    checked: "2026-12-16"
+    verified: false
+  - train: "MHI2_ER_AU43X"
+    kind: "S"
+    number: "1072"
+    mu_version: "MU0413"
+    firmware: {}
+    sources:
+      - url: "https://mibultimate.com/firmware"
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+    checked: "2026-12-16"
+    verified: false
+  - train: "MHI2_ER_AU57X"
+    kind: "K"
+    number: "2519"
+    mu_version: "MU0389"
+    firmware: {"archive_size": "4.5 GB"}
+    sources:
+      - url: "https://mibvault.com/files/MHI2%20-%20HARMAN/Firmware/Audi"
+      - url: "https://vagupdate.com/vag-infotainment-firmware-database-vagfrmser"
+    checked: "2026-12-16"
+    verified: false
+    todo: "Archive label includes revision _2. Do not infer a match to a different revision."
+  - train: "MHI2_ER_AU57X"
+    kind: "K"
+    number: "2570"
+    mu_version: "MU0924"
+    firmware:
+      archive_size: "4.5 GB"
+      transitions:
+        - to: "K2589"
+          status: "documented"
+          reason: "The published SupportedTrains excerpt includes this build. Check the imported package independently."
+          sources:
+            - url: "https://www.digital-eliteboard.com/threads/audi-mib2-mhi2-aug-11-au57x-fw-update-mhi2_er_au57x_k3663-a6-a7-a8-ifs-root-patch-asi-carplay-android-auto-map-update.493205/"
+          checked: "2026-12-16"
+    sources:
+      - url: "https://mibultimate.com/firmware"
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+      - url: "https://mibvault.com/files/MHI2%20-%20HARMAN/Firmware/Audi"
+      - url: "https://vagupdate.com/vag-infotainment-firmware-database-vagfrmser"
+    checked: "2026-12-16"
+    verified: false
+  - train: "MHI2_ER_AU57X"
+    kind: "K"
+    number: "2589"
+    mu_version: "MU1429"
+    software_part_number: "4M0906961DQ"
+    firmware:
+      sha256: "9bdd21e1486fe45b15451399d4d512f89608c5d6bb7485cead1fe05e0cf8f180"
+      archive_size: "4.6 GB"
+      transitions:
+        - to: "P3634"
+          status: "blocked"
+          reason: "MU1429 to MU0910 is a downgrade."
+          sources:
+            - url: "https://www.digital-eliteboard.com/threads/audi-mib2-mhi2-aug-11-au57x-fw-update-mhi2_er_au57x_k3663-a6-a7-a8-ifs-root-patch-asi-carplay-android-auto-map-update.493205/"
+            - url: "https://mibvault.com/guides/mib-update-refused-version-jump-intermediate-path"
+          checked: "2026-12-16"
+    sources:
+      - url: "https://mibultimate.com/firmware"
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+      - url: "https://mibvault.com/files/MHI2%20-%20HARMAN/Firmware/Audi"
+      - url: "https://vagupdate.com/vag-infotainment-firmware-database-vagfrmser"
+      - url: "https://www.digital-eliteboard.com/threads/audi-mib2-mhi2-aug-11-au57x-fw-update-mhi2_er_au57x_k3663-a6-a7-a8-ifs-root-patch-asi-carplay-android-auto-map-update.493205/"
+    checked: "2026-12-16"
+    verified: false
+  - train: "MHI2_ER_AU57X"
+    kind: "K"
+    number: "3663"
+    mu_version: "MU1425"
+    software_part_number: "4M0906961DA"
+    firmware: {"sha256": "390530a7ef585fb4c84fd0075b6d73f92d45d9dfd37a0326c545a63ca27253cd", "archive_size": "2.7 GB"}
+    sources:
+      - url: "https://mibultimate.com/firmware"
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+      - url: "https://mibvault.com/files/MHI2%20-%20HARMAN/Firmware/Audi"
+      - url: "https://vagupdate.com/vag-infotainment-firmware-database-vagfrmser"
+      - url: "https://www.digital-eliteboard.com/threads/audi-mib2-mhi2-aug-11-au57x-fw-update-mhi2_er_au57x_k3663-a6-a7-a8-ifs-root-patch-asi-carplay-android-auto-map-update.493205/"
+    checked: "2026-12-16"
+    verified: false
+  - train: "MHI2_ER_AU57X"
+    kind: "P"
+    number: "3236"
+    mu_version: "MU0670"
+    firmware:
+      transitions:
+        - to: "K3663"
+          status: "documented"
+          reason: "The published SupportedTrains excerpt includes this build. Check the imported package independently."
+          sources:
+            - url: "https://www.digital-eliteboard.com/threads/audi-mib2-mhi2-aug-11-au57x-fw-update-mhi2_er_au57x_k3663-a6-a7-a8-ifs-root-patch-asi-carplay-android-auto-map-update.493205/"
+          checked: "2026-12-16"
+    sources:
+      - url: "https://mibultimate.com/firmware"
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+    checked: "2026-12-16"
+    verified: false
+  - train: "MHI2_ER_AU57X"
+    kind: "P"
+    number: "3634"
+    mu_version: "MU0910"
+    firmware:
+      archive_size: "2.7 GB"
+      transitions:
+        - to: "K3663"
+          status: "documented"
+          reason: "The published SupportedTrains excerpt includes this build. Check the imported package independently."
+          sources:
+            - url: "https://www.digital-eliteboard.com/threads/audi-mib2-mhi2-aug-11-au57x-fw-update-mhi2_er_au57x_k3663-a6-a7-a8-ifs-root-patch-asi-carplay-android-auto-map-update.493205/"
+          checked: "2026-12-16"
+    sources:
+      - url: "https://mibultimate.com/firmware"
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+      - url: "https://mibvault.com/files/MHI2%20-%20HARMAN/Firmware/Audi"
+      - url: "https://vagupdate.com/vag-infotainment-firmware-database-vagfrmser"
+      - url: "https://www.digital-eliteboard.com/threads/audi-mib2-mhi2-aug-11-au57x-fw-update-mhi2_er_au57x_k3663-a6-a7-a8-ifs-root-patch-asi-carplay-android-auto-map-update.493205/"
+    checked: "2026-12-16"
+    verified: false
+  - train: "MHI2_ER_AU57X"
+    kind: "P"
+    number: "3663"
+    mu_version: "MU1425"
+    firmware: {}
+    sources:
+      - url: "https://mibultimate.com/firmware"
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+    checked: "2026-12-16"
+    verified: false
+  - train: "MHI2_ER_AU57X"
+    kind: "R"
+    number: "5011"
+    firmware: {}
+    sources:
+      - url: "https://mibultimate.com/firmware"
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+    checked: "2026-12-16"
+    verified: false
+    todo: "Non-numeric MU Y079."
+  - train: "MHI2_ER_AU57X"
+    kind: "S"
+    number: "2519"
+    mu_version: "MU0389"
+    firmware:
+      transitions:
+        - to: "K2589"
+          status: "documented"
+          reason: "The published SupportedTrains excerpt includes this build. Check the imported package independently."
+          sources:
+            - url: "https://www.digital-eliteboard.com/threads/audi-mib2-mhi2-aug-11-au57x-fw-update-mhi2_er_au57x_k3663-a6-a7-a8-ifs-root-patch-asi-carplay-android-auto-map-update.493205/"
+          checked: "2026-12-16"
+        - to: "K3663"
+          status: "blocked"
+          reason: "Community reports conflict with the stock list."
+          sources:
+            - url: "https://www.digital-eliteboard.com/threads/audi-mib2-mhi2-aug-11-au57x-fw-update-mhi2_er_au57x_k3663-a6-a7-a8-ifs-root-patch-asi-carplay-android-auto-map-update.493205/"
+            - url: "https://mibvault.com/guides/mib-update-refused-version-jump-intermediate-path"
+          checked: "2026-12-16"
+    sources:
+      - url: "https://mibultimate.com/firmware"
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+    checked: "2026-12-16"
+    verified: false
+  - train: "MHI2_ER_AU57X"
+    kind: "S"
+    number: "2589"
+    mu_version: "MU1429"
+    firmware: {}
+    sources:
+      - url: "https://mibultimate.com/firmware"
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+    checked: "2026-12-16"
+    verified: false
+  - train: "MHI2_ER_AU62X"
+    kind: "K"
+    number: "1078"
+    mu_version: "MU0916"
+    firmware: {"archive_size": "1.7 GB"}
+    sources:
+      - url: "https://mibvault.com/files/MHI2%20-%20HARMAN/Firmware/Audi"
+      - url: "https://vagupdate.com/vag-infotainment-firmware-database-vagfrmser"
+    checked: "2026-12-16"
+    verified: false
+  - train: "MHI2_ER_AU62X"
+    kind: "K"
+    number: "1080"
+    mu_version: "MU1391"
+    firmware: {}
+    sources:
+      - url: "https://mibultimate.com/firmware"
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+    checked: "2026-12-16"
+    verified: false
+  - train: "MHI2_ER_AU62X"
+    kind: "K"
+    number: "3331"
+    mu_version: "MU1028"
+    firmware: {"archive_size": "2.0 GB"}
+    sources:
+      - url: "https://mibultimate.com/firmware"
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+      - url: "https://mibvault.com/files/MHI2%20-%20HARMAN/Firmware/Audi"
+      - url: "https://vagupdate.com/vag-infotainment-firmware-database-vagfrmser"
+    checked: "2026-12-16"
+    verified: false
+    todo: "Archive label includes revision _1. Do not infer a match to a different revision."
+  - train: "MHI2_ER_AU62X"
+    kind: "P"
+    number: "5099"
+    mu_version: "MU1340"
+    firmware: {"archive_size": "2.0 GB"}
+    sources:
+      - url: "https://mibultimate.com/firmware"
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+      - url: "https://mibvault.com/files/MHI2%20-%20HARMAN/Firmware/Audi"
+      - url: "https://vagupdate.com/vag-infotainment-firmware-database-vagfrmser"
+    checked: "2026-12-16"
+    verified: false
+  - train: "MHI2_ER_AU62X"
+    kind: "P"
+    number: "5403"
+    mu_version: "MU1468"
+    firmware: {}
+    sources:
+      - url: "https://mibultimate.com/firmware"
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+    checked: "2026-12-16"
+    verified: false
+  - train: "MHI2_ER_AU62X"
+    kind: "P"
+    number: "5405"
+    mu_version: "MU1481"
+    firmware: {}
+    sources:
+      - url: "https://mibultimate.com/firmware"
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+    checked: "2026-12-16"
+    verified: false
+  - train: "MHI2_ER_AU62X"
+    kind: "P"
+    number: "5407"
+    mu_version: "MU1490"
+    firmware: {}
+    sources:
+      - url: "https://mibultimate.com/firmware"
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+    checked: "2026-12-16"
+    verified: false
+  - train: "MHI2_ER_AU62X"
+    kind: "S"
+    number: "1071"
+    mu_version: "MU0381"
+    firmware: {}
+    sources:
+      - url: "https://mibultimate.com/firmware"
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+    checked: "2026-12-16"
+    verified: false
+  - train: "MHI2_ER_AUG11"
+    kind: "P"
+    number: "0034"
+    mu_version: "MU0073"
+    firmware: {}
+    sources:
+      - url: "https://mibultimate.com/firmware"
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+    checked: "2026-12-16"
+    verified: false
+  - train: "MHI2_ER_AUG11"
+    kind: "P"
+    number: "0037"
+    mu_version: "MU0208"
+    firmware: {}
+    sources:
+      - url: "https://mibultimate.com/firmware"
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+    checked: "2026-12-16"
+    verified: false
+  - train: "MHI2_ER_AUG11"
+    kind: "P"
+    number: "0040"
+    mu_version: "MU0335"
+    firmware: {"archive_size": "1.7 GB"}
+    sources:
+      - url: "https://mibultimate.com/firmware"
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+      - url: "https://mibvault.com/files/MHI2%20-%20HARMAN/Firmware/Audi"
+      - url: "https://vagupdate.com/vag-infotainment-firmware-database-vagfrmser"
+    checked: "2026-12-16"
+    verified: false
+  - train: "MHI2_ER_AUG22"
+    kind: "K"
+    number: "2042"
+    mu_version: "MU0256"
+    firmware: {}
+    sources:
+      - url: "https://mibultimate.com/firmware"
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+    checked: "2026-12-16"
+    verified: false
+  - train: "MHI2_ER_AUG22"
+    kind: "K"
+    number: "2140"
+    mu_version: "MU0358"
+    firmware: {"archive_size": "2.3 GB"}
+    sources:
+      - url: "https://mibvault.com/files/MHI2%20-%20HARMAN/Firmware/Audi"
+      - url: "https://vagupdate.com/vag-infotainment-firmware-database-vagfrmser"
+    checked: "2026-12-16"
+    verified: false
+    todo: "Archive label includes revision _1. Do not infer a match to a different revision."
+  - train: "MHI2_ER_AUG22"
+    kind: "K"
+    number: "2148"
+    mu_version: "MU0442"
+    firmware: {}
+    sources:
+      - url: "https://mibultimate.com/firmware"
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+    checked: "2026-12-16"
+    verified: false
+  - train: "MHI2_ER_AUG22"
+    kind: "K"
+    number: "2156"
+    mu_version: "MU0976"
+    firmware:
+      archive_size: "2.3 GB"
+      transitions:
+        - to: "K2161"
+          status: "documented"
+          reason: "The published SupportedTrains excerpt includes this build. Check the imported package independently."
+          sources:
+            - url: "https://www.digital-eliteboard.com/threads/audi-mib2-mhi2-aug22-firmware-update-2161-3241-3344-3346-und-ifs-root-el-patch-asi-carplay-android-auto-map-update.493318/"
+            - url: "https://mibvault.com/guides/mib-update-refused-version-jump-intermediate-path"
+          checked: "2026-12-16"
+    sources:
+      - url: "https://mibultimate.com/firmware"
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+      - url: "https://mibvault.com/files/MHI2%20-%20HARMAN/Firmware/Audi"
+      - url: "https://vagupdate.com/vag-infotainment-firmware-database-vagfrmser"
+    checked: "2026-12-16"
+    verified: false
+  - train: "MHI2_ER_AUG22"
+    kind: "K"
+    number: "2161"
+    mu_version: "MU1421"
+    software_part_number: "4M0906961CN"
+    firmware:
+      sha256: "4bfe4091b0d34864ba2b23c405ba89cfc269515b91ad7623cc81799cf3e59445"
+      notice:
+        en: "P3241 would reduce MU1421 to MU0678. An RCC failure has been reported."
+        uk: "Перехід на P3241 знизить MU1421 до MU0678. Є повідомлення про збій RCC."
+      archive_size: "2.3 GB"
+      transitions:
+        - to: "P3241"
+          status: "blocked"
+          reason: "MU1421 to MU0678 is a downgrade. RCC failure reported."
+          sources:
+            - url: "https://mibvault.com/guides/mib-update-refused-version-jump-intermediate-path"
+            - url: "https://www.digital-eliteboard.com/threads/audi-mib2-mhi2-aug22-firmware-update-2161-3241-3344-3346-und-ifs-root-el-patch-asi-carplay-android-auto-map-update.493318/"
+          checked: "2026-12-16"
+        - to: "K3344"
+          status: "blocked"
+          reason: "The published support list excludes K2161."
+          sources:
+            - url: "https://www.digital-eliteboard.com/threads/audi-mib2-mhi2-aug22-firmware-update-2161-3241-3344-3346-und-ifs-root-el-patch-asi-carplay-android-auto-map-update.493318/"
+          checked: "2026-12-16"
+        - to: "K3346"
+          status: "blocked"
+          reason: "The published support list excludes K2161."
+          sources:
+            - url: "https://www.digital-eliteboard.com/threads/audi-mib2-mhi2-aug22-firmware-update-2161-3241-3344-3346-und-ifs-root-el-patch-asi-carplay-android-auto-map-update.493318/"
+          checked: "2026-12-16"
+    sources:
+      - url: "https://mibultimate.com/firmware"
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+      - url: "https://mibvault.com/files/MHI2%20-%20HARMAN/Firmware/Audi"
+      - url: "https://vagupdate.com/vag-infotainment-firmware-database-vagfrmser"
+      - url: "https://www.digital-eliteboard.com/threads/audi-mib2-mhi2-aug22-firmware-update-2161-3241-3344-3346-und-ifs-root-el-patch-asi-carplay-android-auto-map-update.493318/"
+    checked: "2026-12-16"
+    verified: false
+  - train: "MHI2_ER_AUG22"
+    kind: "K"
+    number: "3344"
+    mu_version: "MU1438"
+    firmware:
+      sha256: "120326594c02a20941fbe8b1d884c3edea010e7a71edfdc776ed93128bc27972"
+      archive_size: "3.0 GB"
+      transitions:
+        - to: "K3346"
+          status: "blocked"
+          reason: "Conflicting MU labels include the installed MU1438."
+          sources:
+            - url: "https://mibvault.com/guides/mib-update-refused-version-jump-intermediate-path"
+            - url: "https://mib-helper.com/show.php?all=firmwares"
+          checked: "2026-12-16"
+    sources:
+      - url: "https://mibultimate.com/firmware"
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+      - url: "https://mibvault.com/files/MHI2%20-%20HARMAN/Firmware/Audi"
+      - url: "https://vagupdate.com/vag-infotainment-firmware-database-vagfrmser"
+      - url: "https://www.digital-eliteboard.com/threads/audi-mib2-mhi2-aug22-firmware-update-2161-3241-3344-3346-und-ifs-root-el-patch-asi-carplay-android-auto-map-update.493318/"
+    checked: "2026-12-16"
+    verified: false
+  - train: "MHI2_ER_AUG22"
+    kind: "K"
+    number: "3346"
+    software_part_number: "4M0906961EC"
+    firmware: {"archive_size": "2.7 GB", "conflict": true}
+    sources:
+      - url: "https://mibultimate.com/firmware"
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+      - url: "https://mibvault.com/files/MHI2%20-%20HARMAN/Firmware/Audi"
+      - url: "https://vagupdate.com/vag-infotainment-firmware-database-vagfrmser"
+      - url: "https://www.digital-eliteboard.com/threads/audi-mib2-mhi2-aug22-firmware-update-2161-3241-3344-3346-und-ifs-root-el-patch-asi-carplay-android-auto-map-update.493318/"
+      - url: "https://github.com/harman-f/MHI2-MHI2Q-MH2P-Firmware-Toolkit/blob/main/reports/MULTI_FIRMWARE_VALIDATION_2026-09-28.md"
+    checked: "2026-12-16"
+    verified: false
+    todo: "Reported MU values 0443 and 1438. No unique mapping."
+  - train: "MHI2_ER_AUG22"
+    kind: "P"
+    number: "2116"
+    mu_version: "MU0333"
+    firmware:
+      notice:
+        en: "Sources disagree on the MU for this release (0443 or 1438)."
+        uk: "Джерела вказують різні MU для цієї версії (0443 або 1438)."
+      transitions:
+        - to: "K2161"
+          status: "documented"
+          reason: "The published SupportedTrains excerpt includes this build. Check the imported package independently."
+          sources:
+            - url: "https://www.digital-eliteboard.com/threads/audi-mib2-mhi2-aug22-firmware-update-2161-3241-3344-3346-und-ifs-root-el-patch-asi-carplay-android-auto-map-update.493318/"
+            - url: "https://mibvault.com/guides/mib-update-refused-version-jump-intermediate-path"
+          checked: "2026-12-16"
+    sources:
+      - url: "https://mibultimate.com/firmware"
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+    checked: "2026-12-16"
+    verified: false
+  - train: "MHI2_ER_AUG22"
+    kind: "P"
+    number: "3241"
+    mu_version: "MU0678"
+    firmware:
+      archive_size: "2.8 GB"
+      transitions:
+        - to: "K3344"
+          status: "documented"
+          reason: "The published SupportedTrains excerpt includes this build. Check the imported package independently."
+          sources:
+            - url: "https://www.digital-eliteboard.com/threads/audi-mib2-mhi2-aug22-firmware-update-2161-3241-3344-3346-und-ifs-root-el-patch-asi-carplay-android-auto-map-update.493318/"
+          checked: "2026-12-16"
+    sources:
+      - url: "https://mibultimate.com/firmware"
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+      - url: "https://mibvault.com/files/MHI2%20-%20HARMAN/Firmware/Audi"
+      - url: "https://vagupdate.com/vag-infotainment-firmware-database-vagfrmser"
+      - url: "https://www.digital-eliteboard.com/threads/audi-mib2-mhi2-aug22-firmware-update-2161-3241-3344-3346-und-ifs-root-el-patch-asi-carplay-android-auto-map-update.493318/"
+    checked: "2026-12-16"
+    verified: false
+  - train: "MHI2_ER_AUG22"
+    kind: "P"
+    number: "3346"
+    mu_version: "MU1438"
+    firmware: {}
+    sources:
+      - url: "https://mibultimate.com/firmware"
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+    checked: "2026-12-16"
+    verified: false
+  - train: "MHI2_ER_AUG22"
+    kind: "S"
+    number: "2116"
+    mu_version: "MU0333"
+    firmware:
+      transitions:
+        - to: "K2161"
+          status: "documented"
+          reason: "The published SupportedTrains excerpt includes this build. Check the imported package independently."
+          sources:
+            - url: "https://www.digital-eliteboard.com/threads/audi-mib2-mhi2-aug22-firmware-update-2161-3241-3344-3346-und-ifs-root-el-patch-asi-carplay-android-auto-map-update.493318/"
+            - url: "https://mibvault.com/guides/mib-update-refused-version-jump-intermediate-path"
+          checked: "2026-12-16"
+    sources:
+      - url: "https://mibultimate.com/firmware"
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+    checked: "2026-12-16"
+    verified: false
+  - train: "MHI2_ER_AUG22"
+    kind: "S"
+    number: "2133"
+    mu_version: "MU0358"
+    firmware:
+      transitions:
+        - to: "K2161"
+          status: "documented"
+          reason: "The published SupportedTrains excerpt includes this build. Check the imported package independently."
+          sources:
+            - url: "https://www.digital-eliteboard.com/threads/audi-mib2-mhi2-aug22-firmware-update-2161-3241-3344-3346-und-ifs-root-el-patch-asi-carplay-android-auto-map-update.493318/"
+            - url: "https://mibvault.com/guides/mib-update-refused-version-jump-intermediate-path"
+          checked: "2026-12-16"
+    sources:
+      - url: "https://mibultimate.com/firmware"
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+    checked: "2026-12-16"
+    verified: false
+  - train: "MHI2_ER_AUG22"
+    kind: "S"
+    number: "2140"
+    mu_version: "MU0358"
+    firmware:
+      transitions:
+        - to: "K2161"
+          status: "documented"
+          reason: "The published SupportedTrains excerpt includes this build. Check the imported package independently."
+          sources:
+            - url: "https://www.digital-eliteboard.com/threads/audi-mib2-mhi2-aug22-firmware-update-2161-3241-3344-3346-und-ifs-root-el-patch-asi-carplay-android-auto-map-update.493318/"
+            - url: "https://mibvault.com/guides/mib-update-refused-version-jump-intermediate-path"
+          checked: "2026-12-16"
+    sources:
+      - url: "https://mibultimate.com/firmware"
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+    checked: "2026-12-16"
+    verified: false
+  - train: "MHI2_ER_AUG22"
+    kind: "S"
+    number: "2148"
+    mu_version: "MU0442"
+    firmware:
+      transitions:
+        - to: "K2161"
+          status: "documented"
+          reason: "The published SupportedTrains excerpt includes this build. Check the imported package independently."
+          sources:
+            - url: "https://www.digital-eliteboard.com/threads/audi-mib2-mhi2-aug22-firmware-update-2161-3241-3344-3346-und-ifs-root-el-patch-asi-carplay-android-auto-map-update.493318/"
+            - url: "https://mibvault.com/guides/mib-update-refused-version-jump-intermediate-path"
+          checked: "2026-12-16"
+    sources:
+      - url: "https://mibultimate.com/firmware"
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+    checked: "2026-12-16"
+    verified: false
+  - train: "MHI2_ER_AUG24"
+    kind: "K"
+    number: "1068"
+    mu_version: "MU0364"
+    firmware: {"archive_size": "4.0 GB"}
+    sources:
+      - url: "https://mibvault.com/files/MHI2%20-%20HARMAN/Firmware/Audi"
+      - url: "https://vagupdate.com/vag-infotainment-firmware-database-vagfrmser"
+    checked: "2026-12-16"
+    verified: false
+  - train: "MHI2_ER_AUG24"
+    kind: "P"
+    number: "0316"
+    mu_version: "MU0117"
+    firmware: {}
+    sources:
+      - url: "https://mibultimate.com/firmware"
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+    checked: "2026-12-16"
+    verified: false
+  - train: "MHI2_ER_AUG24"
+    kind: "P"
+    number: "0530"
+    mu_version: "MU0139"
+    firmware: {}
+    sources:
+      - url: "https://mibultimate.com/firmware"
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+    checked: "2026-12-16"
+    verified: false
+  - train: "MHI2_ER_AUG24"
+    kind: "P"
+    number: "1061"
+    mu_version: "MU0229"
+    firmware: {}
+    sources:
+      - url: "https://mibultimate.com/firmware"
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+    checked: "2026-12-16"
+    verified: false
+  - train: "MHI2_ER_AUG24"
+    kind: "P"
+    number: "1068"
+    mu_version: "MU0364"
+    firmware: {}
+    sources:
+      - url: "https://mibultimate.com/firmware"
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+    checked: "2026-12-16"
+    verified: false
+  - train: "MHI2_ER_AUG24"
+    kind: "S"
+    number: "0316"
+    mu_version: "MU0117"
+    firmware: {}
+    sources:
+      - url: "https://mibultimate.com/firmware"
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+    checked: "2026-12-16"
+    verified: false
+  - train: "MHI2_ER_AUG24"
+    kind: "S"
+    number: "0530"
+    mu_version: "MU0139"
+    firmware: {}
+    sources:
+      - url: "https://mibultimate.com/firmware"
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+    checked: "2026-12-16"
+    verified: false
+  - train: "MHI2_ER_AUG24"
+    kind: "S"
+    number: "1061"
+    mu_version: "MU0229"
+    firmware: {}
+    sources:
+      - url: "https://mibultimate.com/firmware"
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+    checked: "2026-12-16"
+    verified: false
+  - train: "MHI2_ER_SEG11"
+    kind: "K"
+    number: "4522"
+    mu_version: "MU1376"
+    firmware:
+      archive_size: "2.0 GB"
+      transitions:
+        - to: "P4705"
+          status: "blocked"
+          reason: "The target MU does not increase."
+          sources:
+            - url: "https://mib-helper.com/show.php?all=firmwares"
+            - url: "https://mibultimate.com/firmware"
+          checked: "2026-12-16"
+    sources:
+      - url: "https://mibultimate.com/firmware"
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+      - url: "https://mibvault.com/files/MHI2%20-%20HARMAN/Firmware/Seat"
+      - url: "https://vagupdate.com/vag-infotainment-firmware-database-vagfrmser"
+      - url: "https://www.seatcupra.net/forums/threads/mib2-mhi2-harman-high-mhi2_er_seg11_p4709_1_mu1447-aio-fw-update-ifs-root-patch-asi-carplay-android-auto-map-update.469828/"
+    checked: "2026-12-16"
+    verified: false
+  - train: "MHI2_ER_SEG11"
+    kind: "P"
+    number: "2105"
+    mu_version: "MU0319"
+    firmware: {}
+    sources:
+      - url: "https://mibultimate.com/firmware"
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+    checked: "2026-12-16"
+    verified: false
+  - train: "MHI2_ER_SEG11"
+    kind: "P"
+    number: "3240"
+    mu_version: "MU0674"
+    firmware: {"archive_size": "2.0 GB"}
+    sources:
+      - url: "https://mibvault.com/files/MHI2%20-%20HARMAN/Firmware/Seat"
+      - url: "https://vagupdate.com/vag-infotainment-firmware-database-vagfrmser"
+    checked: "2026-12-16"
+    verified: false
+  - train: "MHI2_ER_SEG11"
+    kind: "P"
+    number: "3302"
+    mu_version: "MU0818"
+    firmware: {"archive_size": "2.1 GB"}
+    sources:
+      - url: "https://mibultimate.com/firmware"
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+      - url: "https://mibvault.com/files/MHI2%20-%20HARMAN/Firmware/Seat"
+      - url: "https://vagupdate.com/vag-infotainment-firmware-database-vagfrmser"
+    checked: "2026-12-16"
+    verified: false
+  - train: "MHI2_ER_SEG11"
+    kind: "P"
+    number: "3315"
+    mu_version: "MU0897"
+    firmware: {"archive_size": "2.1 GB"}
+    sources:
+      - url: "https://mibvault.com/files/MHI2%20-%20HARMAN/Firmware/Seat"
+      - url: "https://vagupdate.com/vag-infotainment-firmware-database-vagfrmser"
+    checked: "2026-12-16"
+    verified: false
+  - train: "MHI2_ER_SEG11"
+    kind: "P"
+    number: "4193"
+    mu_version: "MU1146"
+    firmware: {"archive_size": "2.1 GB"}
+    sources:
+      - url: "https://mibultimate.com/firmware"
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+      - url: "https://mibvault.com/files/MHI2%20-%20HARMAN/Firmware/Seat"
+    checked: "2026-12-16"
+    verified: false
+  - train: "MHI2_ER_SEG11"
+    kind: "P"
+    number: "4513"
+    mu_version: "MU1162"
+    firmware: {}
+    sources:
+      - url: "https://mibultimate.com/firmware"
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+    checked: "2026-12-16"
+    verified: false
+  - train: "MHI2_ER_SEG11"
+    kind: "P"
+    number: "4517"
+    mu_version: "MU1219"
+    firmware: {"archive_size": "2.1 GB"}
+    sources:
+      - url: "https://mibultimate.com/firmware"
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+      - url: "https://mibvault.com/files/MHI2%20-%20HARMAN/Firmware/Seat"
+      - url: "https://vagupdate.com/vag-infotainment-firmware-database-vagfrmser"
+      - url: "https://www.seatcupra.net/forums/threads/mib2-mhi2-harman-high-mhi2_er_seg11_p4709_1_mu1447-aio-fw-update-ifs-root-patch-asi-carplay-android-auto-map-update.469828/"
+    checked: "2026-12-16"
+    verified: false
+  - train: "MHI2_ER_SEG11"
+    kind: "P"
+    number: "4702"
+    mu_version: "MU1254"
+    firmware: {"archive_size": "2.1 GB"}
+    sources:
+      - url: "https://mibvault.com/files/MHI2%20-%20HARMAN/Firmware/Seat"
+      - url: "https://vagupdate.com/vag-infotainment-firmware-database-vagfrmser"
+    checked: "2026-12-16"
+    verified: false
+  - train: "MHI2_ER_SEG11"
+    kind: "P"
+    number: "4704"
+    mu_version: "MU1308"
+    firmware: {"archive_size": "2.1 GB"}
+    sources:
+      - url: "https://mibvault.com/files/MHI2%20-%20HARMAN/Firmware/Seat"
+      - url: "https://vagupdate.com/vag-infotainment-firmware-database-vagfrmser"
+    checked: "2026-12-16"
+    verified: false
+  - train: "MHI2_ER_SEG11"
+    kind: "P"
+    number: "4705"
+    mu_version: "MU1338"
+    firmware: {}
+    sources:
+      - url: "https://mibultimate.com/firmware"
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+      - url: "https://www.seatcupra.net/forums/threads/mib2-mhi2-harman-high-mhi2_er_seg11_p4709_1_mu1447-aio-fw-update-ifs-root-patch-asi-carplay-android-auto-map-update.469828/"
+    checked: "2026-12-16"
+    verified: false
+  - train: "MHI2_ER_SEG11"
+    kind: "P"
+    number: "4708"
+    mu_version: "MU1409"
+    firmware: {"archive_size": "2.0 GB"}
+    sources:
+      - url: "https://mibultimate.com/firmware"
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+      - url: "https://mibvault.com/files/MHI2%20-%20HARMAN/Firmware/Seat"
+      - url: "https://vagupdate.com/vag-infotainment-firmware-database-vagfrmser"
+      - url: "https://www.seatcupra.net/forums/threads/mib2-mhi2-harman-high-mhi2_er_seg11_p4709_1_mu1447-aio-fw-update-ifs-root-patch-asi-carplay-android-auto-map-update.469828/"
+    checked: "2026-12-16"
+    verified: false
+  - train: "MHI2_ER_SEG11"
+    kind: "P"
+    number: "4709"
+    mu_version: "MU1447"
+    firmware: {"archive_size": "2.1 GB"}
+    sources:
+      - url: "https://mibultimate.com/firmware"
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+      - url: "https://mibvault.com/files/MHI2%20-%20HARMAN/Firmware/Seat"
+      - url: "https://vagupdate.com/vag-infotainment-firmware-database-vagfrmser"
+      - url: "https://www.seatcupra.net/forums/threads/mib2-mhi2-harman-high-mhi2_er_seg11_p4709_1_mu1447-aio-fw-update-ifs-root-patch-asi-carplay-android-auto-map-update.469828/"
+      - url: "https://www.clubseatleon.net/viewtopic.php?f=9&start=3045&t=118140"
+    checked: "2026-12-16"
+    verified: false
+    todo: "One user reported a startup hang after this update. Package identity and cause are unknown."
+  - train: "MHI2_ER_SEG11"
+    kind: "S"
+    number: "0257"
+    mu_version: "MU0123"
+    firmware: {}
+    sources:
+      - url: "https://mibultimate.com/firmware"
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+    checked: "2026-12-16"
+    verified: false
+  - train: "MHI2_ER_SEG11"
+    kind: "S"
+    number: "2105"
+    mu_version: "MU0319"
+    firmware: {}
+    sources:
+      - url: "https://mibultimate.com/firmware"
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+    checked: "2026-12-16"
+    verified: false
+  - train: "MHI2_ER_SEG11"
+    kind: "S"
+    number: "2130"
+    mu_version: "MU0355"
+    firmware: {}
+    sources:
+      - url: "https://mibultimate.com/firmware"
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+    checked: "2026-12-16"
+    verified: false
+  - train: "MHI2_ER_SKG11"
+    kind: "K"
+    number: "2129"
+    mu_version: "MU0848"
+    firmware:
+      archive_size: "2.1 GB"
+      transitions:
+        - to: "K3343"
+          status: "documented"
+          reason: "The published SupportedTrains excerpt includes this build. Check the imported package independently."
+          sources:
+            - url: "https://www.briskoda.net/forums/topic/513306-2016-superb-style-radio-volume/?comment=5762233&do=findComment"
+            - url: "https://www.aldacerny.cz/2022/08/aktualizace-infotainmentu-columbus-mib2-ve-skoda-superb-iii/"
+          checked: "2026-12-16"
+    sources:
+      - url: "https://mibultimate.com/firmware"
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+      - url: "https://mibvault.com/files/MHI2%20-%20HARMAN/Firmware/Skoda"
+      - url: "https://www.aldacerny.cz/2022/08/aktualizace-infotainmentu-columbus-mib2-ve-skoda-superb-iii/"
+    checked: "2026-12-16"
+    verified: false
+    todo: "The Vault filename has an additional _2 suffix. Verify the exact release in the manifest."
+  - train: "MHI2_ER_SKG11"
+    kind: "K"
+    number: "3330"
+    mu_version: "MU1027"
+    firmware:
+      transitions:
+        - to: "K3343"
+          status: "documented"
+          reason: "The published SupportedTrains excerpt includes this build. Check the imported package independently."
+          sources:
+            - url: "https://www.briskoda.net/forums/topic/513306-2016-superb-style-radio-volume/?comment=5762233&do=findComment"
+            - url: "https://www.aldacerny.cz/2022/08/aktualizace-infotainmentu-columbus-mib2-ve-skoda-superb-iii/"
+          checked: "2026-12-16"
+    sources:
+      - url: "https://mibultimate.com/firmware"
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+      - url: "https://www.aldacerny.cz/2022/08/aktualizace-infotainmentu-columbus-mib2-ve-skoda-superb-iii/"
+    checked: "2026-12-16"
+    verified: false
+  - train: "MHI2_ER_SKG11"
+    kind: "K"
+    number: "3333"
+    mu_version: "MU1233"
+    firmware:
+      archive_size: "2.1 GB"
+      transitions:
+        - to: "K3343"
+          status: "documented"
+          reason: "The published SupportedTrains excerpt includes this build. Check the imported package independently."
+          sources:
+            - url: "https://www.briskoda.net/forums/topic/513306-2016-superb-style-radio-volume/?comment=5762233&do=findComment"
+            - url: "https://www.aldacerny.cz/2022/08/aktualizace-infotainmentu-columbus-mib2-ve-skoda-superb-iii/"
+          checked: "2026-12-16"
+    sources:
+      - url: "https://mibultimate.com/firmware"
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+      - url: "https://mibvault.com/files/MHI2%20-%20HARMAN/Firmware/Skoda"
+      - url: "https://www.aldacerny.cz/2022/08/aktualizace-infotainmentu-columbus-mib2-ve-skoda-superb-iii/"
+    checked: "2026-12-16"
+    verified: false
+  - train: "MHI2_ER_SKG11"
+    kind: "K"
+    number: "3343"
+    mu_version: "MU1433"
+    firmware: {"archive_size": "2.1 GB"}
+    sources:
+      - url: "https://mibultimate.com/firmware"
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+      - url: "https://mibvault.com/files/MHI2%20-%20HARMAN/Firmware/Skoda"
+      - url: "https://github.com/LateAlways/mibwiki-mirror/blob/main/docs/General%20information/Latest%20firmware%20version/index.md"
+      - url: "https://vagupdate.com/vag-infotainment-firmware-database-vagfrmser"
+      - url: "https://www.aldacerny.cz/2022/08/aktualizace-infotainmentu-columbus-mib2-ve-skoda-superb-iii/"
+      - url: "https://www.briskoda.net/forums/topic/513306-2016-superb-style-radio-volume/?comment=5762233&do=findComment"
+      - url: "https://github.com/harman-f/MHI2-MHI2Q-MH2P-Firmware-Toolkit/blob/main/reports/MULTI_FIRMWARE_VALIDATION_2026-09-28.md"
+    checked: "2026-12-16"
+    verified: false
+    todo: "A user reported loss of SmartLink and MirrorLink after updating from P2104."
+  - train: "MHI2_ER_SKG11"
+    kind: "P"
+    number: "0257"
+    mu_version: "MU0123"
+    firmware: {}
+    sources:
+      - url: "https://mibultimate.com/firmware"
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+    checked: "2026-12-16"
+    verified: false
+  - train: "MHI2_ER_SKG11"
+    kind: "P"
+    number: "0260"
+    mu_version: "MU0200"
+    firmware:
+      notice:
+        en: "A direct update to K3343 was refused. Reports mention P2104 as an intermediate step, but the first manifest is missing."
+        uk: "Пряме оновлення до K3343 відхилено. Є згадка про проміжну P2104, але бракує її маніфесту."
+      transitions:
+        - to: "K3343"
+          status: "blocked"
+          reason: "Direct refusal reported."
+          sources:
+            - url: "https://www.aldacerny.cz/2022/08/aktualizace-infotainmentu-columbus-mib2-ve-skoda-superb-iii/"
+            - url: "https://autoprogs.ru/988584-post86.html"
+          checked: "2026-12-16"
+        - to: "P2104"
+          status: "reported"
+          reason: "Reported intermediate. No stock manifest excerpt for the first step."
+          sources:
+            - url: "https://www.aldacerny.cz/2022/08/aktualizace-infotainmentu-columbus-mib2-ve-skoda-superb-iii/"
+          checked: "2026-12-16"
+    sources:
+      - url: "https://www.aldacerny.cz/2022/08/aktualizace-infotainmentu-columbus-mib2-ve-skoda-superb-iii/"
+      - url: "https://autoprogs.ru/988584-post86.html"
+    checked: "2026-12-16"
+    verified: false
+  - train: "MHI2_ER_SKG11"
+    kind: "P"
+    number: "1000"
+    mu_version: "MU0142"
+    firmware: {}
+    sources:
+      - url: "https://mibultimate.com/firmware"
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+    checked: "2026-12-16"
+    verified: false
+  - train: "MHI2_ER_SKG11"
+    kind: "P"
+    number: "2104"
+    mu_version: "MU0318"
+    firmware:
+      archive_size: "2.1 GB"
+      transitions:
+        - to: "K3343"
+          status: "documented"
+          reason: "The published SupportedTrains excerpt includes this build. Check the imported package independently."
+          sources:
+            - url: "https://www.briskoda.net/forums/topic/513306-2016-superb-style-radio-volume/?comment=5762233&do=findComment"
+            - url: "https://www.aldacerny.cz/2022/08/aktualizace-infotainmentu-columbus-mib2-ve-skoda-superb-iii/"
+          checked: "2026-12-16"
+    sources:
+      - url: "https://mibultimate.com/firmware"
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+      - url: "https://mibvault.com/files/MHI2%20-%20HARMAN/Firmware/Skoda"
+      - url: "https://vagupdate.com/vag-infotainment-firmware-database-vagfrmser"
+      - url: "https://www.aldacerny.cz/2022/08/aktualizace-infotainmentu-columbus-mib2-ve-skoda-superb-iii/"
+    checked: "2026-12-16"
+    verified: false
+  - train: "MHI2_ER_SKG11"
+    kind: "P"
+    number: "3260"
+    mu_version: "MU0702"
+    firmware:
+      transitions:
+        - to: "K3343"
+          status: "documented"
+          reason: "The published SupportedTrains excerpt includes this build. Check the imported package independently."
+          sources:
+            - url: "https://www.briskoda.net/forums/topic/513306-2016-superb-style-radio-volume/?comment=5762233&do=findComment"
+            - url: "https://www.aldacerny.cz/2022/08/aktualizace-infotainmentu-columbus-mib2-ve-skoda-superb-iii/"
+          checked: "2026-12-16"
+    sources:
+      - url: "https://www.aldacerny.cz/2022/08/aktualizace-infotainmentu-columbus-mib2-ve-skoda-superb-iii/"
+      - url: "https://www.briskoda.net/forums/topic/477657-amundsen-mib2-firmware-update/page/71/"
+      - url: "https://www.skodacommunity.de/threads/columbus-mib-2-wird-immer-langsamer.147674/"
+    checked: "2026-12-16"
+    verified: false
+  - train: "MHI2_ER_SKG11"
+    kind: "P"
+    number: "3304"
+    firmware:
+      transitions:
+        - to: "K3343"
+          status: "reported"
+          reason: "No confirmed source MU."
+          sources:
+            - url: "https://www.briskoda.net/forums/topic/513306-2016-superb-style-radio-volume/?comment=5762233&do=findComment"
+            - url: "https://www.aldacerny.cz/2022/08/aktualizace-infotainmentu-columbus-mib2-ve-skoda-superb-iii/"
+          checked: "2026-12-16"
+    sources:
+      - url: "https://www.aldacerny.cz/2022/08/aktualizace-infotainmentu-columbus-mib2-ve-skoda-superb-iii/"
+      - url: "https://mib-helper.com/index.php?train=MHI2_ER_SKG11_P3304"
+    checked: "2026-12-16"
+    verified: false
+  - train: "MHI2_ER_SKG11"
+    kind: "P"
+    number: "3325"
+    mu_version: "MU0942"
+    firmware:
+      transitions:
+        - to: "K3343"
+          status: "documented"
+          reason: "The published SupportedTrains excerpt includes this build. Check the imported package independently."
+          sources:
+            - url: "https://www.briskoda.net/forums/topic/513306-2016-superb-style-radio-volume/?comment=5762233&do=findComment"
+            - url: "https://www.aldacerny.cz/2022/08/aktualizace-infotainmentu-columbus-mib2-ve-skoda-superb-iii/"
+          checked: "2026-12-16"
+    sources:
+      - url: "https://mibultimate.com/firmware"
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+      - url: "https://www.aldacerny.cz/2022/08/aktualizace-infotainmentu-columbus-mib2-ve-skoda-superb-iii/"
+    checked: "2026-12-16"
+    verified: false
+  - train: "MHI2_ER_SKG13"
+    kind: "K"
+    number: "4524"
+    mu_version: "MU1382"
+    firmware: {"archive_size": "2.1 GB"}
+    sources:
+      - url: "https://mibvault.com/files/MHI2%20-%20HARMAN/Firmware/Skoda"
+      - url: "https://vagupdate.com/vag-infotainment-firmware-database-vagfrmser"
+    checked: "2026-12-16"
+    verified: false
+  - train: "MHI2_ER_SKG13"
+    kind: "P"
+    number: "3643"
+    mu_version: "MU0933"
+    firmware: {}
+    sources:
+      - url: "https://mibultimate.com/firmware"
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+    checked: "2026-12-16"
+    verified: false
+  - train: "MHI2_ER_SKG13"
+    kind: "P"
+    number: "4177"
+    mu_version: "MU1125"
+    firmware: {}
+    sources:
+      - url: "https://mibultimate.com/firmware"
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+    checked: "2026-12-16"
+    verified: false
+  - train: "MHI2_ER_SKG13"
+    kind: "P"
+    number: "4514"
+    mu_version: "MU1163"
+    firmware: {}
+    sources:
+      - url: "https://mibultimate.com/firmware"
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+    checked: "2026-12-16"
+    verified: false
+  - train: "MHI2_ER_SKG13"
+    kind: "P"
+    number: "4518"
+    mu_version: "MU1240"
+    firmware: {"archive_size": "2.2 GB"}
+    sources:
+      - url: "https://mibultimate.com/firmware"
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+      - url: "https://mibvault.com/files/MHI2%20-%20HARMAN/Firmware/Skoda"
+      - url: "https://vagupdate.com/vag-infotainment-firmware-database-vagfrmser"
+    checked: "2026-12-16"
+    verified: false
+  - train: "MHI2_ER_SKG13"
+    kind: "P"
+    number: "4523"
+    mu_version: "MU1382"
+    firmware:
+      transitions:
+        - to: "K4524"
+          status: "blocked"
+          reason: "The target MU does not increase."
+          sources:
+            - url: "https://mib-helper.com/show.php?all=firmwares"
+            - url: "https://mibultimate.com/firmware"
+          checked: "2026-12-16"
+    sources:
+      - url: "https://mibultimate.com/firmware"
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+    checked: "2026-12-16"
+    verified: false
+  - train: "MHI2_ER_SKG13"
+    kind: "P"
+    number: "4526"
+    mu_version: "MU1440"
+    firmware: {"archive_size": "2.1 GB"}
+    sources:
+      - url: "https://mibultimate.com/firmware"
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+      - url: "https://mibvault.com/files/MHI2%20-%20HARMAN/Firmware/Skoda"
+      - url: "https://github.com/LateAlways/mibwiki-mirror/blob/main/docs/General%20information/Latest%20firmware%20version/index.md"
+      - url: "https://vagupdate.com/vag-infotainment-firmware-database-vagfrmser"
+    checked: "2026-12-16"
+    verified: false
+  - train: "MHI2_ER_VWG11"
+    kind: "K"
+    number: "0259"
+    mu_version: "MU0199"
+    firmware: {}
+    sources:
+      - url: "https://mibultimate.com/firmware"
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+      - url: "https://vagupdate.com/vag-infotainment-firmware-database-vagfrmser"
+    checked: "2026-12-16"
+    verified: false
+  - train: "MHI2_ER_VWG11"
+    kind: "K"
+    number: "0261"
+    mu_version: "MU1100"
+    software_part_number: "3G0919360BC"
+    firmware: {"archive_size": "2.0 GB"}
+    sources:
+      - url: "https://mibultimate.com/firmware"
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+      - url: "https://mibvault.com/files/MHI2%20-%20HARMAN/Firmware/VW"
+      - url: "https://vagupdate.com/vag-infotainment-firmware-database-vagfrmser"
+      - url: "https://www.drive2.ru/b/707401318251109335/"
+    checked: "2026-12-16"
+    verified: false
+  - train: "MHI2_ER_VWG11"
+    kind: "K"
+    number: "2158"
+    mu_version: "MU1156"
+    software_part_number: "3G0919360BE"
+    firmware: {"archive_size": "2.2 GB"}
+    sources:
+      - url: "https://mibvault.com/files/MHI2%20-%20HARMAN/Firmware/VW"
+      - url: "https://vagupdate.com/vag-infotainment-firmware-database-vagfrmser"
+      - url: "https://www.drive2.ru/b/707401318251109335/"
+    checked: "2026-12-16"
+    verified: false
+  - train: "MHI2_ER_VWG11"
+    kind: "K"
+    number: "3332"
+    mu_version: "MU1187"
+    firmware: {"archive_size": "2.1 GB"}
+    sources:
+      - url: "https://mibultimate.com/firmware"
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+      - url: "https://mibvault.com/files/MHI2%20-%20HARMAN/Firmware/VW"
+      - url: "https://vagupdate.com/vag-infotainment-firmware-database-vagfrmser"
+      - url: "https://mibvault.com/guides/mib-update-refused-version-jump-intermediate-path"
+    checked: "2026-12-16"
+    verified: false
+  - train: "MHI2_ER_VWG11"
+    kind: "K"
+    number: "3342"
+    mu_version: "MU1427"
+    software_part_number: "3G0919360FM"
+    firmware: {"archive_size": "2.1 GB"}
+    sources:
+      - url: "https://mibultimate.com/firmware"
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+      - url: "https://mibvault.com/files/MHI2%20-%20HARMAN/Firmware/VW"
+      - url: "https://github.com/LateAlways/mibwiki-mirror/blob/main/docs/General%20information/Latest%20firmware%20version/index.md"
+      - url: "https://vagupdate.com/vag-infotainment-firmware-database-vagfrmser"
+      - url: "https://mibvault.com/guides/mib-update-refused-version-jump-intermediate-path"
+      - url: "https://www.drive2.ru/b/707401318251109335/"
+      - url: "https://www.bolidenforum.de/forum/threads/tpi-nr-2053826-1-elektrische-ausruestung-audiosystem-mit-navigation-discover-pro-verschiedene-funktionsstoerungen-des-geraets.4694349/"
+      - url: "https://github.com/harman-f/MHI2-MHI2Q-MH2P-Firmware-Toolkit/blob/main/reports/MULTI_FIRMWARE_VALIDATION_2026-09-28.md"
+    checked: "2026-12-16"
+    verified: false
+    todo: "Reported USB hub failure on some Passat units. A separate AIO listing uses the same base build."
+  - train: "MHI2_ER_VWG11"
+    kind: "P"
+    number: "2103"
+    mu_version: "MU0317"
+    firmware:
+      transitions:
+        - to: "P3301"
+          status: "reported"
+          reason: "Reported intermediate step. Original acceptance list unavailable."
+          sources:
+            - url: "https://mibvault.com/guides/mib-update-refused-version-jump-intermediate-path"
+          checked: "2026-12-16"
+    sources:
+      - url: "https://mibultimate.com/firmware"
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+      - url: "https://mibvault.com/guides/mib-update-refused-version-jump-intermediate-path"
+    checked: "2026-12-16"
+    verified: false
+  - train: "MHI2_ER_VWG11"
+    kind: "P"
+    number: "2125"
+    mu_version: "MU0343"
+    firmware:
+      notice:
+        en: "A direct update to K3342 was refused. The reported intermediate P3301 remains unconfirmed without both original manifests."
+        uk: "Пряме оновлення до K3342 відхилено. Для підтвердження переходу через P3301 бракує обох оригінальних маніфестів."
+      archive_size: "1.9 GB"
+      transitions:
+        - to: "P3301"
+          status: "reported"
+          reason: "Reported intermediate step. Original acceptance list unavailable."
+          sources:
+            - url: "https://mibvault.com/guides/mib-update-refused-version-jump-intermediate-path"
+          checked: "2026-12-16"
+        - to: "K3342"
+          status: "blocked"
+          reason: "Direct refusal reported. The reported intermediate P3301 needs manifest review."
+          sources:
+            - url: "https://mibvault.com/guides/mib-update-refused-version-jump-intermediate-path"
+          checked: "2026-12-16"
+    sources:
+      - url: "https://mibultimate.com/firmware"
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+      - url: "https://mibvault.com/files/MHI2%20-%20HARMAN/Firmware/VW"
+      - url: "https://vagupdate.com/vag-infotainment-firmware-database-vagfrmser"
+      - url: "https://mibvault.com/guides/mib-update-refused-version-jump-intermediate-path"
+    checked: "2026-12-16"
+    verified: false
+    todo: "Two 1.9 GB listings including a WORKING variant. Archive identity is unresolved."
+  - train: "MHI2_ER_VWG11"
+    kind: "P"
+    number: "3250"
+    mu_version: "MU0687"
+    firmware: {}
+    sources:
+      - url: "https://mibultimate.com/firmware"
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+    checked: "2026-12-16"
+    verified: false
+  - train: "MHI2_ER_VWG11"
+    kind: "P"
+    number: "3301"
+    mu_version: "MU0814"
+    firmware:
+      notice:
+        en: "K3342 depends on hardware. Some Passat owners reported USB hub failures."
+        uk: "Сумісність із K3342 залежить від обладнання. Деякі власники Passat повідомили про збої USB-концентратора."
+      archive_size: "2.2 GB"
+      transitions:
+        - to: "K3342"
+          status: "reported"
+          reason: "Hardware restrictions and Passat USB hub failures reported. Check both original manifests."
+          sources:
+            - url: "https://mibvault.com/guides/mib-update-refused-version-jump-intermediate-path"
+            - url: "https://www.bolidenforum.de/forum/threads/tpi-nr-2053826-1-elektrische-ausruestung-audiosystem-mit-navigation-discover-pro-verschiedene-funktionsstoerungen-des-geraets.4694349/"
+          checked: "2026-12-16"
+    sources:
+      - url: "https://mibultimate.com/firmware"
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+      - url: "https://mibvault.com/files/MHI2%20-%20HARMAN/Firmware/VW"
+      - url: "https://vagupdate.com/vag-infotainment-firmware-database-vagfrmser"
+      - url: "https://mibvault.com/guides/mib-update-refused-version-jump-intermediate-path"
+    checked: "2026-12-16"
+    verified: false
+  - train: "MHI2_ER_VWG11"
+    kind: "S"
+    number: "0255"
+    mu_version: "MU0121"
+    firmware: {}
+    sources:
+      - url: "https://mibultimate.com/firmware"
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+    checked: "2026-12-16"
+    verified: false
+  - train: "MHI2_ER_VWG11"
+    kind: "S"
+    number: "0259"
+    mu_version: "MU0199"
+    firmware:
+      transitions:
+        - to: "P3301"
+          status: "reported"
+          reason: "Reported intermediate step. Original acceptance list unavailable."
+          sources:
+            - url: "https://mibvault.com/guides/mib-update-refused-version-jump-intermediate-path"
+          checked: "2026-12-16"
+    sources:
+      - url: "https://mibultimate.com/firmware"
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+      - url: "https://mibvault.com/guides/mib-update-refused-version-jump-intermediate-path"
+    checked: "2026-12-16"
+    verified: false
+  - train: "MHI2_ER_VWG11"
+    kind: "S"
+    number: "2125"
+    mu_version: "MU0343"
+    firmware: {}
+    sources:
+      - url: "https://mibultimate.com/firmware"
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+    checked: "2026-12-16"
+    verified: false
+  - train: "MHI2_ER_VWG11"
+    kind: "S"
+    number: "2158"
+    mu_version: "MU1156"
+    firmware: {}
+    sources:
+      - url: "https://mibultimate.com/firmware"
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+    checked: "2026-12-16"
+    verified: false
+  - train: "MHI2_JP_AU276"
+    kind: "P"
+    number: "0812"
+    mu_version: "MU0812"
+    firmware: {}
+    sources:
+      - url: "https://mibultimate.com/firmware"
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+    checked: "2026-12-16"
+    verified: false
+  - train: "MHI2_JP_AU37X"
+    kind: "P"
+    number: "0701"
+    mu_version: "MU0618"
+    firmware: {}
+    sources:
+      - url: "https://mibultimate.com/firmware"
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+    checked: "2026-12-16"
+    verified: false
+  - train: "MHI2_JP_AU37X"
+    kind: "P"
+    number: "0817"
+    mu_version: "MU0817"
+    firmware: {}
+    sources:
+      - url: "https://mibultimate.com/firmware"
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+    checked: "2026-12-16"
+    verified: false
+  - train: "MHI2_JP_AU37X"
+    kind: "P"
+    number: "0902"
+    mu_version: "MU0902"
+    firmware: {}
+    sources:
+      - url: "https://mibultimate.com/firmware"
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+    checked: "2026-12-16"
+    verified: false
+  - train: "MHI2_JP_AU37X"
+    kind: "P"
+    number: "1019"
+    mu_version: "MU1019"
+    firmware: {}
+    sources:
+      - url: "https://mibultimate.com/firmware"
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+    checked: "2026-12-16"
+    verified: false
+  - train: "MHI2_JP_AU43X"
+    kind: "P"
+    number: "0902"
+    mu_version: "MU0902"
+    firmware: {}
+    sources:
+      - url: "https://mibultimate.com/firmware"
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+    checked: "2026-12-16"
+    verified: false
+  - train: "MHI2_JP_AU43X"
+    kind: "P"
+    number: "1201"
+    mu_version: "MU1201"
+    firmware: {}
+    sources:
+      - url: "https://mibultimate.com/firmware"
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+    checked: "2026-12-16"
+    verified: false
+  - train: "MHI2_JP_AU57X"
+    kind: "K"
+    number: "0038"
+    mu_version: "MU0038"
+    firmware: {}
+    sources:
+      - url: "https://mibultimate.com/firmware"
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+    checked: "2026-12-16"
+    verified: false
+  - train: "MHI2_JP_AU57X"
+    kind: "P"
+    number: "0615"
+    mu_version: "MU0615"
+    firmware: {}
+    sources:
+      - url: "https://mibultimate.com/firmware"
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+    checked: "2026-12-16"
+    verified: false
+  - train: "MHI2_JP_AU62X"
+    kind: "P"
+    number: "0701"
+    mu_version: "MU0616"
+    firmware: {}
+    sources:
+      - url: "https://mibultimate.com/firmware"
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+    checked: "2026-12-16"
+    verified: false
+  - train: "MHI2_JP_AU62X"
+    kind: "P"
+    number: "1301"
+    mu_version: "MU1301"
+    firmware: {}
+    sources:
+      - url: "https://mibultimate.com/firmware"
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+    checked: "2026-12-16"
+    verified: false
+  - train: "MHI2_JP_AUG22"
+    kind: "P"
+    number: "0713"
+    mu_version: "MU0713"
+    firmware: {}
+    sources:
+      - url: "https://mibultimate.com/firmware"
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+    checked: "2026-12-16"
+    verified: false
+  - train: "MHI2_JP_AUG22"
+    kind: "S"
+    number: "0037"
+    mu_version: "MU0037"
+    firmware: {}
+    sources:
+      - url: "https://mibultimate.com/firmware"
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+    checked: "2026-12-16"
+    verified: false
+  - train: "MHI2_JP_AUG24"
+    kind: "S"
+    number: "0009"
+    mu_version: "MU0009"
+    firmware: {}
+    sources:
+      - url: "https://mibultimate.com/firmware"
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+    checked: "2026-12-16"
+    verified: false
+  - train: "MHI2_JP_VW270"
+    kind: "P"
+    number: "1001"
+    mu_version: "MU1001"
+    firmware: {}
+    sources:
+      - url: "https://mibultimate.com/firmware"
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+    checked: "2026-12-16"
+    verified: false
+  - train: "MHI2_JP_VW270"
+    kind: "P"
+    number: "1203"
+    mu_version: "MU1203"
+    firmware: {}
+    sources:
+      - url: "https://mibultimate.com/firmware"
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+    checked: "2026-12-16"
+    verified: false
+  - train: "MHI2_JP_VW48X"
+    kind: "K"
+    number: "0654"
+    mu_version: "MU0652"
+    software_part_number: "3G0919360ES"
+    firmware: {}
+    sources:
+      - url: "https://www.drive2.ru/b/707401318251109335/"
+    checked: "2026-12-16"
+    verified: false
+  - train: "MHI2_JP_VW48X"
+    kind: "K"
+    number: "0735"
+    mu_version: "MU0734"
+    software_part_number: "3G0919360ET"
+    firmware: {}
+    sources:
+      - url: "https://mibultimate.com/firmware"
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+      - url: "https://www.drive2.ru/b/707401318251109335/"
+    checked: "2026-12-16"
+    verified: false
+  - train: "MHI2_JP_VW48X"
+    kind: "P"
+    number: "0636"
+    mu_version: "MU0636"
+    firmware: {}
+    sources:
+      - url: "https://mibultimate.com/firmware"
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+    checked: "2026-12-16"
+    verified: false
+  - train: "MHI2_JP_VW48X"
+    kind: "P"
+    number: "0637"
+    mu_version: "MU0637"
+    firmware: {}
+    sources:
+      - url: "https://mibultimate.com/firmware"
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+    checked: "2026-12-16"
+    verified: false
+  - train: "MHI2_JP_VW48X"
+    kind: "P"
+    number: "0651"
+    mu_version: "MU0637"
+    firmware: {}
+    sources:
+      - url: "https://mibultimate.com/firmware"
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+    checked: "2026-12-16"
+    verified: false
+  - train: "MHI2_JP_VW48X"
+    kind: "P"
+    number: "0733"
+    mu_version: "MU0733"
+    firmware: {}
+    sources:
+      - url: "https://mibultimate.com/firmware"
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+    checked: "2026-12-16"
+    verified: false
+  - train: "MHI2_JP_VW48X"
+    kind: "P"
+    number: "0829"
+    mu_version: "MU0829"
+    firmware: {}
+    sources:
+      - url: "https://mibultimate.com/firmware"
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+    checked: "2026-12-16"
+    verified: false
+  - train: "MHI2_JP_VW48X"
+    kind: "P"
+    number: "0953"
+    mu_version: "MU0843"
+    firmware: {}
+    sources:
+      - url: "https://mibultimate.com/firmware"
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+    checked: "2026-12-16"
+    verified: false
+  - train: "MHI2_JP_VW48X"
+    kind: "P"
+    number: "1001"
+    mu_version: "MU1001"
+    firmware: {}
+    sources:
+      - url: "https://mibultimate.com/firmware"
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+    checked: "2026-12-16"
+    verified: false
+  - train: "MHI2_JP_VW48X"
+    kind: "P"
+    number: "1101"
+    mu_version: "MU1101"
+    firmware: {}
+    sources:
+      - url: "https://mibultimate.com/firmware"
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+    checked: "2026-12-16"
+    verified: false
+  - train: "MHI2_JP_VW48X"
+    kind: "P"
+    number: "1201"
+    mu_version: "MU1201"
+    firmware: {}
+    sources:
+      - url: "https://mibultimate.com/firmware"
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+    checked: "2026-12-16"
+    verified: false
+  - train: "MHI2_JP_VWG11"
+    kind: "P"
+    number: "0014"
+    mu_version: "MU0014"
+    firmware: {}
+    sources:
+      - url: "https://mibultimate.com/firmware"
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+    checked: "2026-12-16"
+    verified: false
+  - train: "MHI2_JP_VWG11"
+    kind: "P"
+    number: "0021"
+    mu_version: "MU0014"
+    firmware: {}
+    sources:
+      - url: "https://mibultimate.com/firmware"
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+    checked: "2026-12-16"
+    verified: false
+  - train: "MHI2_JP_VWG11"
+    kind: "P"
+    number: "0030"
+    mu_version: "MU0024"
+    firmware: {}
+    sources:
+      - url: "https://mibultimate.com/firmware"
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+    checked: "2026-12-16"
+    verified: false
+  - train: "MHI2_JP_VWG11"
+    kind: "P"
+    number: "0031"
+    mu_version: "MU0031"
+    firmware: {}
+    sources:
+      - url: "https://mibultimate.com/firmware"
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+    checked: "2026-12-16"
+    verified: false
+  - train: "MHI2_JP_VWG11"
+    kind: "S"
+    number: "0021"
+    mu_version: "MU0014"
+    firmware: {}
+    sources:
+      - url: "https://mibultimate.com/firmware"
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+    checked: "2026-12-16"
+    verified: false
+  - train: "MHI2_JP_VWG11"
+    kind: "S"
+    number: "0024"
+    mu_version: "MU0024"
+    firmware: {}
+    sources:
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+    checked: "2026-12-16"
+    verified: false
+  - train: "MHI2_JP_VWG11"
+    kind: "S"
+    number: "0030"
+    mu_version: "MU0024"
+    firmware: {}
+    sources:
+      - url: "https://mibultimate.com/firmware"
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+    checked: "2026-12-16"
+    verified: false
+  - train: "MHI2_JP_VWG11"
+    kind: "S"
+    number: "0035"
+    mu_version: "MU0035"
+    firmware: {}
+    sources:
+      - url: "https://mibultimate.com/firmware"
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+    checked: "2026-12-16"
+    verified: false
+  - train: "MHI2_KR_AU37X"
+    kind: "P"
+    number: "0901"
+    mu_version: "MU0818"
+    firmware: {}
+    sources:
+      - url: "https://mibultimate.com/firmware"
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+    checked: "2026-12-16"
+    verified: false
+  - train: "MHI2_KR_AU37X"
+    kind: "P"
+    number: "1301"
+    mu_version: "MU1301"
+    firmware: {}
+    sources:
+      - url: "https://mibultimate.com/firmware"
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+    checked: "2026-12-16"
+    verified: false
+  - train: "MHI2_KR_AU43X"
+    kind: "S"
+    number: "0035"
+    mu_version: "MU0035"
+    firmware: {}
+    sources:
+      - url: "https://mibultimate.com/firmware"
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+    checked: "2026-12-16"
+    verified: false
+  - train: "MHI2_KR_AU57X"
+    kind: "P"
+    number: "0901"
+    mu_version: "MU0615"
+    firmware: {}
+    sources:
+      - url: "https://mibultimate.com/firmware"
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+    checked: "2026-12-16"
+    verified: false
+  - train: "MHI2_KR_AU57X"
+    kind: "S"
+    number: "0035"
+    mu_version: "MU0035"
+    firmware: {}
+    sources:
+      - url: "https://mibultimate.com/firmware"
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+    checked: "2026-12-16"
+    verified: false
+  - train: "MHI2_KR_AUG24"
+    kind: "S"
+    number: "0008"
+    mu_version: "MU0008"
+    firmware: {}
+    sources:
+      - url: "https://mibultimate.com/firmware"
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+    checked: "2026-12-16"
+    verified: false
+  - train: "MHI2_TW_AU37X"
+    kind: "P"
+    number: "0901"
+    mu_version: "MU0816"
+    firmware: {}
+    sources:
+      - url: "https://mibultimate.com/firmware"
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+    checked: "2026-12-16"
+    verified: false
+  - train: "MHI2_TW_AUG11"
+    kind: "S"
+    number: "0011"
+    mu_version: "MU0011"
+    firmware: {}
+    sources:
+      - url: "https://mibultimate.com/firmware"
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+    checked: "2026-12-16"
+    verified: false
+  - train: "MHI2_TW_VW48X"
+    kind: "P"
+    number: "0725"
+    mu_version: "MU0725"
+    firmware: {}
+    sources:
+      - url: "https://mibultimate.com/firmware"
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+    checked: "2026-12-16"
+    verified: false
+  - train: "MHI2_TW_VW48X"
+    kind: "P"
+    number: "0952"
+    mu_version: "MU0836"
+    firmware: {}
+    sources:
+      - url: "https://mibultimate.com/firmware"
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+    checked: "2026-12-16"
+    verified: false
+  - train: "MHI2_US_AU276"
+    kind: "P"
+    number: "5083"
+    mu_version: "MU1312"
+    firmware: {"archive_size": "835 MB"}
+    sources:
+      - url: "https://mibultimate.com/firmware"
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+      - url: "https://mibvault.com/files/MHI2%20-%20HARMAN/Firmware/Audi/US"
+      - url: "https://vagupdate.com/vag-infotainment-firmware-database-vagfrmser"
+    checked: "2026-12-16"
+    verified: false
+  - train: "MHI2_US_AU37X"
+    kind: "K"
+    number: "5512"
+    mu_version: "MU1484"
+    firmware: {"archive_size": "840 MB"}
+    sources:
+      - url: "https://mibultimate.com/firmware"
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+      - url: "https://mibvault.com/files/MHI2%20-%20HARMAN/Firmware/Audi/US"
+      - url: "https://vagupdate.com/vag-infotainment-firmware-database-vagfrmser"
+    checked: "2026-12-16"
+    verified: false
+    todo: "Archive label includes revision _1. Do not infer a match to a different revision."
+  - train: "MHI2_US_AU37X"
+    kind: "P"
+    number: "3319"
+    mu_version: "MU0906"
+    firmware: {}
+    sources:
+      - url: "https://mibultimate.com/firmware"
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+    checked: "2026-12-16"
+    verified: false
+  - train: "MHI2_US_AU37X"
+    kind: "P"
+    number: "4163"
+    mu_version: "MU1110"
+    firmware: {}
+    sources:
+      - url: "https://mibultimate.com/firmware"
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+    checked: "2026-12-16"
+    verified: false
+  - train: "MHI2_US_AU37X"
+    kind: "P"
+    number: "4219"
+    mu_version: "MU1196"
+    firmware: {"archive_size": "852 MB"}
+    sources:
+      - url: "https://mibultimate.com/firmware"
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+      - url: "https://mibvault.com/files/MHI2%20-%20HARMAN/Firmware/Audi/US"
+      - url: "https://vagupdate.com/vag-infotainment-firmware-database-vagfrmser"
+    checked: "2026-12-16"
+    verified: false
+  - train: "MHI2_US_AU37X"
+    kind: "P"
+    number: "4263"
+    mu_version: "MU1368"
+    firmware: {}
+    sources:
+      - url: "https://mibultimate.com/firmware"
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+    checked: "2026-12-16"
+    verified: false
+  - train: "MHI2_US_AU37X"
+    kind: "P"
+    number: "5107"
+    mu_version: "MU1363"
+    firmware: {"archive_size": "838 MB"}
+    sources:
+      - url: "https://mibultimate.com/firmware"
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+      - url: "https://mibvault.com/files/MHI2%20-%20HARMAN/Firmware/Audi/US"
+      - url: "https://vagupdate.com/vag-infotainment-firmware-database-vagfrmser"
+    checked: "2026-12-16"
+    verified: false
+  - train: "MHI2_US_AU43X"
+    kind: "K"
+    number: "1075"
+    mu_version: "MU0885"
+    firmware: {"archive_size": "772 MB"}
+    sources:
+      - url: "https://mibultimate.com/firmware"
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+      - url: "https://mibvault.com/files/MHI2%20-%20HARMAN/Firmware/Audi/US"
+      - url: "https://vagupdate.com/vag-infotainment-firmware-database-vagfrmser"
+    checked: "2026-12-16"
+    verified: false
+  - train: "MHI2_US_AU43X"
+    kind: "K"
+    number: "1083"
+    mu_version: "MU1412"
+    software_part_number: "4M0906961CJ"
+    firmware: {"archive_size": "772 MB"}
+    sources:
+      - url: "https://mibultimate.com/firmware"
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+      - url: "https://mibvault.com/files/MHI2%20-%20HARMAN/Firmware/Audi/US"
+    checked: "2026-12-16"
+    verified: false
+  - train: "MHI2_US_AU43X"
+    kind: "K"
+    number: "5512"
+    mu_version: "MU1484"
+    firmware: {}
+    sources:
+      - url: "https://mibultimate.com/firmware"
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+    checked: "2026-12-16"
+    verified: false
+  - train: "MHI2_US_AU43X"
+    kind: "P"
+    number: "4165"
+    mu_version: "MU1135"
+    firmware: {}
+    sources:
+      - url: "https://mibultimate.com/firmware"
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+    checked: "2026-12-16"
+    verified: false
+  - train: "MHI2_US_AU43X"
+    kind: "P"
+    number: "5107"
+    mu_version: "MU1363"
+    firmware: {}
+    sources:
+      - url: "https://mibultimate.com/firmware"
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+    checked: "2026-12-16"
+    verified: false
+  - train: "MHI2_US_AU43X"
+    kind: "P"
+    number: "5124"
+    mu_version: "MU1389"
+    firmware: {"archive_size": "773 MB"}
+    sources:
+      - url: "https://mibultimate.com/firmware"
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+      - url: "https://mibvault.com/files/MHI2%20-%20HARMAN/Firmware/Audi/US"
+      - url: "https://vagupdate.com/vag-infotainment-firmware-database-vagfrmser"
+    checked: "2026-12-16"
+    verified: false
+  - train: "MHI2_US_AU43X"
+    kind: "P"
+    number: "5151"
+    mu_version: "MU1339"
+    firmware: {}
+    sources:
+      - url: "https://mibultimate.com/firmware"
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+    checked: "2026-12-16"
+    verified: false
+  - train: "MHI2_US_AU43X"
+    kind: "P"
+    number: "5180"
+    mu_version: "MU1462"
+    software_part_number: "4M0906961EK"
+    firmware: {"archive_size": "777 MB"}
+    sources:
+      - url: "https://mibultimate.com/firmware"
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+      - url: "https://mibvault.com/files/MHI2%20-%20HARMAN/Firmware/Audi/US"
+    checked: "2026-12-16"
+    verified: false
+  - train: "MHI2_US_AU43X"
+    kind: "S"
+    number: "1069"
+    mu_version: "MU0376"
+    firmware: {}
+    sources:
+      - url: "https://mibultimate.com/firmware"
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+    checked: "2026-12-16"
+    verified: false
+  - train: "MHI2_US_AU43X"
+    kind: "S"
+    number: "1073"
+    mu_version: "MU0414"
+    firmware: {}
+    sources:
+      - url: "https://mibultimate.com/firmware"
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+    checked: "2026-12-16"
+    verified: false
+  - train: "MHI2_US_AU57X"
+    kind: "K"
+    number: "0538"
+    firmware: {"archive_size": "766 MB", "conflict": true}
+    sources:
+      - url: "https://mibultimate.com/firmware"
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+      - url: "https://mibvault.com/files/MHI2%20-%20HARMAN/Firmware/Audi/US"
+      - url: "https://vagupdate.com/vag-infotainment-firmware-database-vagfrmser"
+    checked: "2026-12-16"
+    verified: false
+    todo: "Reported MU values 0901 and 0109. No unique mapping."
+  - train: "MHI2_US_AU57X"
+    kind: "K"
+    number: "0539"
+    mu_version: "MU1062"
+    firmware: {"archive_size": "768 MB"}
+    sources:
+      - url: "https://mibultimate.com/firmware"
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+      - url: "https://mibvault.com/files/MHI2%20-%20HARMAN/Firmware/Audi/US"
+      - url: "https://vagupdate.com/vag-infotainment-firmware-database-vagfrmser"
+    checked: "2026-12-16"
+    verified: false
+  - train: "MHI2_US_AU57X"
+    kind: "K"
+    number: "3324"
+    mu_version: "MU0925"
+    firmware: {"archive_size": "1.6 GB"}
+    sources:
+      - url: "https://mibultimate.com/firmware"
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+      - url: "https://mibvault.com/files/MHI2%20-%20HARMAN/Firmware/Audi/US"
+      - url: "https://vagupdate.com/vag-infotainment-firmware-database-vagfrmser"
+    checked: "2026-12-16"
+    verified: false
+    todo: "Archive label includes revision _1. Do not infer a match to a different revision."
+  - train: "MHI2_US_AU57X"
+    kind: "K"
+    number: "3341"
+    mu_version: "MU1426"
+    firmware: {"archive_size": "1.5 GB"}
+    sources:
+      - url: "https://mibultimate.com/firmware"
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+      - url: "https://mibvault.com/files/MHI2%20-%20HARMAN/Firmware/Audi/US"
+    checked: "2026-12-16"
+    verified: false
+  - train: "MHI2_US_AU57X"
+    kind: "P"
+    number: "3237"
+    mu_version: "MU0671"
+    firmware: {}
+    sources:
+      - url: "https://mibultimate.com/firmware"
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+    checked: "2026-12-16"
+    verified: false
+  - train: "MHI2_US_AU57X"
+    kind: "P"
+    number: "3327"
+    mu_version: "MU0980"
+    firmware: {}
+    sources:
+      - url: "https://mibultimate.com/firmware"
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+    checked: "2026-12-16"
+    verified: false
+  - train: "MHI2_US_AU57X"
+    kind: "R"
+    number: "6522"
+    firmware: {}
+    sources:
+      - url: "https://mibultimate.com/firmware"
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+    checked: "2026-12-16"
+    verified: false
+    todo: "Non-numeric MU Z087."
+  - train: "MHI2_US_AU57X"
+    kind: "S"
+    number: "0536"
+    mu_version: "MU0387"
+    firmware: {}
+    sources:
+      - url: "https://mibultimate.com/firmware"
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+    checked: "2026-12-16"
+    verified: false
+  - train: "MHI2_US_AU62X"
+    kind: "K"
+    number: "2569"
+    mu_version: "MU0889"
+    firmware: {"archive_size": "796 MB"}
+    sources:
+      - url: "https://mibultimate.com/firmware"
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+      - url: "https://mibvault.com/files/MHI2%20-%20HARMAN/Firmware/Audi/US"
+      - url: "https://vagupdate.com/vag-infotainment-firmware-database-vagfrmser"
+    checked: "2026-12-16"
+    verified: false
+  - train: "MHI2_US_AU62X"
+    kind: "K"
+    number: "2588"
+    mu_version: "MU1407"
+    software_part_number: "4M0906961CK"
+    firmware: {"archive_size": "797 MB"}
+    sources:
+      - url: "https://mibultimate.com/firmware"
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+      - url: "https://mibvault.com/files/MHI2%20-%20HARMAN/Firmware/Audi/US"
+    checked: "2026-12-16"
+    verified: false
+  - train: "MHI2_US_AU62X"
+    kind: "P"
+    number: "5125"
+    mu_version: "MU1390"
+    firmware: {"archive_size": "773 MB"}
+    sources:
+      - url: "https://mibultimate.com/firmware"
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+      - url: "https://mibvault.com/files/MHI2%20-%20HARMAN/Firmware/Audi/US"
+      - url: "https://vagupdate.com/vag-infotainment-firmware-database-vagfrmser"
+    checked: "2026-12-16"
+    verified: false
+  - train: "MHI2_US_AU62X"
+    kind: "P"
+    number: "5181"
+    mu_version: "MU1463"
+    software_part_number: "4M0906961EL"
+    firmware: {"archive_size": "778 MB"}
+    sources:
+      - url: "https://mibultimate.com/firmware"
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+      - url: "https://mibvault.com/files/MHI2%20-%20HARMAN/Firmware/Audi/US"
+    checked: "2026-12-16"
+    verified: false
+  - train: "MHI2_US_AUG11"
+    kind: "P"
+    number: "0533"
+    mu_version: "MU0143"
+    firmware: {}
+    sources:
+      - url: "https://mibultimate.com/firmware"
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+      - url: "https://static.nhtsa.gov/odi/tsbs/2020/MC-10176423-0001.pdf"
+    checked: "2026-12-16"
+    verified: false
+  - train: "MHI2_US_AUG11"
+    kind: "S"
+    number: "0533"
+    mu_version: "MU0143"
+    firmware: {}
+    sources:
+      - url: "https://mibultimate.com/firmware"
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+    checked: "2026-12-16"
+    verified: false
+  - train: "MHI2_US_AUG22"
+    kind: "K"
+    number: "2153"
+    mu_version: "MU0888"
+    firmware: {"archive_size": "1.3 GB"}
+    sources:
+      - url: "https://mibultimate.com/firmware"
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+      - url: "https://mibvault.com/files/MHI2%20-%20HARMAN/Firmware/Audi/US"
+      - url: "https://vagupdate.com/vag-infotainment-firmware-database-vagfrmser"
+    checked: "2026-12-16"
+    verified: false
+  - train: "MHI2_US_AUG22"
+    kind: "K"
+    number: "2162"
+    mu_version: "MU1422"
+    software_part_number: "4M0906961CP"
+    firmware:
+      archive_size: "1.3 GB"
+      transitions:
+        - to: "K3347"
+          status: "blocked"
+          reason: "Source release excluded from the reported support list."
+          sources:
+            - url: "https://mibvault.com/guides/mib-update-refused-version-jump-intermediate-path"
+          checked: "2026-12-16"
+    sources:
+      - url: "https://mibultimate.com/firmware"
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+      - url: "https://mibvault.com/files/MHI2%20-%20HARMAN/Firmware/Audi/US"
+      - url: "https://static.nhtsa.gov/odi/tsbs/2020/MC-10176040-0001.pdf"
+    checked: "2026-12-16"
+    verified: false
+  - train: "MHI2_US_AUG22"
+    kind: "K"
+    number: "3345"
+    mu_version: "MU1439"
+    software_part_number: "4M0906961CQ"
+    firmware: {"archive_size": "1.6 GB"}
+    sources:
+      - url: "https://mibultimate.com/firmware"
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+      - url: "https://mibvault.com/files/MHI2%20-%20HARMAN/Firmware/Audi/US"
+      - url: "https://vagupdate.com/vag-infotainment-firmware-database-vagfrmser"
+    checked: "2026-12-16"
+    verified: false
+  - train: "MHI2_US_AUG22"
+    kind: "K"
+    number: "3347"
+    mu_version: "MU1439"
+    firmware: {"archive_size": "1.6 GB"}
+    sources:
+      - url: "https://mibultimate.com/firmware"
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+      - url: "https://mibvault.com/files/MHI2%20-%20HARMAN/Firmware/Audi/US"
+      - url: "https://vagupdate.com/vag-infotainment-firmware-database-vagfrmser"
+    checked: "2026-12-16"
+    verified: false
+  - train: "MHI2_US_AUG22"
+    kind: "P"
+    number: "3252"
+    mu_version: "MU0692"
+    firmware: {}
+    sources:
+      - url: "https://mibultimate.com/firmware"
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+    checked: "2026-12-16"
+    verified: false
+  - train: "MHI2_US_AUG22"
+    kind: "S"
+    number: "2139"
+    mu_version: "MU0377"
+    firmware: {}
+    sources:
+      - url: "https://mibultimate.com/firmware"
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+    checked: "2026-12-16"
+    verified: false
+  - train: "MHI2_US_AUG22"
+    kind: "S"
+    number: "2149"
+    mu_version: "MU0443"
+    firmware: {}
+    sources:
+      - url: "https://mibultimate.com/firmware"
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+    checked: "2026-12-16"
+    verified: false
+  - train: "MHI2_US_AUG24"
+    kind: "S"
+    number: "1065"
+    mu_version: "MU0263"
+    firmware: {}
+    sources:
+      - url: "https://mibultimate.com/firmware"
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+    checked: "2026-12-16"
+    verified: false
+  - train: "MHI2_US_VWG11"
+    kind: "P"
+    number: "2126"
+    mu_version: "MU0344"
+    firmware: {}
+    sources:
+      - url: "https://mibultimate.com/firmware"
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+      - url: "https://vagupdate.com/vag-infotainment-firmware-database-vagfrmser"
+    checked: "2026-12-16"
+    verified: false
+  - train: "MHI2_US_VWG11"
+    kind: "P"
+    number: "3261"
+    mu_version: "MU0703"
+    firmware: {}
+    sources:
+      - url: "https://mibultimate.com/firmware"
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+    checked: "2026-12-16"
+    verified: false
+  - train: "MHI2_US_VWG11"
+    kind: "S"
+    number: "2126"
+    mu_version: "MU0344"
+    firmware: {}
+    sources:
+      - url: "https://mibultimate.com/firmware"
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+    checked: "2026-12-16"
+    verified: false
+  - train: "MHI2_XB_VWG11"
+    kind: "P"
+    number: "3288"
+    mu_version: "MU0753"
+    firmware: {}
+    sources:
+      - url: "https://mibultimate.com/firmware"
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+    checked: "2026-12-16"
+    verified: false

@@ -211,6 +211,8 @@ fn package(
             trains: vec![trains.into()],
             mu: vec![],
             hardware: vec![],
+            exclude_trains: vec![],
+            exclude_hardware: vec![],
         },
         requires: vec![],
         medium,
@@ -1124,7 +1126,7 @@ fn imported_firmware_is_bound_to_the_job_train_and_verified_before_writing() {
     )
     .content;
     let env = env();
-    let car = car("MST2_EU_VW_ZR_P0369T");
+    let car = car("MST2_EU_VW_ZR_P0478T");
     let plan = plan_for(&content, &car, &[Goal::Firmware], false).unwrap();
     let mut record = JobRecord::new(
         uuid::Uuid::new_v4().to_string(),
@@ -1139,7 +1141,10 @@ fn imported_firmware_is_bound_to_the_job_train_and_verified_before_writing() {
     let (pkg, name) = record.wanted_files().next().unwrap();
     let pkg = pkg.to_string();
     let name = record.cache_name(&pkg, name);
-    record.plan.recipe.target_build = vagflash_core::Build::parse("P0480T");
+    assert_eq!(
+        record.plan.recipe.target_build,
+        vagflash_core::Build::parse("P0480T")
+    );
     let out = env.root.join("firmware");
     for (supported, release, payload, error) in [
         ("MST2_EU_VW_ZR_*", "MST2_EU_VW_ZR_P0480T", "abc", None),

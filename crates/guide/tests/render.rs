@@ -86,6 +86,8 @@ fn catalog() -> Content {
                 trains: vec!["MHI2_*".into()],
                 mu: vec![],
                 hardware: vec![],
+                exclude_trains: vec![],
+                exclude_hardware: vec![],
             },
             requires: vec![],
             medium: Medium {

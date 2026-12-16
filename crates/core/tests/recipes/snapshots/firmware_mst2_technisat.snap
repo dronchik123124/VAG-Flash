@@ -4,19 +4,19 @@ info: firmware_mst2_technisat.yaml
 ---
 Ok:
   packages:
-    - id: fw_mst2_p0400t
+    - id: fw_mst2_p0402t
       kind: firmware
-      version: P0400T
+      version: P0402T
       reason: goal
       files:
-        - name: fw_p0400t.zip
+        - name: fw_p0402t.zip
           size: 1500000000
       medium:
         role: firmware
         filesystem: fat32
         mode: format
       procedure: firmware/mst2
-  target_build: P0400T
+  target_build: P0402T
   procedures:
     - firmware/mst2
   warnings:

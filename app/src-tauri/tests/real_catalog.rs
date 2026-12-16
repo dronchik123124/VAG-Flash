@@ -302,27 +302,24 @@ fn goals_follow_the_unit() {
 #[test]
 fn firmware_and_toolbox_sources_are_distinct_and_follow_the_train() {
     let content = content();
-    for train in [
-        "MHI2Q_ER_AUG22_P5092",
-        "MHI2Q_US_AUG22_P5145",
-        "MHI2_ER_VWG11_K4526",
-        "MST2_EU_VW_ZR_P0480T",
+    for (train, brand, expected) in [
+        ("MHI2_ER_AUG22_S2116", Brand::Audi, "K2161"),
+        ("MHI2_ER_AU57x_P3634", Brand::Audi, "K3663"),
+        ("MHI2_ER_SKG11_P2104", Brand::Skoda, "K3343"),
+        ("MST2_EU_VW_ZR_P0478T", Brand::Volkswagen, "P0480T"),
+        ("MST2_EU_SK_ZR_P0478T", Brand::Skoda, "P0480T"),
     ] {
-        let unit = car(
-            train,
-            if train.contains("_AU") {
-                Brand::Audi
-            } else {
-                Brand::Volkswagen
-            },
-        );
+        let unit = car(train, brand);
         assert!(
             goals_for(&content, &unit, false)
                 .available
                 .contains(&Goal::Firmware)
         );
-        let mut plan = plan_for(&content, &unit, &[Goal::Firmware], false).unwrap();
-        assert!(plan.recipe.target_build.is_none());
+        let plan = plan_for(&content, &unit, &[Goal::Firmware], false).unwrap();
+        assert_eq!(
+            plan.recipe.target_build,
+            vagflash_core::Build::parse(expected)
+        );
         let pkg = content
             .packages
             .iter()
@@ -335,11 +332,6 @@ fn firmware_and_toolbox_sources_are_distinct_and_follow_the_train() {
                 .collect::<Vec<_>>(),
             ["mibsolution", "mibvault"]
         );
-        plan.recipe.target_build = vagflash_core::Build::parse(if train.starts_with("MST2") {
-            "P0490T"
-        } else {
-            "P6000"
-        });
         let record = JobRecord::new(
             uuid::Uuid::new_v4().to_string(),
             unit.id,
@@ -350,16 +342,38 @@ fn firmware_and_toolbox_sources_are_distinct_and_follow_the_train() {
             &now(),
         );
         for language in [GuideLanguage::En, GuideLanguage::Uk] {
-            let view = steps(&record, &content, language).unwrap();
             assert!(
-                view.iter()
-                    .any(|s| s.text.contains(if train.starts_with("MST2") {
-                        "P0490T"
-                    } else {
-                        "P6000"
-                    }))
+                steps(&record, &content, language)
+                    .unwrap()
+                    .iter()
+                    .any(|s| s.text.contains(expected))
             );
         }
+    }
+    for (train, brand) in [
+        ("MHI2Q_ER_AUG22_P5092", Brand::Audi),
+        ("MHI2Q_US_AUG22_P5145", Brand::Audi),
+        ("MHI2_ER_AUG22_K2161", Brand::Audi),
+        ("MHI2_ER_AUG22_K3346", Brand::Audi),
+        ("MHI2_ER_VWG11_K4526", Brand::Volkswagen),
+        ("MHI2_ER_VWG11_P2125", Brand::Volkswagen),
+        ("MST2_EU_VW_ZR_P0369T", Brand::Volkswagen),
+        ("MST2_EU_VW_ZR_P0480T", Brand::Volkswagen),
+        ("MST2_EU_VW_ZR_P0478T", Brand::Skoda),
+        ("MST2_EU_VW_PQ_P0478T", Brand::Volkswagen),
+        ("MST2_EU_VW_ZR_P0478D", Brand::Volkswagen),
+    ] {
+        let unit = car(train, brand);
+        assert!(
+            !goals_for(&content, &unit, true)
+                .available
+                .contains(&Goal::Firmware),
+            "{train}"
+        );
+        assert!(
+            plan_for(&content, &unit, &[Goal::Firmware], true)
+                .map_or(true, |p| p.recipe.target_build.is_none())
+        );
     }
     let tech = car("MST2_EU_VW_ZR_P0480T", Brand::Volkswagen);
     let p = plan_for(&content, &tech, &[Goal::Toolbox], false).unwrap();
@@ -402,6 +416,44 @@ fn firmware_and_toolbox_sources_are_distinct_and_follow_the_train() {
 }
 
 #[test]
+fn browser_plan_binds_only_the_first_step_of_a_documented_path() {
+    use vagflash_catalog::types::TransitionStatus;
+    let mut fixture = content();
+    let car = car("MHI2_ER_SKG11_P0260", Brand::Skoda);
+    assert!(plan_for(&fixture, &car, &[Goal::Firmware], false).is_err());
+    // Simulate a future review of the missing first manifest in memory.
+    let first = fixture
+        .builds
+        .iter_mut()
+        .find(|b| b.train == "MHI2_ER_SKG11" && b.code() == "P0260")
+        .unwrap();
+    let step = first
+        .firmware
+        .as_mut()
+        .unwrap()
+        .transitions
+        .iter_mut()
+        .find(|e| e.to == "P2104")
+        .unwrap();
+    assert_eq!(step.status, TransitionStatus::Reported);
+    step.status = TransitionStatus::Documented;
+    let plan = plan_for(&fixture, &car, &[Goal::Firmware], false).unwrap();
+    assert_eq!(plan.recipe.packages.len(), 1);
+    assert_eq!(
+        plan.recipe.target_build,
+        vagflash_core::Build::parse("P2104")
+    );
+    assert_eq!(
+        plan.recipe
+            .firmware_path
+            .iter()
+            .map(ToString::to_string)
+            .collect::<Vec<_>>(),
+        ["P2104", "K3343"]
+    );
+}
+
+#[test]
 fn q5_guidance_follows_the_current_region() {
     let content = content();
     let us = car("MHI2Q_US_AUG22_P5145", Brand::Audi);
@@ -427,9 +479,36 @@ fn q5_guidance_follows_the_current_region() {
             .any(|k| k.ends_with("/q5_cockpit"))
     );
     for unit in [us, eu] {
-        let mut plan = plan_for(&content, &unit, &[Goal::Firmware], false).unwrap();
+        // Exercise the Q5 guide with a synthetic future release, independent of real availability.
+        use vagflash_catalog::types::{Transition, TransitionStatus};
+        let mut fixture = content.clone();
+        let source = fixture
+            .builds
+            .iter_mut()
+            .find(|b| format!("{}_{}", b.train, b.code()) == unit.train)
+            .unwrap();
+        let mut future = source.clone();
+        future.number = "6000".into();
+        future.mu_version = Some("MU9999".into());
+        source
+            .firmware
+            .as_mut()
+            .unwrap()
+            .transitions
+            .push(Transition {
+                to: "P6000".into(),
+                status: TransitionStatus::Documented,
+                sources: source.sources.clone(),
+                checked: source.checked.clone(),
+                reason: "Synthetic".into(),
+            });
+        fixture.builds.push(future);
+        let plan = plan_for(&fixture, &unit, &[Goal::Firmware], false).unwrap();
         assert!(plan.recipe.warnings.iter().any(|w| w.id == "q5_svm_1555"));
-        plan.recipe.target_build = vagflash_core::Build::parse("P6000");
+        assert_eq!(
+            plan.recipe.target_build,
+            vagflash_core::Build::parse("P6000")
+        );
         let record = JobRecord::new(
             uuid::Uuid::new_v4().to_string(),
             unit.id,

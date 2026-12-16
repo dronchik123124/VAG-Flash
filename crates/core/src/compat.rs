@@ -12,10 +12,8 @@ use serde::{Deserialize, Serialize};
 
 use crate::ident::{HardwarePartNumber, MuVersion};
 use crate::pattern;
-use crate::train::{Build, BuildSuffix, Train};
-
-/// Intermediate firmware installs the engine chains before a target build.
-pub const MAX_INTERMEDIATE_BUILDS: usize = 3;
+use crate::train::{Build, Train};
+use crate::{Firmware, TrainStatus};
 
 /// Declaration order is the default install order. Firmware comes first
 /// because flashing firmware removes a toolbox installed before it.
@@ -129,6 +127,10 @@ pub struct Compatibility {
     /// Hardware part number patterns. Empty means any hardware.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub hardware: Vec<String>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub exclude_hardware: Vec<String>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub exclude_trains: Vec<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -206,6 +208,8 @@ pub struct Procedure {
 #[serde(deny_unknown_fields)]
 pub struct Catalog {
     #[serde(default)]
+    pub firmware: Firmware,
+    #[serde(default)]
     pub families: Vec<FamilyInfo>,
     #[serde(default)]
     pub packages: Vec<Package>,
@@ -272,6 +276,9 @@ pub struct Recipe {
     /// The build the unit runs after the recipe's firmware, if it has any.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub target_build: Option<Build>,
+    /// Browser imports prepare one step per job. Re-identify the unit between steps.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub firmware_path: Vec<Build>,
     /// Goals that need nothing because the unit already has the newest package.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub up_to_date: Vec<PackageKind>,
@@ -415,7 +422,6 @@ struct Engine<'a> {
     base: String,
     full: String,
     current: Option<u32>,
-    suffix: Option<BuildSuffix>,
 }
 
 impl<'a> Engine<'a> {
@@ -428,7 +434,6 @@ impl<'a> Engine<'a> {
             base: unit.train.base(),
             full: unit.train.to_string(),
             current: build.map(Build::number),
-            suffix: build.and_then(Build::suffix),
         }
     }
 
@@ -490,7 +495,22 @@ impl<'a> Engine<'a> {
         };
 
         let ordered = self.order(selected)?;
-        let target_build = self.simulate(&ordered)?;
+        let mut target_build = self.simulate(&ordered)?;
+        let mut firmware_path = Vec::new();
+        if ordered
+            .iter()
+            .any(|(p, _)| p.kind == PackageKind::Firmware && p.version == IMPORT_VERSION)
+        {
+            let TrainStatus::Update(path) =
+                self.catalog
+                    .firmware
+                    .status(&self.unit.train, self.unit.mu, self.unit.brand)
+            else {
+                return Err(Unsupported::NoUpgradePath);
+            };
+            target_build = path.first().cloned();
+            firmware_path = path;
+        }
 
         let mut procedures: Vec<String> = Vec::new();
         for (package, _) in &ordered {
@@ -517,6 +537,7 @@ impl<'a> Engine<'a> {
         Ok(Recipe {
             packages,
             target_build,
+            firmware_path,
             up_to_date,
             procedures,
             warnings,
@@ -530,18 +551,19 @@ impl<'a> Engine<'a> {
     }
 
     fn fit(&self, package: &Package) -> Fit {
-        if !self.matches_train(&package.compatible.trains) {
+        let compatible = &package.compatible;
+        if !self.matches_train(&compatible.trains)
+            || (!compatible.exclude_trains.is_empty()
+                && self.matches_train(&compatible.exclude_trains))
+            || self.unit.hardware.as_ref().is_some_and(|hw| {
+                compatible
+                    .exclude_hardware
+                    .iter()
+                    .any(|p| pattern::matches(p, hw.as_str()))
+            })
+        {
             return Fit::No;
         }
-        if package.kind == PackageKind::Firmware && package.version != IMPORT_VERSION {
-            // MIB2 Standard Technisat (T) and Delphi (D) units share trains but
-            // never firmware, so the supplier letter of the build must match.
-            match firmware_build(package) {
-                Some(build) if build.suffix() == self.suffix => {}
-                _ => return Fit::No,
-            }
-        }
-        let compatible = &package.compatible;
         if !compatible.mu.is_empty() {
             match self.unit.mu {
                 None => return Fit::NeedsMu,
@@ -593,96 +615,38 @@ impl<'a> Engine<'a> {
             .collect()
     }
 
-    /// The firmware chain ending at the newest reachable build, `None` when
-    /// the unit already runs the newest build the catalog knows.
     fn firmware(&self) -> Result<Option<Vec<&'a Package>>, Unsupported> {
-        let current = self.current.ok_or(Unsupported::BuildUnknown)?;
-        let candidates: Vec<(&'a Package, u32, Fit)> = self
-            .candidates(PackageKind::Firmware)
-            .into_iter()
-            .filter_map(|(p, fit)| firmware_build(p).map(|b| (p, b.number(), fit)))
-            .collect();
+        self.current.ok_or(Unsupported::BuildUnknown)?;
+        let candidates = self.candidates(PackageKind::Firmware);
         if candidates.is_empty() {
-            // An import never promises a target build before its manifest has been read.
-            if let Some((p, _)) = self
-                .candidates(PackageKind::Firmware)
-                .into_iter()
-                .find(|(p, fit)| p.version == IMPORT_VERSION && *fit == Fit::Fits)
-            {
-                return Ok(Some(vec![p]));
-            }
             return Err(Unsupported::NoPackage {
                 kind: PackageKind::Firmware,
             });
         }
-        let newer: Vec<_> = candidates.iter().filter(|c| c.1 > current).collect();
-        if newer.is_empty() {
-            return Ok(None);
-        }
-        let newest_first = |list: &mut Vec<(&'a Package, u32)>| {
-            list.sort_by(|a, b| b.1.cmp(&a.1).then_with(|| a.0.id.cmp(&b.0.id)));
+        let path =
+            match self
+                .catalog
+                .firmware
+                .status(&self.unit.train, self.unit.mu, self.unit.brand)
+            {
+                TrainStatus::UpToDate => return Ok(None),
+                TrainStatus::Update(path) => path,
+                _ => return Err(Unsupported::NoUpgradePath),
+            };
+        let find = |version: &str| {
+            candidates
+                .iter()
+                .find(|(p, fit)| p.version == version && *fit == Fit::Fits)
+                .map(|(p, _)| *p)
         };
-        let mut targets: Vec<(&'a Package, u32)> = newer
+        if let Some(import) = find(IMPORT_VERSION) {
+            return Ok(Some(vec![import]));
+        }
+        let steps = path
             .iter()
-            .filter(|c| c.2 == Fit::Fits)
-            .map(|c| (c.0, c.1))
-            .collect();
-        if targets.is_empty() {
-            let fits: Vec<Fit> = newer.iter().map(|c| c.2).collect();
-            return Err(Self::unavailable(PackageKind::Firmware, &fits));
-        }
-        newest_first(&mut targets);
-        let mut steps: Vec<(&'a Package, u32)> = candidates
-            .iter()
-            .filter(|c| c.2 == Fit::Fits)
-            .map(|c| (c.0, c.1))
-            .collect();
-        newest_first(&mut steps);
-        for (target, build) in targets {
-            if let Some(chain) = Self::chain(current, target, build, &steps) {
-                return Ok(Some(chain));
-            }
-        }
-        Err(Unsupported::NoUpgradePath)
-    }
-
-    /// Breadth-first search for the fewest intermediate builds that satisfy
-    /// the target's minimum build. Within one depth, higher builds win.
-    fn chain(
-        current: u32,
-        target: &'a Package,
-        target_build: u32,
-        steps: &[(&'a Package, u32)],
-    ) -> Option<Vec<&'a Package>> {
-        let need = min_build(target).map_or(0, Build::number);
-        if current >= need {
-            return Some(vec![target]);
-        }
-        let mut frontier: Vec<(u32, Vec<&'a Package>)> = vec![(current, Vec::new())];
-        let mut seen = BTreeSet::from([current]);
-        for _ in 0..MAX_INTERMEDIATE_BUILDS {
-            let mut next = Vec::new();
-            for (state, path) in &frontier {
-                for &(step, build) in steps {
-                    if build <= *state
-                        || build >= target_build
-                        || unmet_build(step, Some(*state)).is_some()
-                        || !seen.insert(build)
-                    {
-                        continue;
-                    }
-                    let mut path = path.clone();
-                    path.push(step);
-                    if build >= need {
-                        path.push(target);
-                        return Some(path);
-                    }
-                    next.push((build, path));
-                }
-            }
-            frontier = next;
-        }
-        None
+            .map(|b| find(&b.to_string()).ok_or(Unsupported::NoUpgradePath))
+            .collect::<Result<Vec<_>, _>>()?;
+        Ok(Some(steps))
     }
 
     /// The newest fitting package of a kind whose minimum build the unit
@@ -853,6 +817,8 @@ impl<'a> Engine<'a> {
     /// Walks the install order and checks every minimum build against the
     /// build the unit runs at that point. Returns the final firmware build.
     fn simulate(&self, ordered: &[(&'a Package, Reason)]) -> Result<Option<Build>, Unsupported> {
+        let mut installed = self.unit.train.clone();
+        let mut observed = self.unit.mu;
         let mut state = self.current;
         let mut target = None;
         for (package, _) in ordered {
@@ -866,9 +832,15 @@ impl<'a> Engine<'a> {
                 let Some(build) = firmware_build(package) else {
                     return Err(Unsupported::NoUpgradePath);
                 };
-                if state.is_some_and(|s| build.number() <= s) {
-                    return Err(Unsupported::NoUpgradePath);
-                }
+                let next = Train::parse(&format!("{}_{build}", self.base))
+                    .map_err(|_| Unsupported::NoUpgradePath)?;
+                observed = Some(
+                    self.catalog
+                        .firmware
+                        .step(&installed, observed, &next)
+                        .map_err(|_| Unsupported::NoUpgradePath)?,
+                );
+                installed = next;
                 state = Some(build.number());
                 target = Some(build);
             }

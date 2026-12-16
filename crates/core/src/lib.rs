@@ -12,7 +12,7 @@ pub use ident::{
     HardwarePartNumber, IdentError, Mst2HardwareIndex, MuVersion, SoftwarePartGroup,
     SoftwarePartNumber,
 };
-pub use status::{KnownBuild, TrainStatus, train_status};
+pub use status::{Firmware, TrainStatus};
 pub use train::{
     BrandVariant, Build, BuildKind, BuildSuffix, Family, ParseError, Platform, Prefix, Region,
     Supplier, Train, TrainPart,

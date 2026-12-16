@@ -8,7 +8,7 @@
   import { catalog } from '#lib/catalog.svelte.ts';
   import { mibHelperUrl, mibVaultUrl, openExternal } from '#lib/external.ts';
   import { i18n } from '#lib/i18n.svelte.ts';
-  import { commands, inTauri, type FirmwareStatus } from '#lib/ipc/index.ts';
+  import { commands, inTauri, type FirmwareView } from '#lib/ipc/index.ts';
   import { m } from '#lib/paraglide/messages.js';
   import ExternalLink from '@lucide/svelte/icons/external-link';
   import ListChecks from '@lucide/svelte/icons/list-checks';
@@ -26,19 +26,21 @@
   let { car, onedit, ondelete }: Props = $props();
 
   let familyId = $state<string | null>(null);
-  let status = $state<FirmwareStatus>({ kind: 'no_data' });
+  let view = $state<FirmwareView | null>(null);
+  const status = $derived(view?.status ?? { kind: 'no_data' as const });
 
   $effect(() => {
     const train = car.train;
-    if (!inTauri) return;
+    if (!inTauri || !catalog.info) return;
     let current = true;
-    void Promise.all([commands.decodeTrain(train), commands.trainFirmwareStatus(train)]).then(
-      ([decoded, firmware]) => {
-        if (!current) return;
-        familyId = decoded.status === 'ok' ? decoded.data.family : null;
-        status = firmware;
-      }
-    );
+    void Promise.all([
+      commands.decodeTrain(train),
+      commands.trainFirmwareStatus(train, car.mu_version, car.brand)
+    ]).then(([decoded, firmware]) => {
+      if (!current) return;
+      familyId = decoded.status === 'ok' ? decoded.data.family : null;
+      view = firmware;
+    });
     return () => {
       current = false;
     };
@@ -55,7 +57,11 @@
       ? m['garage.status_up_to_date']()
       : status.kind === 'newer_known'
         ? m['garage.status_newer_known']({ build: status.build })
-        : m['garage.status_no_data']()
+        : status.kind === 'conflict'
+          ? m['garage.status_conflict']()
+          : status.kind === 'unconfirmed'
+            ? m['garage.status_unconfirmed']()
+            : m['garage.status_no_data']()
   );
 </script>
 
@@ -74,7 +80,15 @@
 
   <CodeText value={car.train} />
 
+  {#if view?.mu || view?.series}
+    <p class="muted">
+      {m['garage.catalog_release']({ details: [view.mu, view.series].filter(Boolean).join(' · ') })}
+    </p>
+  {/if}
   <p class={['status', status.kind]}>{statusText}</p>
+  {#if view?.notice}
+    <p class="muted">{view.notice[i18n.current]}</p>
+  {/if}
 
   {#if car.notes.trim() !== ''}
     <section class="notes" aria-label={m['garage.notes']()}>
@@ -164,6 +178,7 @@
     color: var(--color-success-text);
   }
 
+  .conflict,
   .newer_known {
     color: var(--color-warning-text);
   }

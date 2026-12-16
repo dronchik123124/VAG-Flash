@@ -248,8 +248,87 @@ impl<'a> Checker<'a> {
             }
             self.citations(&at, &train.sources);
         }
+        let graph = engine::firmware(c);
+        let mut latest = BTreeSet::new();
         for build in &c.builds {
-            let at = format!("build {}_{}", build.train, build.code());
+            let id = format!("{}_{}", build.train, build.code());
+            let at = format!("build {id}");
+            if let Some(info) = &build.firmware {
+                let Ok(from) = vagflash_core::Train::parse(&id) else {
+                    self.report(&at, "invalid firmware release");
+                    continue;
+                };
+                let series = from
+                    .build()
+                    .and_then(vagflash_core::status::series)
+                    .map(|s| format!("{s}xx"));
+                if info.series != series || vagflash_core::status::check_unit(&from, None).is_err()
+                {
+                    self.report(&at, "inconsistent supplier, platform or series");
+                }
+                let branch = c
+                    .trains
+                    .iter()
+                    .find(|t| t.pattern.eq_ignore_ascii_case(&build.train));
+                if !branch.is_some_and(|t| {
+                    t.builds.contains(&build.code())
+                        && t.family == from.family().id()
+                        && t.region.as_ref().is_some_and(|r| {
+                            from.region()
+                                .is_some_and(|v| v.as_str().eq_ignore_ascii_case(r))
+                        })
+                        && t.brand.as_ref().is_some_and(|b| {
+                            from.brand()
+                                .is_some_and(|v| v.as_str().eq_ignore_ascii_case(b))
+                        })
+                        && matches!(
+                            (t.supplier, from.supplier()),
+                            (
+                                Some(Supplier::TechnisatPreh),
+                                vagflash_core::Supplier::TechnisatPreh
+                            ) | (
+                                Some(Supplier::HarmanAisin),
+                                vagflash_core::Supplier::HarmanAisin
+                            ) | (Some(Supplier::Alpine), vagflash_core::Supplier::Alpine)
+                        )
+                }) {
+                    self.report(&at, "missing or inconsistent firmware branch");
+                }
+                if let Some(text) = &info.notice {
+                    self.text(&at, "notice", text);
+                }
+                if info.conflict && build.verified {
+                    self.report(&at, "conflicting release cannot be verified");
+                }
+                if info.latest
+                    && (from.supplier() == vagflash_core::Supplier::Alpine
+                        || info.conflict
+                        || build.mu_version.is_none()
+                        || !latest.insert((from.base().to_ascii_uppercase(), series)))
+                {
+                    self.report(&at, "ambiguous latest release");
+                }
+                let mut targets = BTreeSet::new();
+                for edge in &info.transitions {
+                    self.citations(&at, &edge.sources);
+                    let key = format!("{}_{}", build.train.to_ascii_uppercase(), edge.to);
+                    if !targets.insert(&edge.to)
+                        || !builds.contains(&key)
+                        || edge.to == build.code()
+                    {
+                        self.report(
+                            &at,
+                            format!("duplicate, self or missing transition target {key}"),
+                        );
+                    }
+                    if edge.status == TransitionStatus::Documented
+                        && !vagflash_core::Train::parse(&key)
+                            .is_ok_and(|to| graph.step(&from, None, &to).is_ok())
+                    {
+                        self.report(&at, format!("unsafe documented transition to {key}"));
+                    }
+                }
+            }
             self.train_pattern(&at, &build.train);
             self.citations(&at, &build.sources);
         }
@@ -267,7 +346,12 @@ impl<'a> Checker<'a> {
                 self.url(&at, &source.url);
             }
             self.citations(&at, &package.citations);
-            for train in &package.compatible.trains {
+            for train in package
+                .compatible
+                .trains
+                .iter()
+                .chain(&package.compatible.exclude_trains)
+            {
                 self.train_pattern(&at, train);
             }
             for requirement in &package.requires {
@@ -484,6 +568,7 @@ mod tests {
                 todo: None,
             }],
             trains: vec![TrainInfo {
+                supplier: None,
                 pattern: "MHI2_ER_XXX00".into(),
                 family: "mib2_high".into(),
                 region: None,
@@ -498,6 +583,7 @@ mod tests {
                 kind: BuildKind::P,
                 number: "0001".into(),
                 mu_version: None,
+                firmware: None,
                 software_part_number: None,
                 released: None,
                 sources: cite(None),
@@ -511,6 +597,63 @@ mod tests {
 
     fn messages(content: &Content) -> Vec<String> {
         check(content).iter().map(ToString::to_string).collect()
+    }
+
+    #[test]
+    fn transition_evidence_must_be_consistent() {
+        let mut c = base();
+        c.trains[0].region = Some("ER".into());
+        c.trains[0].brand = Some("XXX00".into());
+        c.trains[0].supplier = Some(Supplier::HarmanAisin);
+        c.trains[0].builds.push("P0002".into());
+        c.builds[0].firmware = Some(FirmwareInfo::default());
+        c.builds[0].mu_version = Some("MU0111".into());
+        let mut next = c.builds[0].clone();
+        next.number = "0002".into();
+        next.mu_version = Some("MU0222".into());
+        c.builds.push(next);
+        let edge = Transition {
+            to: "P0002".into(),
+            status: TransitionStatus::Documented,
+            sources: cite(None),
+            checked: date(),
+            reason: "Example".into(),
+        };
+        c.builds[0]
+            .firmware
+            .as_mut()
+            .unwrap()
+            .transitions
+            .push(edge.clone());
+        assert!(messages(&c).is_empty());
+        for mu in [None, Some("MU0111"), Some("MU0001")] {
+            let mut bad = c.clone();
+            bad.builds[1].mu_version = mu.map(str::to_owned);
+            assert!(
+                messages(&bad)
+                    .iter()
+                    .any(|e| e.contains("unsafe documented"))
+            );
+        }
+        let mut bad = c.clone();
+        bad.builds[1].firmware.as_mut().unwrap().conflict = true;
+        assert!(!messages(&bad).is_empty());
+        let mut bad = c.clone();
+        bad.builds[0]
+            .firmware
+            .as_mut()
+            .unwrap()
+            .transitions
+            .push(Transition {
+                status: TransitionStatus::Blocked,
+                ..edge
+            });
+        assert!(messages(&bad).iter().any(|e| e.contains("duplicate")));
+        let mut bad = c.clone();
+        bad.builds[0].firmware.as_mut().unwrap().transitions[0].to = "P9999".into();
+        assert!(!messages(&bad).is_empty());
+        c.trains[0].supplier = Some(Supplier::TechnisatPreh);
+        assert!(!messages(&c).is_empty());
     }
 
     #[test]
@@ -731,6 +874,8 @@ mod tests {
                 trains: vec!["MHI2_*".into()],
                 mu: vec![],
                 hardware: vec![],
+                exclude_trains: vec![],
+                exclude_hardware: vec![],
             },
             requires: vec![],
             medium: Medium {

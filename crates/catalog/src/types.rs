@@ -204,6 +204,8 @@ entity! {
 
 entity! {
     pub struct TrainInfo {
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        pub supplier: Option<Supplier>,
         /// Train pattern such as `MST2_EU_VW_ZR` or `MHI2_ER_*`.
         pub pattern: String,
         pub family: String,
@@ -221,8 +223,45 @@ entity! {
     }
 }
 
+keyword! {
+    pub enum TransitionStatus { Documented, Reported, Blocked }
+}
+
+entity! {
+    pub struct Transition {
+        pub to: String,
+        pub status: TransitionStatus,
+        pub sources: Vec<Citation>,
+        pub checked: Date,
+        pub reason: String,
+    }
+}
+
+entity! {
+    #[derive(Default)]
+    pub struct FirmwareInfo {
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        pub notice: Option<Text>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        pub series: Option<String>,
+        /// Rounded mirror listing, never used as an exact length.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        pub archive_size: Option<String>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        pub sha256: Option<String>,
+        #[serde(default, skip_serializing_if = "is_false")]
+        pub conflict: bool,
+        #[serde(default, skip_serializing_if = "is_false")]
+        pub latest: bool,
+        #[serde(default, skip_serializing_if = "Vec::is_empty")]
+        pub transitions: Vec<Transition>,
+    }
+}
+
 entity! {
     pub struct Build {
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        pub firmware: Option<FirmwareInfo>,
         /// Train without the build, such as `MST2_EU_VW_ZR`. May be a pattern.
         pub train: String,
         pub kind: BuildKind,
@@ -328,6 +367,10 @@ entity! {
         pub mu: Vec<MuRange>,
         #[serde(default, skip_serializing_if = "Vec::is_empty")]
         pub hardware: Vec<String>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub exclude_hardware: Vec<String>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub exclude_trains: Vec<String>,
     }
 }
 

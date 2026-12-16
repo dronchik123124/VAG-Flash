@@ -43,6 +43,15 @@
     },
     "todo": {
       "$ref": "common.schema.json#/$defs/todo"
+    },
+    "supplier": {
+      "type": "string",
+      "enum": [
+        "technisat_preh",
+        "harman_aisin",
+        "harman",
+        "alpine"
+      ]
     }
   },
   "examples": [

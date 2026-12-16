@@ -303,36 +303,85 @@ pub fn find_train(catalog: &Catalog, brand: Option<Brand>) -> Option<Procedure> 
 pub enum FirmwareStatus {
     UpToDate,
     NewerKnown { build: String },
+    Unconfirmed,
+    Conflict,
     NoData,
 }
 
-pub fn firmware_status(catalog: &Catalog, train: &str) -> FirmwareStatus {
+pub fn firmware_status(
+    catalog: &Catalog,
+    train: &str,
+    mu: Option<&str>,
+    brand: Option<Brand>,
+) -> FirmwareStatus {
+    use vagflash_catalog::engine;
+    use vagflash_core::{MuVersion, TrainStatus};
     let Ok(train) = vagflash_core::Train::parse(train) else {
         return FirmwareStatus::NoData;
     };
-    let codes: Vec<(String, String)> = catalog
-        .content
-        .builds
-        .iter()
-        .map(|b| (b.train.clone(), b.code()))
-        .collect();
-    let known: Vec<vagflash_core::KnownBuild<'_>> = codes
-        .iter()
-        .map(|(train, build)| vagflash_core::KnownBuild { train, build })
-        .collect();
-    match vagflash_core::train_status(&train, &known) {
-        vagflash_core::TrainStatus::UpToDate => FirmwareStatus::UpToDate,
-        vagflash_core::TrainStatus::NewerKnown(build) => FirmwareStatus::NewerKnown {
-            build: build.to_string(),
-        },
-        vagflash_core::TrainStatus::NoData => FirmwareStatus::NoData,
+    let Ok(observed) = mu.map(MuVersion::parse).transpose() else {
+        return FirmwareStatus::Conflict;
+    };
+    let graph = engine::firmware(&catalog.content);
+    if graph.get(&train).is_none() {
+        return FirmwareStatus::NoData;
     }
+    match graph.status(&train, observed, brand.map(engine::brand)) {
+        TrainStatus::UpToDate => FirmwareStatus::UpToDate,
+        TrainStatus::Update(path) => FirmwareStatus::NewerKnown {
+            build: path
+                .iter()
+                .map(|b| {
+                    let key = format!("{}_{b}", train.base()).to_ascii_uppercase();
+                    match graph.0.get(&key).and_then(|r| r.mu) {
+                        Some(m) => format!("{b} ({m})"),
+                        None => b.to_string(),
+                    }
+                })
+                .collect::<Vec<_>>()
+                .join(" → "),
+        },
+        TrainStatus::NoData => FirmwareStatus::NoData,
+        TrainStatus::Conflict => FirmwareStatus::Conflict,
+        TrainStatus::Unconfirmed => FirmwareStatus::Unconfirmed,
+    }
+}
+
+#[derive(Debug, Clone, Serialize, specta::Type)]
+pub struct FirmwareView {
+    status: FirmwareStatus,
+    mu: Option<String>,
+    series: Option<String>,
+    notice: Option<vagflash_catalog::types::Text>,
 }
 
 #[tauri::command]
 #[specta::specta]
-pub fn train_firmware_status<R: Runtime>(app: AppHandle<R>, train: String) -> FirmwareStatus {
-    state(&app).map_or(FirmwareStatus::NoData, |c| firmware_status(&c, &train))
+pub fn train_firmware_status<R: Runtime>(
+    app: AppHandle<R>,
+    train: String,
+    mu: Option<String>,
+    brand: Option<Brand>,
+) -> FirmwareView {
+    let catalog = state(&app);
+    let status = catalog.as_ref().map_or(FirmwareStatus::NoData, |c| {
+        firmware_status(c, &train, mu.as_deref(), brand)
+    });
+    let release = catalog.as_ref().and_then(|c| {
+        c.content
+            .builds
+            .iter()
+            .find(|b| format!("{}_{}", b.train, b.code()).eq_ignore_ascii_case(&train))
+    });
+    let info = release.and_then(|b| b.firmware.as_ref());
+    FirmwareView {
+        status,
+        mu: release
+            .filter(|_| !info.is_some_and(|i| i.conflict))
+            .and_then(|b| b.mu_version.clone()),
+        series: info.and_then(|i| i.series.clone()),
+        notice: info.and_then(|i| i.notice.clone()),
+    }
 }
 
 #[cfg(test)]
@@ -380,41 +429,41 @@ mod tests {
 
     #[test]
     fn firmware_status_uses_catalog_builds() {
-        let build = vagflash_catalog::types::Build {
-            train: "MHI2_ER_XXX00".into(),
-            kind: vagflash_catalog::types::BuildKind::P,
-            number: "0200".into(),
-            mu_version: None,
-            software_part_number: None,
-            released: None,
-            sources: vec![Citation {
-                source: None,
-                url: "https://example.org".into(),
-            }],
-            checked: Date::parse("2026-11-30").unwrap(),
-            verified: false,
-            todo: None,
-        };
-        let content = Content {
-            builds: vec![build],
-            ..Content::default()
-        };
-        let catalog = Catalog::new(CatalogVersion::parse("2026-11-30.1").unwrap(), content);
+        let loaded = vagflash_catalog::compile::load(
+            &std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../catalog/data"),
+        );
+        let catalog = Catalog::new(
+            CatalogVersion::parse("2026-12-16.1").unwrap(),
+            loaded.content,
+        );
+        let status = |s| firmware_status(&catalog, s, None, None);
         assert_eq!(
-            firmware_status(&catalog, "MHI2_ER_XXX00_P0100"),
+            status("MST2_EU_VW_ZR_P0478T"),
             FirmwareStatus::NewerKnown {
-                build: "P0200".into()
+                build: "P0480T (MU0480)".into()
             }
         );
+        assert_eq!(status("MST2_EU_VW_ZR_P0369T"), FirmwareStatus::UpToDate);
+        assert_eq!(status("MHI2Q_ER_AUG22_P5092"), FirmwareStatus::Unconfirmed);
+        assert_eq!(status("MHI2_ER_AUG22_K2161"), FirmwareStatus::Unconfirmed);
+        assert_eq!(status("MHI2_ER_AUG22_K3346"), FirmwareStatus::Conflict);
+        assert_eq!(status("MHI2_ER_VWG11_P2125"), FirmwareStatus::Unconfirmed);
         assert_eq!(
-            firmware_status(&catalog, "MHI2_ER_XXX00_P0200"),
-            FirmwareStatus::UpToDate
+            status("MHI2_ER_AU57x_P3634"),
+            FirmwareStatus::NewerKnown {
+                build: "K3663 (MU1425)".into()
+            }
+        );
+        assert_eq!(status("MHI2_ER_XXX00_P0200"), FirmwareStatus::NoData);
+        assert_eq!(status("garbage"), FirmwareStatus::NoData);
+        assert_eq!(
+            firmware_status(&catalog, "MST2_EU_VW_ZR_P0478T", Some("0481"), None),
+            FirmwareStatus::Conflict
         );
         assert_eq!(
-            firmware_status(&catalog, "MHI2_ER_OTHER_P0100"),
-            FirmwareStatus::NoData
+            firmware_status(&catalog, "MST2_EU_VW_ZR_P0478T", None, Some(Brand::Seat)),
+            FirmwareStatus::Conflict
         );
-        assert_eq!(firmware_status(&catalog, "garbage"), FirmwareStatus::NoData);
     }
 
     #[test]

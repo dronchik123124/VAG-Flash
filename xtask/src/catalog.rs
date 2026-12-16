@@ -46,11 +46,16 @@ pub fn run(command: Command) -> Result<()> {
             report(&loaded.1)?;
             let c = &loaded.0.content;
             println!(
-                "catalog check: ok ({} sources, {} families, {} trains, {} builds, {} packages, {} toolboxes, {} procedures, {} notes, {} known issues)",
+                "catalog check: ok ({} sources, {} families, {} trains, {} builds, {} transitions, {} packages, {} toolboxes, {} procedures, {} notes, {} known issues)",
                 c.sources.len(),
                 c.families.len(),
                 c.trains.len(),
                 c.builds.len(),
+                c.builds
+                    .iter()
+                    .filter_map(|b| b.firmware.as_ref())
+                    .map(|f| f.transitions.len())
+                    .sum::<usize>(),
                 c.packages.len(),
                 c.toolboxes.len(),
                 c.procedures.len(),

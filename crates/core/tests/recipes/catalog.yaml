@@ -16,12 +16,22 @@ families:
   - id: mib2_high_plus
     supported: true
 
+firmware:
+  MHI2_ER_VWX00_P0050: { mu: MU0050, next: [MHI2_ER_VWX00_P0100] }
+  MHI2_ER_VWX00_P0100: { mu: MU0100, next: [MHI2_ER_VWX00_P0200] }
+  MHI2_ER_VWX00_P0200: { mu: MU0200, next: [MHI2_ER_VWX00_P0300] }
+  MHI2_ER_VWX00_P0300: { mu: MU0300, latest: true }
+  MHI2_ER_AUX00_P0200: { mu: MU0200, next: [MHI2_ER_AUX00_P0300] }
+  MHI2_ER_AUX00_P0300: { mu: MU0300 }
+  MST2_EU_XX_ZR_P0401T: { mu: MU0401, next: [MST2_EU_XX_ZR_P0402T] }
+  MST2_EU_XX_ZR_P0402T: { mu: MU0402 }
+
 packages:
   - id: fw_xxx00_p0100
     kind: firmware
     version: P0100
     files: [{ name: fw_p0100.7z, size: 3000000000 }]
-    compatible: { trains: [MHI2_ER_XXX00] }
+    compatible: { trains: [MHI2_ER_??X00] }
     medium: { role: firmware, filesystem: fat32, mode: format }
     procedure: firmware/mhi2
 
@@ -29,7 +39,7 @@ packages:
     kind: firmware
     version: P0200
     files: [{ name: fw_p0200.7z, size: 3100000000 }]
-    compatible: { trains: [MHI2_ER_XXX00] }
+    compatible: { trains: [MHI2_ER_??X00] }
     requires: [{ min_build: P0100 }]
     medium: { role: firmware, filesystem: fat32, mode: format }
     procedure: firmware/mhi2
@@ -38,16 +48,16 @@ packages:
     kind: firmware
     version: P0300
     files: [{ name: fw_p0300.7z, size: 3200000000 }]
-    compatible: { trains: [MHI2_ER_XXX00] }
+    compatible: { trains: [MHI2_ER_??X00] }
     requires: [{ min_build: P0200 }]
     medium: { role: firmware, filesystem: fat32, mode: format }
     procedure: firmware/mhi2
     warnings: [fw_amplifier]
 
-  - id: fw_mst2_p0400t
+  - id: fw_mst2_p0402t
     kind: firmware
-    version: P0400T
-    files: [{ name: fw_p0400t.zip, size: 1500000000 }]
+    version: P0402T
+    files: [{ name: fw_p0402t.zip, size: 1500000000 }]
     compatible: { trains: [MST2_EU_??_ZR] }
     medium: { role: firmware, filesystem: fat32, mode: format }
     procedure: firmware/mst2

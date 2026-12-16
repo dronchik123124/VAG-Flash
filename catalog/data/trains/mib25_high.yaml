@@ -1,0 +1,146 @@
+trains:
+  - pattern: "MHI2_ER_VWG13"
+    family: "mib25_high"
+    supplier: "harman_aisin"
+    region: "ER"
+    brand: "VWG13"
+    builds: ["K4521", "K4525", "P3521", "P3637", "P3657", "P4174", "P4512", "P4521"]
+    sources:
+      - url: "https://mibultimate.com/firmware"
+    checked: "2026-12-16"
+  - pattern: "MHI2_US_VWG13"
+    family: "mib25_high"
+    supplier: "harman_aisin"
+    region: "US"
+    brand: "VWG13"
+    builds: ["P3659", "P3662"]
+    sources:
+      - url: "https://mibultimate.com/firmware"
+    checked: "2026-12-16"
+builds:
+  - train: "MHI2_ER_VWG13"
+    kind: "K"
+    number: "4521"
+    mu_version: "MU1367"
+    firmware:
+      transitions:
+        - to: "K4525"
+          status: "blocked"
+          reason: "The target MU does not increase."
+          sources:
+            - url: "https://mib-helper.com/show.php?all=firmwares"
+            - url: "https://mibultimate.com/firmware"
+          checked: "2026-12-16"
+    sources:
+      - url: "https://mibultimate.com/firmware"
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+    checked: "2026-12-16"
+    verified: false
+  - train: "MHI2_ER_VWG13"
+    kind: "K"
+    number: "4525"
+    mu_version: "MU1367"
+    software_part_number: "3G0919360FL"
+    firmware: {"archive_size": "2.3 GB"}
+    sources:
+      - url: "https://mibultimate.com/firmware"
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+      - url: "https://mibvault.com/files/MHI2%20-%20HARMAN/Firmware/VW"
+      - url: "https://vagupdate.com/vag-infotainment-firmware-database-vagfrmser"
+      - url: "https://www.drive2.ru/b/707401318251109335/"
+    checked: "2026-12-16"
+    verified: false
+  - train: "MHI2_ER_VWG13"
+    kind: "P"
+    number: "3521"
+    mu_version: "MU0731"
+    firmware: {}
+    sources:
+      - url: "https://mibultimate.com/firmware"
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+    checked: "2026-12-16"
+    verified: false
+  - train: "MHI2_ER_VWG13"
+    kind: "P"
+    number: "3637"
+    mu_version: "MU0913"
+    firmware: {}
+    sources:
+      - url: "https://mibultimate.com/firmware"
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+      - url: "https://vagupdate.com/vag-infotainment-firmware-database-vagfrmser"
+    checked: "2026-12-16"
+    verified: false
+  - train: "MHI2_ER_VWG13"
+    kind: "P"
+    number: "3657"
+    mu_version: "MU1077"
+    firmware: {}
+    sources:
+      - url: "https://mibultimate.com/firmware"
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+    checked: "2026-12-16"
+    verified: false
+  - train: "MHI2_ER_VWG13"
+    kind: "P"
+    number: "4174"
+    mu_version: "MU1121"
+    firmware: {}
+    sources:
+      - url: "https://mibultimate.com/firmware"
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+    checked: "2026-12-16"
+    verified: false
+  - train: "MHI2_ER_VWG13"
+    kind: "P"
+    number: "4512"
+    mu_version: "MU1161"
+    firmware: {}
+    sources:
+      - url: "https://mibultimate.com/firmware"
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+    checked: "2026-12-16"
+    verified: false
+  - train: "MHI2_ER_VWG13"
+    kind: "P"
+    number: "4521"
+    mu_version: "MU1367"
+    firmware:
+      archive_size: "2.2 GB"
+      transitions:
+        - to: "K4525"
+          status: "blocked"
+          reason: "The target MU does not increase."
+          sources:
+            - url: "https://mib-helper.com/show.php?all=firmwares"
+            - url: "https://mibultimate.com/firmware"
+          checked: "2026-12-16"
+    sources:
+      - url: "https://mibvault.com/files/MHI2%20-%20HARMAN/Firmware/VW"
+      - url: "https://github.com/LateAlways/mibwiki-mirror/blob/main/docs/General%20information/Latest%20firmware%20version/index.md"
+      - url: "https://vagupdate.com/vag-infotainment-firmware-database-vagfrmser"
+    checked: "2026-12-16"
+    verified: false
+  - train: "MHI2_US_VWG13"
+    kind: "P"
+    number: "3659"
+    mu_version: "MU1126"
+    firmware: {"archive_size": "893 MB"}
+    sources:
+      - url: "https://mibultimate.com/firmware"
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+      - url: "https://mibvault.com/files/MHI2%20-%20HARMAN/Firmware/VW/US"
+      - url: "https://vagupdate.com/vag-infotainment-firmware-database-vagfrmser"
+    checked: "2026-12-16"
+    verified: false
+    todo: "The Vault filename has an additional _2 suffix. Verify the exact release in the manifest."
+  - train: "MHI2_US_VWG13"
+    kind: "P"
+    number: "3662"
+    mu_version: "MU1418"
+    firmware: {}
+    sources:
+      - url: "https://mibultimate.com/firmware"
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+    checked: "2026-12-16"
+    verified: false
