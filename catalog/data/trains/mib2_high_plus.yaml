@@ -1,0 +1,665 @@
+trains:
+  - pattern: MH2p_AS_AU
+    family: mib2_high_plus
+    supplier: alpine
+    region: AS
+    brand: AU
+    builds: ["P2711", "P2873"]
+    sources:
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+      - url: "https://mibultimate.com/firmware"
+      - url: "https://mibvault.com/files/MH2P%20-%20ALPINE/AUDI/AS"
+    checked: 2026-12-16
+    todo: "Listing only. Stock manifest, hardware eligibility, integrity and firmware media are unconfirmed."
+  - pattern: MH2p_AS_AUG33
+    family: mib2_high_plus
+    supplier: alpine
+    region: AS
+    brand: AUG33
+    builds: ["P2711", "P2873"]
+    sources:
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+      - url: "https://mibultimate.com/firmware"
+      - url: "https://mibvault.com/files/MH2P%20-%20ALPINE/AUDI/AS"
+    checked: 2026-12-16
+    todo: "Listing only. Stock manifest, hardware eligibility, integrity and firmware media are unconfirmed."
+  - pattern: MH2p_AS_AUG35
+    family: mib2_high_plus
+    supplier: alpine
+    region: AS
+    brand: AUG35
+    builds: ["P2487", "P2711", "P2873"]
+    sources:
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+      - url: "https://mibultimate.com/firmware"
+      - url: "https://mibvault.com/files/MH2P%20-%20ALPINE/AUDI/AS"
+    checked: 2026-12-16
+    todo: "Listing only. Stock manifest, hardware eligibility, integrity and firmware media are unconfirmed."
+  - pattern: MH2p_CN_VWG33
+    family: mib2_high_plus
+    supplier: alpine
+    region: CN
+    brand: VWG33
+    builds: ["P2497"]
+    sources:
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+      - url: "https://mibultimate.com/firmware"
+      - url: "https://mibvault.com/files/MH2P%20-%20ALPINE/VW"
+    checked: 2026-12-16
+    todo: "Listing only. Stock manifest, hardware eligibility, integrity and firmware media are unconfirmed."
+  - pattern: MH2p_CN_VWG36
+    family: mib2_high_plus
+    supplier: alpine
+    region: CN
+    brand: VWG36
+    builds: ["P2497"]
+    sources:
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+      - url: "https://mibultimate.com/firmware"
+      - url: "https://mibvault.com/files/MH2P%20-%20ALPINE/VW"
+    checked: 2026-12-16
+    todo: "Listing only. Stock manifest, hardware eligibility, integrity and firmware media are unconfirmed."
+  - pattern: MH2p_ER_AU
+    family: mib2_high_plus
+    supplier: alpine
+    region: ER
+    brand: AU
+    builds: ["K2716", "P2711", "P2718", "P2873"]
+    sources:
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+      - url: "https://mibultimate.com/firmware"
+      - url: "https://mibvault.com/files/MH2P%20-%20ALPINE/AUDI/EU"
+    checked: 2026-12-16
+    todo: "Listing only. Stock manifest, hardware eligibility, integrity and firmware media are unconfirmed."
+  - pattern: MH2p_ER_AUG33
+    family: mib2_high_plus
+    supplier: alpine
+    region: ER
+    brand: AUG33
+    builds: ["P2711", "P2873", "P9815"]
+    sources:
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+      - url: "https://mibultimate.com/firmware"
+      - url: "https://mibvault.com/files/MH2P%20-%20ALPINE/AUDI/EU"
+    checked: 2026-12-16
+    todo: "Listing only. Stock manifest, hardware eligibility, integrity and firmware media are unconfirmed."
+  - pattern: MH2p_ER_AUG35
+    family: mib2_high_plus
+    supplier: alpine
+    region: ER
+    brand: AUG35
+    builds: ["K2470", "K2716", "P2711", "P2718", "P2873", "P9805"]
+    sources:
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+      - url: "https://mibultimate.com/firmware"
+      - url: "https://mibvault.com/files/MH2P%20-%20ALPINE/AUDI/EU"
+    checked: 2026-12-16
+    todo: "Listing only. Stock manifest, hardware eligibility, integrity and firmware media are unconfirmed."
+  - pattern: MH2p_ER_VWG33
+    family: mib2_high_plus
+    supplier: alpine
+    region: ER
+    brand: VWG33
+    builds: ["P2481", "P2499", "P2648", "P2665", "P2838", "P2869", "P2876"]
+    sources:
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+      - url: "https://mibultimate.com/firmware"
+      - url: "https://mibvault.com/files/MH2P%20-%20ALPINE/VW"
+    checked: 2026-12-16
+    todo: "Listing only. Stock manifest, hardware eligibility, integrity and firmware media are unconfirmed."
+  - pattern: MH2p_ER_VWG36
+    family: mib2_high_plus
+    supplier: alpine
+    region: ER
+    brand: VWG36
+    builds: ["P2481", "P2499", "P2677", "P2828", "P2838", "P2853", "P2869"]
+    sources:
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+      - url: "https://mibultimate.com/firmware"
+      - url: "https://mibvault.com/files/MH2P%20-%20ALPINE/VW"
+    checked: 2026-12-16
+    todo: "Listing only. Stock manifest, hardware eligibility, integrity and firmware media are unconfirmed."
+  - pattern: MH2p_KR_VWG36
+    family: mib2_high_plus
+    supplier: alpine
+    region: KR
+    brand: VWG36
+    builds: ["P2650"]
+    sources:
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+      - url: "https://mibultimate.com/firmware"
+    checked: 2026-12-16
+    todo: "Listing only. Stock manifest, hardware eligibility, integrity and firmware media are unconfirmed."
+  - pattern: MH2p_US_AU
+    family: mib2_high_plus
+    supplier: alpine
+    region: US
+    brand: AU
+    builds: ["P2711", "P2873"]
+    sources:
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+      - url: "https://mibultimate.com/firmware"
+      - url: "https://mibvault.com/files/MH2P%20-%20ALPINE/AUDI/US"
+    checked: 2026-12-16
+    todo: "Listing only. Stock manifest, hardware eligibility, integrity and firmware media are unconfirmed."
+  - pattern: MH2p_US_AUG33
+    family: mib2_high_plus
+    supplier: alpine
+    region: US
+    brand: AUG33
+    builds: ["P2711", "P2873"]
+    sources:
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+      - url: "https://mibultimate.com/firmware"
+      - url: "https://mibvault.com/files/MH2P%20-%20ALPINE/AUDI/US"
+    checked: 2026-12-16
+    todo: "Listing only. Stock manifest, hardware eligibility, integrity and firmware media are unconfirmed."
+  - pattern: MH2p_US_AUG35
+    family: mib2_high_plus
+    supplier: alpine
+    region: US
+    brand: AUG35
+    builds: ["P2711", "P2873"]
+    sources:
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+      - url: "https://mibultimate.com/firmware"
+      - url: "https://mibvault.com/files/MH2P%20-%20ALPINE/AUDI/US"
+    checked: 2026-12-16
+    todo: "Listing only. Stock manifest, hardware eligibility, integrity and firmware media are unconfirmed."
+builds:
+  - train: MH2p_AS_AU
+    kind: P
+    number: "2711"
+    mu_version: MU2711
+    sources:
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+      - url: "https://mibultimate.com/firmware"
+      - url: "https://mibvault.com/files/MH2P%20-%20ALPINE/AUDI/AS"
+    checked: 2026-12-16
+    verified: false
+    firmware:
+      archive_size: "2.5 GB"
+  - train: MH2p_AS_AU
+    kind: P
+    number: "2873"
+    sources:
+      - url: "https://mibvault.com/files/MH2P%20-%20ALPINE/AUDI/AS"
+    checked: 2026-12-16
+    verified: false
+    firmware:
+      archive_size: "2.1 GB"
+  - train: MH2p_AS_AUG33
+    kind: P
+    number: "2711"
+    mu_version: MU2711
+    sources:
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+      - url: "https://mibultimate.com/firmware"
+      - url: "https://mibvault.com/files/MH2P%20-%20ALPINE/AUDI/AS"
+    checked: 2026-12-16
+    verified: false
+    firmware:
+      archive_size: "1.4 GB"
+  - train: MH2p_AS_AUG33
+    kind: P
+    number: "2873"
+    software_part_number: 4K0906961AA
+    sources:
+      - url: "https://mibvault.com/files/MH2P%20-%20ALPINE/AUDI/AS"
+    checked: 2026-12-16
+    verified: false
+    firmware:
+      archive_size: "2.2 GB"
+  - train: MH2p_AS_AUG35
+    kind: P
+    number: "2487"
+    mu_version: MU2487
+    sources:
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+      - url: "https://mibultimate.com/firmware"
+    checked: 2026-12-16
+    verified: false
+    firmware: {}
+  - train: MH2p_AS_AUG35
+    kind: P
+    number: "2711"
+    mu_version: MU2711
+    sources:
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+      - url: "https://mibultimate.com/firmware"
+      - url: "https://mibvault.com/files/MH2P%20-%20ALPINE/AUDI/AS"
+    checked: 2026-12-16
+    verified: false
+    firmware:
+      archive_size: "3.9 GB"
+  - train: MH2p_AS_AUG35
+    kind: P
+    number: "2873"
+    software_part_number: 4K0906961AD
+    sources:
+      - url: "https://mibvault.com/files/MH2P%20-%20ALPINE/AUDI/AS"
+    checked: 2026-12-16
+    verified: false
+    firmware:
+      archive_size: "3.6 GB"
+  - train: MH2p_CN_VWG33
+    kind: P
+    number: "2497"
+    mu_version: MU2497
+    software_part_number: 3G0919360EJ
+    sources:
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+      - url: "https://mibultimate.com/firmware"
+      - url: "https://mibvault.com/files/MH2P%20-%20ALPINE/VW"
+    checked: 2026-12-16
+    verified: false
+    firmware:
+      archive_size: "2.3 GB"
+  - train: MH2p_CN_VWG36
+    kind: P
+    number: "2497"
+    mu_version: MU2497
+    software_part_number: 3G0919360EK
+    sources:
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+      - url: "https://mibultimate.com/firmware"
+      - url: "https://mibvault.com/files/MH2P%20-%20ALPINE/VW"
+    checked: 2026-12-16
+    verified: false
+    firmware:
+      archive_size: "2.5 GB"
+  - train: MH2p_ER_AU
+    kind: K
+    number: "2716"
+    mu_version: MU2716
+    sources:
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+      - url: "https://mibultimate.com/firmware"
+    checked: 2026-12-16
+    verified: false
+    firmware: {}
+  - train: MH2p_ER_AU
+    kind: P
+    number: "2711"
+    software_part_number: 4K0906961
+    sources:
+      - url: "https://mibvault.com/files/MH2P%20-%20ALPINE/AUDI/EU"
+    checked: 2026-12-16
+    verified: false
+    firmware:
+      archive_size: "3.4 GB"
+  - train: MH2p_ER_AU
+    kind: P
+    number: "2718"
+    sources:
+      - url: "https://mibvault.com/files/MH2P%20-%20ALPINE/AUDI/EU"
+    checked: 2026-12-16
+    verified: false
+    firmware:
+      archive_size: "3.4 GB"
+  - train: MH2p_ER_AU
+    kind: P
+    number: "2873"
+    software_part_number: 4K0906961P
+    sources:
+      - url: "https://mibvault.com/files/MH2P%20-%20ALPINE/AUDI/EU"
+    checked: 2026-12-16
+    verified: false
+    firmware:
+      archive_size: "3.4 GB"
+  - train: MH2p_ER_AUG33
+    kind: P
+    number: "2711"
+    mu_version: MU2711
+    sources:
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+      - url: "https://mibultimate.com/firmware"
+      - url: "https://mibvault.com/files/MH2P%20-%20ALPINE/AUDI/EU"
+    checked: 2026-12-16
+    verified: false
+    firmware:
+      archive_size: "3.6 GB"
+  - train: MH2p_ER_AUG33
+    kind: P
+    number: "2873"
+    sources:
+      - url: "https://mibvault.com/files/MH2P%20-%20ALPINE/AUDI/EU"
+    checked: 2026-12-16
+    verified: false
+    firmware:
+      archive_size: "3.3 GB"
+  - train: MH2p_ER_AUG33
+    kind: P
+    number: "9815"
+    mu_version: MU9815
+    sources:
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+      - url: "https://mibultimate.com/firmware"
+    checked: 2026-12-16
+    verified: false
+    firmware: {}
+  - train: MH2p_ER_AUG35
+    kind: K
+    number: "2470"
+    mu_version: MU0105
+    sources:
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+      - url: "https://mibultimate.com/firmware"
+    checked: 2026-12-16
+    verified: false
+    firmware: {}
+  - train: MH2p_ER_AUG35
+    kind: K
+    number: "2716"
+    mu_version: MU2716
+    sources:
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+      - url: "https://mibultimate.com/firmware"
+    checked: 2026-12-16
+    verified: false
+    firmware: {}
+  - train: MH2p_ER_AUG35
+    kind: P
+    number: "2711"
+    mu_version: MU2711
+    sources:
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+      - url: "https://mibultimate.com/firmware"
+      - url: "https://mibvault.com/files/MH2P%20-%20ALPINE/AUDI/EU"
+    checked: 2026-12-16
+    verified: false
+    firmware:
+      archive_size: "4.4 GB"
+  - train: MH2p_ER_AUG35
+    kind: P
+    number: "2718"
+    mu_version: MU2711
+    sources:
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+      - url: "https://mibultimate.com/firmware"
+      - url: "https://mibvault.com/files/MH2P%20-%20ALPINE/AUDI/EU"
+    checked: 2026-12-16
+    verified: false
+    firmware:
+      archive_size: "4.4 GB"
+  - train: MH2p_ER_AUG35
+    kind: P
+    number: "2873"
+    mu_version: MU2873
+    sources:
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+      - url: "https://mibultimate.com/firmware"
+      - url: "https://mibvault.com/files/MH2P%20-%20ALPINE/AUDI/EU"
+    checked: 2026-12-16
+    verified: false
+    firmware:
+      archive_size: "4.4 GB"
+  - train: MH2p_ER_AUG35
+    kind: P
+    number: "9805"
+    mu_version: MU9805
+    sources:
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+      - url: "https://mibultimate.com/firmware"
+    checked: 2026-12-16
+    verified: false
+    firmware: {}
+  - train: MH2p_ER_VWG33
+    kind: P
+    number: "2481"
+    mu_version: MU2481
+    software_part_number: 3G0919360DR
+    sources:
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+      - url: "https://mibultimate.com/firmware"
+      - url: "https://mibvault.com/files/MH2P%20-%20ALPINE/VW"
+    checked: 2026-12-16
+    verified: false
+    firmware:
+      archive_size: "2.8 GB"
+  - train: MH2p_ER_VWG33
+    kind: P
+    number: "2499"
+    mu_version: MU2499
+    software_part_number: 3G0919360ER
+    sources:
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+      - url: "https://mibultimate.com/firmware"
+      - url: "https://mibvault.com/files/MH2P%20-%20ALPINE/VW"
+    checked: 2026-12-16
+    verified: false
+    firmware:
+      archive_size: "2.8 GB"
+  - train: MH2p_ER_VWG33
+    kind: P
+    number: "2648"
+    mu_version: MU2648
+    sources:
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+      - url: "https://mibultimate.com/firmware"
+    checked: 2026-12-16
+    verified: false
+    firmware: {}
+  - train: MH2p_ER_VWG33
+    kind: P
+    number: "2665"
+    mu_version: MU2665
+    sources:
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+      - url: "https://mibultimate.com/firmware"
+    checked: 2026-12-16
+    verified: false
+    firmware: {}
+  - train: MH2p_ER_VWG33
+    kind: P
+    number: "2838"
+    mu_version: MU2838
+    software_part_number: 3G0919360LH
+    sources:
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+      - url: "https://mibultimate.com/firmware"
+      - url: "https://mibvault.com/files/MH2P%20-%20ALPINE/VW"
+    checked: 2026-12-16
+    verified: false
+    firmware:
+      archive_size: "2.7 GB"
+  - train: MH2p_ER_VWG33
+    kind: P
+    number: "2869"
+    sources:
+      - url: "https://mibvault.com/files/MH2P%20-%20ALPINE/VW"
+    checked: 2026-12-16
+    verified: false
+    firmware:
+      archive_size: "2.6 GB"
+  - train: MH2p_ER_VWG33
+    kind: P
+    number: "2876"
+    mu_version: MU2876
+    sources:
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+      - url: "https://mibultimate.com/firmware"
+    checked: 2026-12-16
+    verified: false
+    firmware: {}
+  - train: MH2p_ER_VWG36
+    kind: P
+    number: "2481"
+    software_part_number: 3G0919360DS
+    sources:
+      - url: "https://mibvault.com/files/MH2P%20-%20ALPINE/VW"
+    checked: 2026-12-16
+    verified: false
+    firmware:
+      archive_size: "3.0 GB"
+  - train: MH2p_ER_VWG36
+    kind: P
+    number: "2499"
+    mu_version: MU2499
+    software_part_number: 3G0919360EN
+    sources:
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+      - url: "https://mibultimate.com/firmware"
+      - url: "https://mibvault.com/files/MH2P%20-%20ALPINE/VW"
+    checked: 2026-12-16
+    verified: false
+    firmware:
+      archive_size: "3.0 GB"
+  - train: MH2p_ER_VWG36
+    kind: P
+    number: "2677"
+    mu_version: MU2677
+    sources:
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+      - url: "https://mibultimate.com/firmware"
+    checked: 2026-12-16
+    verified: false
+    firmware: {}
+  - train: MH2p_ER_VWG36
+    kind: P
+    number: "2828"
+    mu_version: MU2828
+    sources:
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+      - url: "https://mibultimate.com/firmware"
+    checked: 2026-12-16
+    verified: false
+    firmware: {}
+  - train: MH2p_ER_VWG36
+    kind: P
+    number: "2838"
+    mu_version: MU2838
+    software_part_number: 3G0919360LG
+    sources:
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+      - url: "https://mibultimate.com/firmware"
+      - url: "https://mibvault.com/files/MH2P%20-%20ALPINE/VW"
+    checked: 2026-12-16
+    verified: false
+    firmware:
+      archive_size: "2.7 GB"
+  - train: MH2p_ER_VWG36
+    kind: P
+    number: "2853"
+    mu_version: MU2853
+    sources:
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+      - url: "https://mibultimate.com/firmware"
+    checked: 2026-12-16
+    verified: false
+    firmware: {}
+  - train: MH2p_ER_VWG36
+    kind: P
+    number: "2869"
+    mu_version: MU2869
+    sources:
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+      - url: "https://mibultimate.com/firmware"
+      - url: "https://mibvault.com/files/MH2P%20-%20ALPINE/VW"
+    checked: 2026-12-16
+    verified: false
+    firmware:
+      archive_size: "2.7 GB"
+  - train: MH2p_KR_VWG36
+    kind: P
+    number: "2650"
+    mu_version: MU2650
+    sources:
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+      - url: "https://mibultimate.com/firmware"
+    checked: 2026-12-16
+    verified: false
+    firmware: {}
+  - train: MH2p_US_AU
+    kind: P
+    number: "2711"
+    mu_version: MU2711
+    sources:
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+      - url: "https://mibultimate.com/firmware"
+      - url: "https://mibvault.com/files/MH2P%20-%20ALPINE/AUDI/US"
+    checked: 2026-12-16
+    verified: false
+    firmware:
+      archive_size: "1.1 GB"
+      transitions:
+        - to: P2873
+          status: blocked
+          reason: "US bulletin 2068233 requires vehicle-specific eligibility. Train and MU alone cannot establish the applicable media or service campaigns."
+          checked: 2026-12-16
+          sources:
+            - url: https://dot.report/bulletins/MC-11020375-0001.pdf
+      notice:
+        en: "Audi US software 2873 depends on the vehicle, equipment and completed service campaigns. Ask Audi to check eligibility."
+        uk: "Для ПЗ 2873 у США Audi враховує модель, комплектацію й виконані сервісні кампанії. Уточніть сумісність в Audi."
+  - train: MH2p_US_AU
+    kind: P
+    number: "2873"
+    sources:
+      - url: "https://mibvault.com/files/MH2P%20-%20ALPINE/AUDI/US"
+    checked: 2026-12-16
+    verified: false
+    firmware:
+      archive_size: "1.7 GB"
+  - train: MH2p_US_AUG33
+    kind: P
+    number: "2711"
+    mu_version: MU2711
+    sources:
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+      - url: "https://mibultimate.com/firmware"
+      - url: "https://mibvault.com/files/MH2P%20-%20ALPINE/AUDI/US"
+    checked: 2026-12-16
+    verified: false
+    todo: "The 144 KB RAR listing is insufficient evidence of a full package."
+    firmware:
+      transitions:
+        - to: P2873
+          status: blocked
+          reason: "US bulletin 2068233 requires vehicle-specific eligibility. Train and MU alone cannot establish the applicable media or service campaigns."
+          checked: 2026-12-16
+          sources:
+            - url: https://dot.report/bulletins/MC-11020375-0001.pdf
+      notice:
+        en: "Audi US software 2873 depends on the vehicle, equipment and completed service campaigns. Ask Audi to check eligibility."
+        uk: "Для ПЗ 2873 у США Audi враховує модель, комплектацію й виконані сервісні кампанії. Уточніть сумісність в Audi."
+  - train: MH2p_US_AUG33
+    kind: P
+    number: "2873"
+    sources:
+      - url: "https://mibvault.com/files/MH2P%20-%20ALPINE/AUDI/US"
+    checked: 2026-12-16
+    verified: false
+    firmware:
+      archive_size: "1.7 GB"
+  - train: MH2p_US_AUG35
+    kind: P
+    number: "2711"
+    mu_version: MU2711
+    sources:
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+      - url: "https://mibultimate.com/firmware"
+      - url: "https://mibvault.com/files/MH2P%20-%20ALPINE/AUDI/US"
+    checked: 2026-12-16
+    verified: false
+    todo: "The 4K0906961H and zFAS 4K0906961J listings differ, with an additional 153 KB RAR. No unique media identifier."
+    firmware:
+      transitions:
+        - to: P2873
+          status: blocked
+          reason: "US bulletin 2068233 requires vehicle-specific eligibility. Train and MU alone cannot establish the applicable media or service campaigns."
+          checked: 2026-12-16
+          sources:
+            - url: https://dot.report/bulletins/MC-11020375-0001.pdf
+      notice:
+        en: "Audi US software 2873 depends on the vehicle, equipment and completed service campaigns. Ask Audi to check eligibility."
+        uk: "Для ПЗ 2873 у США Audi враховує модель, комплектацію й виконані сервісні кампанії. Уточніть сумісність в Audi."
+  - train: MH2p_US_AUG35
+    kind: P
+    number: "2873"
+    sources:
+      - url: "https://mibvault.com/files/MH2P%20-%20ALPINE/AUDI/US"
+    checked: 2026-12-16
+    verified: false
+    firmware:
+      archive_size: "2.8 GB"

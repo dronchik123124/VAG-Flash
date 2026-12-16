@@ -176,7 +176,9 @@
     "drive_max": "Up to {size}",
     "goals_none": "The catalog has nothing to prepare for this unit yet.",
     "goal_activation": "Function activation",
-    "goal_activation_hint": "Install a third-party package that unlocks unit functions (such as CarPlay). VAG Flash delivers the package and links its instructions; it never writes the codes itself."
+    "goal_activation_hint": "Install a third-party package that unlocks unit functions (such as CarPlay). VAG Flash delivers the package and links its instructions; it never writes the codes itself.",
+    "alpine_unavailable": "MH2p firmware is unavailable. The original manifest, hardware compatibility and media requirements are unconfirmed. Maps and ModKit are separate packages.",
+    "mirror_size": "About {size} on the mirror"
   },
   "history": {
     "title": "History",

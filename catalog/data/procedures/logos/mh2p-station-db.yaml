@@ -74,4 +74,4 @@ sources:
   - source: mibwiki_mirror
     url: https://github.com/LateAlways/mibwiki-mirror/blob/main/docs/General%20information/Useful%20documents/Key%20combinations%20and%20shortcuts/index.md
 checked: 2026-12-11
-todo: "No package builds this card yet: the station database builder (vagflash-content, 320 by 240 for MH2p) has no Prepare flow, and the LawPaul ModKit has no RSDB screen. The menu entries are the labels in q3t_rsdb.esd; the GEM screen name is RSDB Q3Team. Restore is our reading of the two scripts. Not tried on a unit."
+todo: "Prepare supports the local backup. Confirm the database filename on the Q3Team unit. The LawPaul ModKit has no RSDB screen. The menu entries are the labels in q3t_rsdb.esd; the GEM screen name is RSDB Q3Team. Restore is our reading of the two scripts. Not tried on a unit."

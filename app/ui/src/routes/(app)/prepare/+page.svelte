@@ -203,6 +203,9 @@
       <h2 id="goals-title">
         {car ? m['prepare.goals_title_car']({ car: car.name }) : m['prepare.goals_title']()}
       </h2>
+      {#if prepare.alpineFirmwareUnavailable}
+        <Alert tone="info" title={m['prepare.alpine_unavailable']()} />
+      {/if}
       {#if prepare.goalsBlocked}
         <Alert
           tone="info"

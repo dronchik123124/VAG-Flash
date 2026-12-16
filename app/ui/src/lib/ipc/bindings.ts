@@ -602,6 +602,7 @@ export type GoalsView_Deserialize = {
 	 *  unsupported supplier.
 	 */
 	blocked?: CommandError | null,
+	alpine_firmware_unavailable: boolean,
 };
 
 /**  The goals the Goals step offers for a car. */
@@ -613,6 +614,7 @@ export type GoalsView_Serialize = {
 	 *  unsupported supplier.
 	 */
 	blocked: CommandError | null,
+	alpine_firmware_unavailable: boolean,
 };
 
 export type GuideLanguage = "en" | "uk";

@@ -606,15 +606,25 @@ impl Train {
         let at = rest.iter().rposition(|b| Build::parse(b).is_some());
         let owned = |parts: &[&str]| parts.iter().map(|s| (*s).to_owned()).collect();
         match at {
-            Some(at) => Self {
-                prefix,
-                region,
-                brand: None,
-                platform: None,
-                raw: owned(&rest[..at]),
-                build: Build::parse(rest[at]),
-                tail: owned(&rest[at + 1..]),
-            },
+            Some(at) => {
+                let brand = match (&prefix, &rest[..at]) {
+                    (Prefix::Mh2p, [variant]) if region.is_some() => BrandVariant::parse(variant),
+                    _ => None,
+                };
+                Self {
+                    prefix,
+                    region,
+                    raw: if brand.is_some() {
+                        Vec::new()
+                    } else {
+                        owned(&rest[..at])
+                    },
+                    brand,
+                    platform: None,
+                    build: Build::parse(rest[at]),
+                    tail: owned(&rest[at + 1..]),
+                }
+            }
             None => Self {
                 prefix,
                 region,

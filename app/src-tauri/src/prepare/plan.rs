@@ -181,6 +181,7 @@ pub struct GoalsView {
     /// Why nothing can be offered for this unit at all, for example an
     /// unsupported supplier.
     pub blocked: Option<CommandError>,
+    pub alpine_firmware_unavailable: bool,
 }
 
 const ALL_GOALS: [Goal; 8] = [
@@ -206,6 +207,7 @@ pub fn goals_for(content: &Content, car: &Car, expert: bool) -> GoalsView {
         return GoalsView {
             available: vec![Goal::Activation],
             blocked: None,
+            alpine_firmware_unavailable: false,
         };
     }
     let mut available = Vec::new();
@@ -214,6 +216,7 @@ pub fn goals_for(content: &Content, car: &Car, expert: bool) -> GoalsView {
             continue;
         }
         match plan_for(content, car, &[goal], expert) {
+            Ok(plan) if goal == Goal::Firmware && plan.recipe.packages.is_empty() => {}
             Ok(_) => available.push(goal),
             Err(error) => match error.code.as_str() {
                 "recipe_needs_mu_version"
@@ -227,6 +230,7 @@ pub fn goals_for(content: &Content, car: &Car, expert: bool) -> GoalsView {
                     return GoalsView {
                         available: Vec::new(),
                         blocked: Some(error),
+                        alpine_firmware_unavailable: false,
                     };
                 }
                 _ => {}
@@ -236,6 +240,8 @@ pub fn goals_for(content: &Content, car: &Car, expert: bool) -> GoalsView {
     GoalsView {
         available,
         blocked: None,
+        alpine_firmware_unavailable: unit_of(car)
+            .is_ok_and(|u| u.train.supplier() == Supplier::Alpine),
     }
 }
 

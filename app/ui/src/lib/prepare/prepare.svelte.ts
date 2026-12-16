@@ -74,6 +74,7 @@ class PrepareState {
   /** Goals the catalog has something for on this car's unit; null while loading. */
   goalOptions = $state<Goal[] | null>(null);
   /** Why no goal can be offered for this unit at all. */
+  alpineFirmwareUnavailable = $state(false);
   goalsBlocked = $state<IpcError | null>(null);
   recipe = $state<RecipeView | null>(null);
   planning = $state(false);
@@ -109,6 +110,9 @@ class PrepareState {
     this.step = 'unit';
     this.carId = null;
     this.goals = [];
+    this.goalOptions = null;
+    this.goalsBlocked = null;
+    this.alpineFirmwareUnavailable = false;
     this.recipe = null;
     this.error = null;
     this.job = null;
@@ -123,6 +127,7 @@ class PrepareState {
   /** Asks the backend which goals fit the chosen car and drops the others. */
   async loadGoals(): Promise<void> {
     const carId = this.carId;
+    this.alpineFirmwareUnavailable = false;
     this.goalOptions = null;
     this.goalsBlocked = null;
     if (!inTauri || carId === null) return;
@@ -130,6 +135,7 @@ class PrepareState {
       const view = unwrap(await commands.prepareGoals(carId));
       if (this.carId !== carId) return;
       this.goalOptions = view.available;
+      this.alpineFirmwareUnavailable = view.alpine_firmware_unavailable;
       this.goalsBlocked = view.blocked ? new IpcError(view.blocked) : null;
       this.goals = this.goals.filter((g) => view.available.includes(g));
     } catch (error) {
