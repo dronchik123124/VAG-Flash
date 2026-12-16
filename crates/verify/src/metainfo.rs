@@ -210,6 +210,31 @@ impl Metainfo {
         Ok(Self::parse(&String::from_utf8_lossy(&bytes)))
     }
 
+    /// The checksum excludes its whole line, including its original line ending.
+    /// Hash the original bytes so neither CRLF nor non-UTF8 comments are changed.
+    pub fn valid_metafile_checksum(&self, bytes: &[u8]) -> bool {
+        let mut fields = self
+            .sections
+            .iter()
+            .flat_map(|s| &s.entries)
+            .filter(|e| e.key.eq_ignore_ascii_case("MetafileChecksum"));
+        let Some(field) = fields.next() else {
+            return true;
+        };
+        if fields.next().is_some() {
+            return false;
+        }
+        let mut hash = Sha1::new();
+        for (i, line) in bytes.split_inclusive(|b| *b == b'\n').enumerate() {
+            if i + 1 != field.line {
+                hash.update(line);
+            }
+        }
+        field
+            .value
+            .eq_ignore_ascii_case(&crate::hex(&hash.finalize()))
+    }
+
     pub fn sections(&self) -> &[Section] {
         &self.sections
     }
@@ -1087,6 +1112,20 @@ mod tests {
             Metainfo::parse("[common]\n").check_name("MHI2_ER_VWG11_P4364"),
             NameCheck::NoRelease
         );
+    }
+
+    #[test]
+    fn optional_metafile_checksum_preserves_line_endings_and_rejects_duplicates() {
+        for newline in ["\n", "\r\n"] {
+            let body = format!("[common]{newline}release=test{newline}");
+            let hash = crate::hex(&Sha1::digest(body.as_bytes()));
+            let field = format!("MetafileChecksum = \"{hash}\"{newline}");
+            let valid = format!("{body}{field}");
+            let ok = |s: &str| Metainfo::parse(s).valid_metafile_checksum(s.as_bytes());
+            assert!(ok(&body) && ok(&valid));
+            assert!(!ok(&valid.replace("test", "other")));
+            assert!(!ok(&format!("{valid}{field}")));
+        }
     }
 
     #[test]
