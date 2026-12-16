@@ -305,10 +305,9 @@ impl Cache {
         let size = file_len(src)
             .ok_or_else(|| io_err(src)(std::io::Error::from(std::io::ErrorKind::NotFound)))?;
         let target = self.root.join(blob_rel(sha256, file));
-        if file_len(&target) == Some(size) {
-            // Same content already stored, for another package or by a write the index never saw.
-            fs::remove_file(src).map_err(io_err(src))?;
-        } else {
+        // A same-size blob can have been damaged since its last import.
+        // Replace it with the freshly checked bytes, including on retries.
+        if src != target {
             let dir = target.parent().unwrap_or(&self.root);
             fs::create_dir_all(dir).map_err(io_err(dir))?;
             move_file(src, &target)?;
@@ -609,6 +608,21 @@ mod tests {
         assert!(!src.exists());
         let usage = cache.usage();
         assert_eq!((usage.bytes, usage.orphaned_bytes), (4, 0));
+    }
+
+    #[test]
+    fn repeat_import_repairs_same_size_damage() {
+        let (root, scratch) = setup();
+        let (mut cache, _) = Cache::open(root.path()).unwrap();
+        let insert = |cache: &mut Cache| {
+            let src = source(scratch.path(), "a.bin", b"good");
+            cache.insert("p", "a.bin", &src, &sha(b"good")).unwrap()
+        };
+        let entry = insert(&mut cache);
+        fs::write(cache.path_of(&entry), b"oops").unwrap();
+        insert(&mut cache);
+        assert_eq!(fs::read(cache.path_of(&entry)).unwrap(), b"good");
+        assert_eq!(cache.entries().len(), 1);
     }
 
     #[test]

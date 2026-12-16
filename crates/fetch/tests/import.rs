@@ -326,3 +326,24 @@ async fn selection_never_scans_downloads_and_rechecks_a_replacement() {
         }
     )));
 }
+
+#[tokio::test(flavor = "multi_thread")]
+async fn interrupted_browser_download_resumes_only_after_final_rename() {
+    let dir = tempfile::tempdir().unwrap();
+    let bytes = data(24);
+    let opts = || options(dir.path(), None, Some(sha(&bytes)));
+    let part = dir.path().join("fw.zip.crdownload");
+    let (handle, tx, events) = start(opts());
+    wait_for(&events, |e| *e == ImportEvent::Waiting).await;
+    std::fs::write(&part, &bytes[..8192]).unwrap();
+    wait_for(&events, |e| matches!(e, ImportEvent::Downloading { .. })).await;
+    tx.send(Command::Cancel).await.unwrap();
+    assert!(matches!(finish(handle).await, Err(ImportError::Cancelled)));
+    let (handle, _tx, events) = start(opts());
+    wait_for(&events, |e| *e == ImportEvent::Waiting).await;
+    std::fs::write(&part, &bytes).unwrap();
+    sleep(220).await;
+    assert!(!handle.is_finished());
+    std::fs::rename(part, dir.path().join("fw.zip")).unwrap();
+    assert!(finish(handle).await.unwrap().verified);
+}
