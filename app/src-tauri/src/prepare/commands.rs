@@ -71,6 +71,22 @@ pub fn job<R: Runtime>(app: &AppHandle<R>, id: &str) -> CommandResult<JobRecord>
     state(app)?.store.get(id)
 }
 
+pub(crate) fn save_inspection<R: Runtime>(
+    app: &AppHandle<R>,
+    id: &str,
+    digest: String,
+    bytes: u64,
+) -> CommandResult<()> {
+    state(app)?.store.update(id, |r| {
+        if r.stage != PrepareStage::Download || r.outcome.is_some() {
+            return Err(CommandError::new("prepare_stage_not_ready"));
+        }
+        r.firmware_inspection = Some((digest, bytes));
+        Ok(())
+    })?;
+    Ok(())
+}
+
 fn catalog<R: Runtime>(app: &AppHandle<R>) -> CommandResult<Arc<Catalog>> {
     app.try_state::<CatalogState>()
         .map(|c| c.catalog())
@@ -122,8 +138,9 @@ pub fn prepare_plan<R: Runtime>(
 ) -> CommandResult<RecipeView> {
     let expert = crate::settings::expert(&app);
     let catalog = catalog(&app)?;
-    let planned = plan_for(&catalog.content, &car(&app, &car_id)?, &goals, expert)?;
-    Ok(recipe_view(&planned, &catalog.content))
+    let car = car(&app, &car_id)?;
+    let planned = plan_for(&catalog.content, &car, &goals, expert)?;
+    Ok(recipe_view(&planned, &catalog.content, &car.train))
 }
 
 /// Creates the job when the user presses Start.
@@ -160,6 +177,7 @@ pub fn prepare_start<R: Runtime>(
 #[specta::specta]
 pub fn prepare_get<R: Runtime>(app: AppHandle<R>, job_id: String) -> CommandResult<JobView> {
     let record = state(&app)?.store.get(&job_id)?;
+    validate_firmware(&app, &record)?;
     Ok(record.view(&catalog(&app)?.content))
 }
 
@@ -269,6 +287,26 @@ fn advance_after_downloads(record: &mut JobRecord) {
     }
 }
 
+async fn cached_files<R: Runtime>(
+    app: &AppHandle<R>,
+    record: &JobRecord,
+    catalog: Arc<Catalog>,
+) -> CommandResult<(Vec<super::record::FileRecord>, Vec<super::fetch::Missing>)> {
+    let (root, _) = cache::root(app)?;
+    let cache = {
+        let lock = app.state::<CacheLock>();
+        let _guard = lock.lock();
+        Cache::open(&root).map_err(|e| cache_error(&e))?.0
+    };
+    let failures = state(app)?
+        .failures
+        .lock()
+        .unwrap_or_else(|e| e.into_inner())
+        .clone();
+    let snapshot = record.clone();
+    blocking(move || check_cache(&snapshot, &catalog.content, &cache, &failures)).await
+}
+
 /// Reuses cached files and downloads the rest, one file at a time. Files
 /// that need the browser come back in `pending`; the wizard imports them
 /// and calls [`prepare_refresh_files`].
@@ -290,16 +328,21 @@ pub async fn prepare_download<R: Runtime>(
     let cache_lock = app.state::<CacheLock>();
 
     let record = state.store.get(&job_id)?;
-    let (present, missing) = {
-        let _guard = cache_lock.lock();
-        let (cache, _) = Cache::open(&root).map_err(|e| cache_error(&e))?;
-        let failures = state.failures.lock().unwrap_or_else(|e| e.into_inner());
-        check_cache(&record, &catalog.content, &cache, &failures)?
-    };
+    if record.stage != PrepareStage::Download {
+        return Err(CommandError::new("prepare_stage_not_ready"));
+    }
+    validate_firmware(&app, &record)?;
+    let (present, missing) = cached_files(&app, &record, catalog.clone()).await?;
     state.store.update(&job_id, |r| {
-        for file in present {
-            r.record_file(file);
+        if r.stage != PrepareStage::Download {
+            return Err(CommandError::new("prepare_stage_not_ready"));
         }
+        r.files.retain(|file| {
+            !record
+                .wanted_files()
+                .any(|(package, name)| file.package == package && file.name == name)
+        });
+        r.files.extend(present);
         advance_after_downloads(r);
         Ok(())
     })?;
@@ -406,25 +449,28 @@ pub fn prepare_cancel<R: Runtime>(app: AppHandle<R>) -> CommandResult<()> {
 /// Records files that reached the cache another way, such as a browser import.
 #[tauri::command]
 #[specta::specta]
-pub fn prepare_refresh_files<R: Runtime>(
+pub async fn prepare_refresh_files<R: Runtime>(
     app: AppHandle<R>,
     job_id: String,
 ) -> CommandResult<JobView> {
     let catalog = catalog(&app)?;
     let state = state(&app)?;
-    let (root, _) = cache::root(&app)?;
-    let present = {
-        let lock = app.state::<CacheLock>();
-        let _guard = lock.lock();
-        let (cache, _) = Cache::open(&root).map_err(|e| cache_error(&e))?;
-        let record = state.store.get(&job_id)?;
-        let failures = state.failures.lock().unwrap_or_else(|e| e.into_inner());
-        check_cache(&record, &catalog.content, &cache, &failures)?.0
-    };
+    let record = state.store.get(&job_id)?;
+    if record.stage != PrepareStage::Download {
+        return Err(CommandError::new("prepare_stage_not_ready"));
+    }
+    validate_firmware(&app, &record)?;
+    let present = cached_files(&app, &record, catalog.clone()).await?.0;
     let (_, record) = state.store.update(&job_id, |r| {
-        for file in present {
-            r.record_file(file);
+        if r.stage != PrepareStage::Download {
+            return Err(CommandError::new("prepare_stage_not_ready"));
         }
+        r.files.retain(|file| {
+            !record
+                .wanted_files()
+                .any(|(package, name)| file.package == package && file.name == name)
+        });
+        r.files.extend(present);
         advance_after_downloads(r);
         Ok(())
     })?;
@@ -496,6 +542,24 @@ async fn stage_for<R: Runtime>(
 ) -> CommandResult<Staged> {
     let catalog = catalog(app)?;
     let state = state(app)?;
+    if record.stage != PrepareStage::Drives
+        || !record.all_files_present()
+        || record.outcome.is_some()
+    {
+        return Err(CommandError::new("prepare_stage_not_ready"));
+    }
+    validate_firmware(app, record)?;
+    if record.goals.contains(&Goal::Toolbox) {
+        let fresh = plan_for(
+            &catalog.content,
+            &car(app, &record.car_id)?,
+            &record.goals,
+            record.expert,
+        )?;
+        if fresh.recipe.packages != record.plan.recipe.packages {
+            return Err(CommandError::new("firmware_job_changed"));
+        }
+    }
     if record.goals.contains(&Goal::Activation) {
         let train = vagflash_core::Train::parse(&record.train_before)
             .map_err(|_| CommandError::new("garage_invalid_train"))?;
@@ -574,6 +638,7 @@ pub async fn prepare_write_drive<R: Runtime>(
     let (root, _) = cache::root(&app)?;
     let dir = root.join(STAGING_DIR).join(&job_id).join(index.to_string());
     let staged = stage_for(&app, &record, index, dir.clone(), on_stage).await?;
+    validate_firmware(&app, &record)?;
     let confirm = Confirm {
         capacity_check: request.capacity_check,
         identity: request.identity.map(|i| Identity {
@@ -660,6 +725,9 @@ pub fn prepare_confirm_manual<R: Runtime>(
             .drives
             .get(index as usize)
             .ok_or_else(|| CommandError::new("prepare_unknown_drive"))?;
+        if super::plan::writable(planned) || r.stage != PrepareStage::Drives {
+            return Err(CommandError::new("prepare_stage_not_ready"));
+        }
         let label = planned.label.clone();
         after_drive(
             r,
@@ -689,6 +757,7 @@ pub fn prepare_steps<R: Runtime>(
     language: GuideLanguage,
 ) -> CommandResult<Vec<StepView>> {
     let record = state(&app)?.store.get(&job_id)?;
+    validate_firmware(&app, &record)?;
     steps(&record, &catalog(&app)?.content, language)
 }
 
@@ -760,15 +829,13 @@ pub fn prepare_report<R: Runtime>(app: AppHandle<R>, job_id: String) -> CommandR
     Ok(report(&record, &catalog(&app)?.content))
 }
 
-pub(crate) fn set_firmware_build<R: Runtime>(
+pub(crate) fn validate_firmware<R: Runtime>(
     app: &AppHandle<R>,
-    id: &str,
-    build: vagflash_core::Build,
+    record: &JobRecord,
 ) -> CommandResult<()> {
-    state(app)?.store.update(id, |r| {
-        r.plan.recipe.target_build = Some(build);
-        Ok(())
-    })?;
+    if record.has_firmware() {
+        record.validate_firmware(&catalog(app)?.content, &car(app, &record.car_id)?)?;
+    }
     Ok(())
 }
 

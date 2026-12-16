@@ -18,8 +18,13 @@
 </script>
 
 <div class="recipe">
+  {#if recipe.firmware_path.length > 0}
+    <p>{m['prepare.firmware_path']({ path: recipe.firmware_path.join(' → ') })}</p>
+  {/if}
   {#if recipe.target_build}
-    <p>{m['prepare.recipe_target_build']({ build: recipe.target_build })}</p>
+    <p>
+      {m['prepare.recipe_target_build']({ build: recipe.firmware_target ?? recipe.target_build })}
+    </p>
   {/if}
   {#each recipe.up_to_date as kind (kind)}
     <Alert tone="success" title={m['prepare.recipe_up_to_date']({ kind: kindLabel(kind) })} />
@@ -54,11 +59,13 @@
                 })}
               </span>
               <span>
-                {total.complete
-                  ? size(total.bytes)
-                  : total.bytes > 0
-                    ? m['prepare.size_at_least']({ size: size(total.bytes) })
-                    : m['prepare.size_unknown']()}
+                {pkg.kind === 'firmware' && recipe.firmware_size
+                  ? m['prepare.mirror_size']({ size: recipe.firmware_size })
+                  : total.complete
+                    ? size(total.bytes)
+                    : total.bytes > 0
+                      ? m['prepare.size_at_least']({ size: size(total.bytes) })
+                      : m['prepare.size_unknown']()}
               </span>
               {#if pkg.files.every((f) => f.checksum)}
                 <span>{m['prepare.recipe_checksum']()}</span>
@@ -94,7 +101,9 @@
               <span>
                 {drive.sizes_complete
                   ? m['prepare.drive_needs']({ size: size(drive.required_size) })
-                  : m['prepare.drive_needs_unknown']()}
+                  : drive.required_size > 0
+                    ? m['prepare.size_at_least']({ size: size(drive.required_size) })
+                    : m['prepare.drive_needs_unknown']()}
               </span>
               {#if drive.max_size != null}
                 <span>{m['prepare.drive_max']({ size: size(drive.max_size) })}</span>

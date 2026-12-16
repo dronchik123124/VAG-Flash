@@ -1152,7 +1152,7 @@ fn imported_firmware_is_bound_to_the_job_train_and_verified_before_writing() {
             "MST2_EU_VW_ZR_*",
             "MST2_EU_VW_ZR_P0490T",
             "abc",
-            Some("firmware_manifest"),
+            Some("recipe_no_upgrade_path"),
         ),
         (
             "MST2_EU_SK_ZR_*",
@@ -1174,13 +1174,13 @@ fn imported_firmware_is_bound_to_the_job_train_and_verified_before_writing() {
         ),
         (
             "MST2_EU_VW_ZR_*",
-            "MST2_EU_VW_ZR_P0369T",
+            "MST2_EU_VW_ZR_P0478T",
             "abc",
             Some("firmware_older"),
         ),
         (
             "MST2_EU_VW_ZR_*",
-            "MST2_EU_VW_ZR_P0350T",
+            "MST2_EU_VW_ZR_P0469T",
             "abc",
             Some("firmware_older"),
         ),
@@ -1192,7 +1192,7 @@ fn imported_firmware_is_bound_to_the_job_train_and_verified_before_writing() {
         ),
     ] {
         let meta = format!(
-            "[common]\nrelease={release}\nSupportedTrains={supported}\n[File]\nFileName=app.bin\nFileSize=3\nCheckSum=a9993e364706816aba3e25717850c26c9cd0d89d\n"
+            "[common]\nrelease={release}\nMUVersion=0480\nSupportedTrains={supported}\n[File]\nFileName=app.bin\nFileSize=3\nCheckSum=a9993e364706816aba3e25717850c26c9cd0d89d\n"
         );
         let zip = zip_of(&[
             ("folder/metainfo2.txt", meta.as_bytes()),
@@ -1216,6 +1216,69 @@ fn imported_firmware_is_bound_to_the_job_train_and_verified_before_writing() {
             "{result:?}"
         );
         assert_eq!(out.exists(), error.is_none());
+        if error.is_none() {
+            let staged = result.unwrap();
+            let tiny = drive(&env.root.join("too-small.img"), 1);
+            let err = drive_job(JobInput {
+                planned: &record.plan.media.drives[0],
+                drive: &tiny,
+                staged: &staged,
+                confirm: &Confirm::default(),
+                backup_markers: vec![],
+                saved_backup: None,
+                volume_id: 1,
+            })
+            .unwrap_err();
+            assert_eq!(err.code, "prepare_drive_too_small");
+            let blob = cache.path_of(cache.get(&pkg, &name).unwrap());
+            let mut changed = zip.clone();
+            changed[0] ^= 1;
+            std::fs::write(&blob, &changed).unwrap();
+            assert_eq!(
+                check_cache(&record, &content, &cache, &FailureLog::default())
+                    .unwrap()
+                    .1
+                    .len(),
+                1
+            );
+            assert_eq!(
+                stage_drive(
+                    &record.plan.media.drives[0],
+                    &record,
+                    &content,
+                    &cache,
+                    &out,
+                    &AtomicBool::new(false),
+                    &mut |_, _| {}
+                )
+                .unwrap_err()
+                .code,
+                "firmware_conflict"
+            );
+            std::fs::write(&path, &zip).unwrap();
+            cache.insert(&pkg, &name, &path, &sha(&zip)).unwrap();
+            assert_eq!(
+                check_cache(&record, &content, &cache, &FailureLog::default())
+                    .unwrap()
+                    .0
+                    .len(),
+                1
+            );
+            let mut old = record.clone();
+            old.train_before = "MST2_EU_VW_ZR_P0369T".into();
+            let err = stage_drive(
+                &old.plan.media.drives[0],
+                &old,
+                &content,
+                &cache,
+                &out,
+                &AtomicBool::new(false),
+                &mut |_, _| {},
+            )
+            .unwrap_err();
+            assert_eq!(err.code, "firmware_series");
+            assert!(!out.exists());
+        }
     }
     record.id = uuid::Uuid::new_v4().to_string();
     assert_eq!(

@@ -51,10 +51,18 @@
   const waiting = $derived(view.phase === 'waiting' || view.phase === 'downloading');
 </script>
 
-<section aria-labelledby="import-title" aria-busy={view.phase === 'checking'}>
+<section
+  aria-labelledby="import-title"
+  aria-busy={view.phase === 'checking' || view.phase === 'inspecting'}
+>
   <h2 id="import-title">{m['library.import_title']()}</h2>
 
-  {#if view.phase === 'done' && view.result}
+  {#if view.fallback && waiting}
+    <Alert tone="info" title={m['library.import_fallback']()} />
+  {/if}
+  {#if view.phase === 'inspecting'}
+    <p role="status">{m['library.import_inspecting']()}</p>
+  {:else if view.phase === 'done' && view.result}
     {#if view.result.verified}
       <Alert tone="success" title={m['library.import_done']({ name: view.result.file })} />
     {:else}

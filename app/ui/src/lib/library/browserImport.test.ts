@@ -51,3 +51,19 @@ describe('browser import view', () => {
     expect(view.result).toEqual(result);
   });
 });
+
+it('keeps the fallback visible and clears confirmation during archive inspection', () => {
+  const fallback = applyEvent(initialView('firmware.7z', null), { kind: 'fallback' });
+  const waiting = applyEvent(fallback, { kind: 'waiting' });
+  expect(waiting.fallback).toBe(true);
+  const question = applyEvent(waiting, {
+    kind: 'needs_confirmation',
+    name: 'stock.7z',
+    size: 1,
+    sha256: 'aa'
+  });
+  expect(applyEvent(question, { kind: 'inspecting' })).toMatchObject({
+    phase: 'inspecting',
+    candidate: null
+  });
+});

@@ -309,6 +309,9 @@ pub struct RecipeView {
     pub drives: Vec<PlannedDriveView>,
     pub warnings: Vec<RecipeWarningView>,
     pub target_build: Option<String>,
+    pub firmware_path: Vec<String>,
+    pub firmware_target: Option<String>,
+    pub firmware_size: Option<String>,
     pub up_to_date: Vec<PackageKind>,
     pub procedures: Vec<String>,
 }
@@ -379,8 +382,20 @@ pub fn planned_drive_view(index: usize, drive: &PlannedDrive) -> PlannedDriveVie
     }
 }
 
-pub fn recipe_view(planned: &Planned, content: &Content) -> RecipeView {
+pub fn recipe_view(planned: &Planned, content: &Content, train: &str) -> RecipeView {
     let recipe = &planned.recipe;
+    let base = Train::parse(train)
+        .ok()
+        .map(|t| t.base().to_ascii_uppercase());
+    let release = |build: &vagflash_core::Build| {
+        let id = format!("{}_{build}", base.as_ref()?);
+        content
+            .builds
+            .iter()
+            .find(|b| format!("{}_{}", b.train, b.code()).eq_ignore_ascii_case(&id))
+    };
+    let target = recipe.firmware_path.first().and_then(release);
+    let info = target.and_then(|b| b.firmware.as_ref());
     RecipeView {
         packages: recipe
             .packages
@@ -404,9 +419,11 @@ pub fn recipe_view(planned: &Planned, content: &Content) -> RecipeView {
                         .map(|f| RecipeFileView {
                             name: f.name.clone(),
                             size: f.size,
-                            checksum: entry
-                                .and_then(|e| e.files.iter().find(|c| c.name == f.name))
-                                .is_some_and(|c| c.sha256.is_some()),
+                            checksum: (p.kind == compat::PackageKind::Firmware
+                                && info.is_some_and(|i| i.sha256.is_some()))
+                                || entry
+                                    .and_then(|e| e.files.iter().find(|c| c.name == f.name))
+                                    .is_some_and(|c| c.sha256.is_some()),
                         })
                         .collect(),
                     role: catalog_role(p.medium.role),
@@ -436,6 +453,16 @@ pub fn recipe_view(planned: &Planned, content: &Content) -> RecipeView {
             })
             .collect(),
         target_build: recipe.target_build.as_ref().map(ToString::to_string),
+        firmware_target: target.map(|b| format!("{}_{}", b.train, b.code())),
+        firmware_size: info.and_then(|i| i.archive_size.clone()),
+        firmware_path: recipe
+            .firmware_path
+            .iter()
+            .map(|b| match release(b).and_then(|r| r.mu_version.as_deref()) {
+                Some(mu) => format!("{b} ({mu})"),
+                None => b.to_string(),
+            })
+            .collect(),
         up_to_date: recipe
             .up_to_date
             .iter()

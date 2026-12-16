@@ -69,13 +69,24 @@ pub fn check_cache(
             .ok_or_else(|| {
                 CommandError::new("prepare_unknown_package").with("package", package_id)
             })?;
-        let expected = file.sha256.as_ref().map(|s| s.to_ascii_lowercase());
+        let mut expected = file.sha256.as_ref().map(|s| s.to_ascii_lowercase());
+        if package.kind == vagflash_catalog::types::PackageKind::Firmware
+            && package.version == vagflash_core::compat::IMPORT_VERSION
+            && let Some(digest) = super::stage::firmware_digest(content, &record.firmware_target()?)
+        {
+            expected = Some(digest.to_ascii_lowercase());
+        }
         let cached = cache
             .get(package_id, &record.cache_name(package_id, name))
             .filter(|e| {
                 e.verification != Verification::Failed
                     && expected.as_ref().is_none_or(|sha| *sha == e.sha256)
                     && file.size.is_none_or(|size| size == e.size)
+                    // A corrupt blob can retain its size. Offer re-import on retry.
+                    && (package.kind != vagflash_catalog::types::PackageKind::Firmware
+                        || vagflash_verify::package::sha256_file(
+                            &cache.path_of(e), &std::sync::atomic::AtomicBool::new(false), &mut |_| {}
+                        ).is_ok_and(|hash| hash == e.sha256))
             });
         match cached {
             Some(entry) => present.push(FileRecord {

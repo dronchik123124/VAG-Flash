@@ -115,7 +115,7 @@
     "recipe_required": "Required",
     "recipe_expert_only": "Expert only",
     "recipe_version": "Version {version}",
-    "recipe_checksum": "Checked against the catalog",
+    "recipe_checksum": "Catalog checksum available",
     "recipe_no_checksum": "No checksum in the catalog",
     "recipe_drives": "Drives needed: {count}",
     "recipe_warnings": "Before you start",
@@ -142,7 +142,8 @@
     "phase_verifying": "Checking",
     "phase_done": "Done",
     "mh2p_radio": "Select your European MH2p VW_STL_DB.sqlite file with 320 × 240 logos. Keep the original backup separate.",
-    "firmware_import": "Open MIB Solution and sign in using your browser. If the server is unavailable, MIB Vault will open instead. Choose a newer firmware for your branch. The archive will be checked before writing.",
+    "firmware_path": "Update path: {path}. Prepare only the first step now. After installation, update the train and MU in Garage before continuing.",
+    "firmware_import": "Use MIB Solution first. Sign in and resume interrupted downloads in your browser. If the page fails, try MIB Vault or choose a finished local archive. Choose the exact stock release. Avoid AIO and modified files. Checksums cannot prove manufacturer origin.",
     "pending_title": "Some files need your browser",
     "pending_body": "These sources do not allow direct downloads. Open the page, download the file, and VAG Flash picks it up from your Downloads folder.",
     "pending_open": "Open {source}",
@@ -296,7 +297,9 @@
     "delete_title": "Delete {name}?",
     "delete_description": "{size} is removed from the download cache. To use this package again, it has to be downloaded again.",
     "delete_confirm": "Delete package",
-    "kind_activation": "Function activation"
+    "kind_activation": "Function activation",
+    "import_fallback": "MIB Solution is unavailable. Opened the target release on MIB Vault.",
+    "import_inspecting": "Checking the firmware manifest and file checksums. This can take several minutes."
   },
   "drives": {
     "subtitle": "USB drives and SD cards connected to this computer.",
@@ -667,7 +670,9 @@
     "station_invalid_base": "Check the European RSDB file, the Ukraine entry and the logo size for this unit.",
     "import_job_required": "Select the vehicle and start this import from the download step in Prepare.",
     "logos_empty": "Select at least one station.",
-    "firmware_mu": "The archive does not confirm a newer MU version than {mu}. Check the software version and the update path for this unit.",
+    "firmware_conflict": "The release, MU or archive metadata disagrees with the catalog. Check the original package.",
+    "firmware_series": "{release} belongs to a different Technisat/Preh series from {train}. A standard update cannot change the series.",
+    "firmware_job_changed": "The selected unit or update path no longer matches this job. Check Garage and create a new plan.",
     "firmware_manifest": "Choose a ZIP or 7z with metainfo2.txt, a release and payload checksums.",
     "firmware_train": "Firmware {release} is incompatible with {train}.",
     "firmware_older": "Release {release} is not newer than {train}.",
@@ -720,7 +725,13 @@
     "ai_unexpected_stop": "The answer stopped unexpectedly. Try again.",
     "os_format_failed": "The operating system could not format or mount the drive: {detail}. Remove the drive, insert it again and retry.",
     "prepare_drive_too_large": "The drive is larger than the unit reads. Use a smaller card, up to the size shown for this drive.",
-    "prepare_bundle_incomplete": "The downloaded bundle {package} is missing {path}. Build it again with the options from the instructions and import it again."
+    "prepare_bundle_incomplete": "The downloaded bundle {package} is missing {path}. Build it again with the options from the instructions and import it again.",
+    "firmware_sources_unavailable": "Cannot reach the MIB Vault listing. Choose a completed local archive or try the sources again later.",
+    "firmware_incomplete": "Finish the download in your browser before selecting the archive.",
+    "import_changed": "The file changed during import. Wait for the download to finish and select it again.",
+    "firmware_modified": "Choose the exact stock firmware. AIO, modified archives and other revisions are unsupported.",
+    "firmware_manifest_hash": "The manifest checksum is invalid. Download the original archive again.",
+    "firmware_unlisted": "The archive contains files outside its manifest. Choose the original firmware archive."
   },
   "example_drive_count": [
     {

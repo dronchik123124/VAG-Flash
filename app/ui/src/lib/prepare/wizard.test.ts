@@ -80,6 +80,9 @@ function job(overrides: Partial<JobView> = {}): JobView {
       ],
       warnings: [],
       target_build: null,
+      firmware_path: [],
+      firmware_target: null,
+      firmware_size: null,
       up_to_date: [],
       procedures: []
     },

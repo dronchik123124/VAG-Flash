@@ -11,7 +11,7 @@
   kind: archive
   access: browser
   status: down
-  checked: 2026-11-30
+  checked: 2026-12-16
   robots_allowed: false
   notes: "FileRun archive, root MQB_Solution/. Cloudflare error 1033 since 2026-10-22; earlier outages April and October 2025. Public guest login, no checksums, no API. Last good archive.org capture 2026-09-20. robots.txt not checked."
 - id: mibvault
@@ -20,9 +20,9 @@
   kind: archive
   access: browser
   status: limited
-  checked: 2026-11-30
+  checked: 2026-12-16
   robots_allowed: true
-  notes: "MIB1 to MIB3, about 1.8 TB, unknown operator. 3 downloads a day anonymous, 25 with a free account. Vercel bot checkpoint: never automate around it. Per-train pages /firmware/<TRAIN>, part-number pages /part/<PN>. robots.txt disallows /api/ and /search."
+  notes: "MIB1 to MIB3, about 1.8 TB, Plain Team. 3 downloads a day anonymous, 25 with a free account. Vercel bot checkpoint: never automate around it. Per-train pages /firmware/<TRAIN>, part-number pages /part/<PN>. robots.txt disallows /api/ and /search."
 - id: mibvault_wiki
   name: "MIB wiki mirror on MIB Vault"
   url: "https://mibvault.com/wiki"

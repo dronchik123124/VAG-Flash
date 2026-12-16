@@ -32,6 +32,7 @@
   );
 
   async function importFile(item: PendingFile, source: string, chooseOnly = false) {
+    const id = job?.id;
     const ok = await browserImport.start({
       packageId: item.package,
       fileName: item.file,
@@ -40,7 +41,10 @@
       jobId: job?.id,
       size: item.size
     });
-    if (ok) await prepare.refreshFiles();
+    if (ok && id === prepare.job?.id) {
+      browserImport.dismiss();
+      await prepare.refreshFiles();
+    }
   }
 </script>
 
@@ -86,6 +90,9 @@
         <p>{m['prepare.mh2p_radio']()}</p>
       {/if}
       {#if prepare.pending.some((item) => item.browser.some((s) => s.source === 'mibsolution'))}
+        {#if job?.recipe.firmware_target}
+          <p>{m['prepare.recipe_target_build']({ build: job.recipe.firmware_target })}</p>
+        {/if}
         <p>{m['prepare.firmware_import']()}</p>
       {/if}
     </Alert>
@@ -150,7 +157,12 @@
     {#if prepare.downloading}
       <Button icon={Square} onclick={() => void prepare.cancel()}>{m['common.cancel']()}</Button>
     {:else}
-      <Button variant="primary" icon={Download} onclick={() => void prepare.download()}>
+      <Button
+        variant="primary"
+        disabled={browserImport.running}
+        icon={Download}
+        onclick={() => void prepare.download()}
+      >
         {prepare.downloaded ? m['prepare.download_again']() : m['prepare.download_start']()}
       </Button>
     {/if}

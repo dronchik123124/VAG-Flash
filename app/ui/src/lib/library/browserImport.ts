@@ -1,6 +1,7 @@
 import type { ImportEventView, ImportResult, RejectionView } from '#lib/ipc/index.ts';
 
-export type ImportPhase = 'waiting' | 'downloading' | 'checking' | 'confirm' | 'done' | 'failed';
+export type ImportPhase =
+  'inspecting' | 'waiting' | 'downloading' | 'checking' | 'confirm' | 'done' | 'failed';
 
 export interface Candidate {
   name: string;
@@ -18,6 +19,7 @@ export interface ImportView {
   file: string;
   size: number | null;
   phase: ImportPhase;
+  fallback: boolean;
   downloaded: number;
   checkingName: string;
   done: number;
@@ -33,6 +35,7 @@ export function initialView(file: string, size: number | null): ImportView {
     file,
     size,
     phase: 'waiting',
+    fallback: false,
     downloaded: 0,
     checkingName: '',
     done: 0,
@@ -45,6 +48,10 @@ export function initialView(file: string, size: number | null): ImportView {
 
 export function applyEvent(view: ImportView, event: ImportEventView): ImportView {
   switch (event.kind) {
+    case 'fallback':
+      return { ...view, fallback: true };
+    case 'inspecting':
+      return { ...view, phase: 'inspecting', candidate: null, rejected: null };
     case 'waiting':
       return { ...view, phase: 'waiting' };
     case 'downloading':

@@ -629,7 +629,7 @@ export type IdentityView = {
 	size: number,
 };
 
-export type ImportEventView = { kind: "waiting" } | { kind: "downloading"; name: string; size: number } | { kind: "checking"; name: string; done: number; total: number } | { kind: "rejected"; name: string; reason: RejectionView } | { kind: "needs_confirmation"; name: string; size: number; sha256: string };
+export type ImportEventView = { kind: "fallback" } | { kind: "inspecting" } | { kind: "waiting" } | { kind: "downloading"; name: string; size: number } | { kind: "checking"; name: string; done: number; total: number } | { kind: "rejected"; name: string; reason: RejectionView } | { kind: "needs_confirmation"; name: string; size: number; sha256: string };
 
 export type ImportResult = {
 	package: string,
@@ -1029,6 +1029,9 @@ export type RecipeView_Deserialize = {
 	drives: PlannedDriveView_Deserialize[],
 	warnings: RecipeWarningView_Deserialize[],
 	target_build?: string | null,
+	firmware_path: string[],
+	firmware_target?: string | null,
+	firmware_size?: string | null,
 	up_to_date: PackageKind[],
 	procedures: string[],
 };
@@ -1038,6 +1041,9 @@ export type RecipeView_Serialize = {
 	drives: PlannedDriveView_Serialize[],
 	warnings: RecipeWarningView_Serialize[],
 	target_build: string | null,
+	firmware_path: string[],
+	firmware_target: string | null,
+	firmware_size: string | null,
 	up_to_date: PackageKind[],
 	procedures: string[],
 };

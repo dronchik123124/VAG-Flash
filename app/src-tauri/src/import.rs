@@ -63,6 +63,8 @@ impl From<Rejection> for RejectionView {
 #[derive(Debug, Clone, PartialEq, Serialize, specta::Type)]
 #[serde(tag = "kind", rename_all = "snake_case")]
 pub enum ImportEventView {
+    Fallback,
+    Inspecting,
     Waiting,
     Downloading {
         name: String,
@@ -200,6 +202,19 @@ fn store(root: &Path, package: &str, file: &str, found: &Found) -> CommandResult
     } else {
         found.path.clone()
     };
+    // The picker or browser can change the file while the user reviews it.
+    let sha = vagflash_verify::package::sha256_file(
+        &src,
+        &std::sync::atomic::AtomicBool::new(false),
+        &mut |_| {},
+    )
+    .map_err(|e| CommandError::new(e.code()))?;
+    if sha != found.sha256 {
+        if found.chosen {
+            let _ = std::fs::remove_file(&src);
+        }
+        return Err(CommandError::new("import_changed"));
+    }
     let entry = cache
         .insert(package, file, &src, &found.sha256)
         .map_err(|e| cache_error(&e))?;
@@ -258,14 +273,22 @@ pub async fn browser_import_start<R: Runtime>(
             return Err(CommandError::new("import_job_required"));
         }
         if firmware {
-            firmware_job = Some((id, record.train_before.clone(), record.mu_before));
-            if !local
-                && (source_id == "mibvault"
-                    || (source_id == "mibsolution" && !primary_available(&plan.url).await))
-            {
-                let vault = self::plan(&catalog, &package_id, &file_name, "mibvault")?;
-                plan.url = vault_page(&vault.url, &record.train_before)?;
+            crate::prepare::commands::validate_firmware(&app, &record)?;
+            let target = record.firmware_target()?;
+            plan.expected.pattern = Some(format!("{target}*"));
+            if let Some(hash) = crate::prepare::stage::firmware_digest(&catalog.content, &target) {
+                plan.expected.sha256 = Some(hash.to_ascii_lowercase());
             }
+            if !local && matches!(source_id.as_str(), "mibsolution" | "mibvault") {
+                let vault = self::plan(&catalog, &package_id, &file_name, "mibvault")?;
+                let primary = (source_id == "mibsolution").then_some(plan.url.as_str());
+                let (url, fallback) = firmware_page(primary, &vault.url, &target).await?;
+                plan.url = url;
+                if fallback {
+                    let _ = on_event.send(ImportEventView::Fallback);
+                }
+            }
+            firmware_job = Some(record);
         }
     }
     let downloads = if local {
@@ -303,7 +326,7 @@ pub async fn browser_import_start<R: Runtime>(
     }
 
     let mut last_progress: Option<Instant> = None;
-    let mut on_event = |event: ImportEvent| {
+    let mut progress = |event: ImportEvent| {
         if let ImportEvent::Checking { done, total, .. } = &event {
             let now = Instant::now();
             let due = last_progress.is_none_or(|t| now.duration_since(t) >= PROGRESS_INTERVAL);
@@ -316,9 +339,9 @@ pub async fn browser_import_start<R: Runtime>(
     };
     let opts = ImportOptions::new(downloads, plan.expected);
     let found = if local {
-        vagflash_fetch::import::wait_for_selection(&opts, &mut rx, &mut on_event).await
+        vagflash_fetch::import::wait_for_selection(&opts, &mut rx, &mut progress).await
     } else {
-        wait_for_download(&opts, &mut rx, &mut on_event).await
+        wait_for_download(&opts, &mut rx, &mut progress).await
     }
     .map_err(|e| import_error(&e))?;
 
@@ -331,17 +354,44 @@ pub async fn browser_import_start<R: Runtime>(
             )
             .map_err(|_| CommandError::new("station_invalid_base"))?;
         }
-        let target = firmware_job
-            .map(|(id, train, mu)| {
-                crate::prepare::stage::inspect_firmware(&found.path, &train, mu.as_deref(), &root)
-                    .map(|build| (id, build))
-            })
-            .transpose()?;
+        let mut inspection = None;
+        if let Some(record) = firmware_job {
+            let _ = on_event.send(ImportEventView::Inspecting);
+            if found
+                .path
+                .file_name()
+                .and_then(|s| s.to_str())
+                .is_some_and(vagflash_fetch::import::is_temporary)
+            {
+                return Err(CommandError::new("firmware_incomplete"));
+            }
+            crate::prepare::commands::validate_firmware(&handle, &record)?;
+            let bytes = crate::prepare::stage::inspect_firmware(
+                &found.path,
+                &record,
+                &catalog.content,
+                &root,
+            )?;
+            inspection = Some((record.id.clone(), bytes));
+            let current = crate::prepare::commands::job(&handle, &record.id)?;
+            if current.stage != crate::prepare::record::PrepareStage::Download
+                || current.plan != record.plan
+            {
+                return Err(CommandError::new("firmware_job_changed"));
+            }
+            crate::prepare::commands::validate_firmware(&handle, &current)?;
+            let active = handle.state::<CatalogState>().catalog();
+            if crate::prepare::stage::firmware_digest(&active.content, &current.firmware_target()?)
+                .is_some_and(|s| !s.eq_ignore_ascii_case(&found.sha256))
+            {
+                return Err(CommandError::new("firmware_conflict"));
+            }
+        }
         let lock = handle.state::<CacheLock>();
         let _guard = lock.lock();
         let mut result = store(&root, &package_id, &cache_name, &found)?;
-        if let Some((id, build)) = target {
-            crate::prepare::commands::set_firmware_build(&handle, &id, build)?;
+        if let Some((id, bytes)) = inspection {
+            crate::prepare::commands::save_inspection(&handle, &id, result.sha256.clone(), bytes)?;
         }
         result.file = file_name;
         Ok(result)
@@ -404,6 +454,23 @@ pub async fn browser_import_cancel<R: Runtime>(app: AppHandle<R>) -> CommandResu
     Ok(())
 }
 
+async fn firmware_page(
+    primary: Option<&str>,
+    vault: &str,
+    target: &str,
+) -> CommandResult<(String, bool)> {
+    if let Some(url) = primary
+        && page_available(url).await
+    {
+        return Ok((url.to_owned(), false));
+    }
+    let url = vault_page(vault, &target.to_ascii_uppercase())?;
+    if !page_available(&url).await {
+        return Err(CommandError::new("firmware_sources_unavailable"));
+    }
+    Ok((url, primary.is_some()))
+}
+
 fn vault_page(base: &str, train: &str) -> CommandResult<String> {
     let mut url = tauri::Url::parse(base).map_err(|_| CommandError::new("catalog_invalid"))?;
     url.path_segments_mut()
@@ -414,10 +481,10 @@ fn vault_page(base: &str, train: &str) -> CommandResult<String> {
 }
 
 fn accepts_browser_login(status: u16) -> bool {
-    (200..300).contains(&status) || matches!(status, 401 | 405)
+    (200..300).contains(&status) || matches!(status, 401 | 403 | 405 | 429)
 }
 
-async fn primary_available(url: &str) -> bool {
+async fn page_available(url: &str) -> bool {
     let Ok(client) = vagflash_fetch::client() else {
         return false;
     };
@@ -440,7 +507,15 @@ mod tests {
     #[tokio::test]
     async fn primary_probe_preserves_login_and_falls_back_on_an_outage() {
         use tokio::io::{AsyncReadExt, AsyncWriteExt};
-        for (status, available) in [(401, true), (530, false)] {
+        for (status, available) in [
+            (401, true),
+            (403, true),
+            (405, true),
+            (429, true),
+            (404, false),
+            (503, false),
+            (530, false),
+        ] {
             let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
             let url = format!("http://{}/", listener.local_addr().unwrap());
             let serve = tokio::spawn(async move {
@@ -452,7 +527,46 @@ mod tests {
                 assert!(!request.contains("authorization:"));
                 stream.write_all(format!("HTTP/1.1 {status} Test\r\nContent-Length: 0\r\nConnection: close\r\n\r\n").as_bytes()).await.unwrap();
             });
-            assert_eq!(primary_available(&url).await, available);
+            assert_eq!(page_available(&url).await, available);
+            serve.await.unwrap();
+        }
+    }
+
+    #[tokio::test]
+    async fn source_choice_stops_at_login_or_probes_the_exact_backup() {
+        use tokio::io::{AsyncReadExt, AsyncWriteExt};
+        for statuses in [&[401][..], &[530, 200], &[503, 404]] {
+            let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+            let base = format!("http://{}", listener.local_addr().unwrap());
+            let serve = tokio::spawn(async move {
+                for (i, status) in statuses.iter().enumerate() {
+                    let (mut stream, _) = listener.accept().await.unwrap();
+                    let mut buffer = [0; 2048];
+                    let n = stream.read(&mut buffer).await.unwrap();
+                    let request = String::from_utf8_lossy(&buffer[..n]);
+                    assert!(request.starts_with(if i == 0 {
+                        "HEAD /primary "
+                    } else {
+                        "HEAD /firmware/MHI2_ER_AU57X_K3663 "
+                    }));
+                    stream.write_all(format!("HTTP/1.1 {status} Test\r\nContent-Length: 0\r\nConnection: close\r\n\r\n").as_bytes()).await.unwrap();
+                }
+            });
+            let primary = format!("{base}/primary");
+            let result = firmware_page(
+                Some(&primary),
+                &format!("{base}/firmware"),
+                "MHI2_ER_AU57x_K3663",
+            )
+            .await;
+            match statuses {
+                [401] => assert_eq!(result.unwrap(), (primary, false)),
+                [530, 200] => assert_eq!(
+                    result.unwrap(),
+                    (format!("{base}/firmware/MHI2_ER_AU57X_K3663"), true)
+                ),
+                _ => assert_eq!(result.unwrap_err().code, "firmware_sources_unavailable"),
+            }
             serve.await.unwrap();
         }
     }
@@ -557,6 +671,31 @@ mod tests {
             path,
             verified: true,
             chosen,
+        }
+    }
+
+    #[test]
+    fn a_same_size_replacement_during_confirmation_never_enters_the_cache() {
+        let root = tempfile::tempdir().unwrap();
+        let path = root.path().join("picked.zip");
+        for chosen in [false, true] {
+            std::fs::write(&path, b"original").unwrap();
+            let candidate = found(path.clone(), chosen);
+            std::fs::write(&path, b"switched").unwrap();
+            assert_eq!(
+                store(root.path(), "pkg", "file.zip", &candidate)
+                    .unwrap_err()
+                    .code,
+                "import_changed"
+            );
+            assert!(path.exists());
+            assert!(
+                Cache::open(root.path())
+                    .unwrap()
+                    .0
+                    .get("pkg", "file.zip")
+                    .is_none()
+            );
         }
     }
 

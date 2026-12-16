@@ -41,6 +41,7 @@
   const record = $derived(prepare.job?.drives.find((d) => d.index === planned.index) ?? null);
   const work = $derived(prepare.drives[planned.index] ?? null);
   const drive = $derived(drives.drives.find((d) => d.id === driveId) ?? null);
+  const tooSmall = $derived(drive !== null && drive.size < planned.required_size);
   let selecting = $state(false);
   const busy = $derived(selecting || !!work?.running);
   const customRadio = $derived(
@@ -88,7 +89,7 @@
   });
 
   function activate() {
-    if (!drive) return;
+    if (!drive || tooSmall) return;
     if (confirm.activate()) {
       disarm();
       backupSaved = false;
@@ -146,7 +147,9 @@
   <p class="muted">
     {planned.sizes_complete
       ? m['prepare.drive_needs']({ size: size(planned.required_size) })
-      : m['prepare.drive_needs_unknown']()}
+      : planned.required_size > 0
+        ? m['prepare.size_at_least']({ size: size(planned.required_size) })
+        : m['prepare.drive_needs_unknown']()}
     {#if planned.max_size != null}
       · {m['prepare.drive_max']({ size: size(planned.max_size) })}
     {/if}
@@ -207,7 +210,9 @@
       <Select label={m['prepare.drive_select']()} options={driveOptions} bind:value={driveId} />
     {/if}
 
-    {#if drive}
+    {#if tooSmall}
+      <Alert tone="danger" title={m['error.prepare_drive_too_small']()} />
+    {:else if drive}
       {#if planned.mode === 'format' && planned.filesystem === 'fat32'}
         <Checkbox label={m['drives.capacity_check']()} bind:checked={capacityCheck} />
       {:else if planned.filesystem === 'exfat'}
@@ -292,7 +297,7 @@
       <Button
         variant="danger"
         icon={Eraser}
-        disabled={!drive || busy || needsIdentity}
+        disabled={!drive || tooSmall || busy || needsIdentity}
         onclick={activate}
       >
         {armed

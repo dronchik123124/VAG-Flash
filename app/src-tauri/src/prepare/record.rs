@@ -69,6 +69,9 @@ pub struct JobRecord {
     pub train_before: String,
     #[serde(default)]
     pub mu_before: Option<String>,
+    /// Archive digest and extracted bytes, separate from the original catalog plan.
+    #[serde(default)]
+    pub firmware_inspection: Option<(String, u64)>,
     pub goals: Vec<Goal>,
     pub expert: bool,
     pub stage: PrepareStage,
@@ -111,7 +114,56 @@ pub struct JobView {
     pub outcome: Option<PrepareOutcome>,
 }
 
+pub(super) fn firmware_space(bytes: u64) -> u64 {
+    bytes.saturating_add(bytes.div_ceil(10))
+}
+
 impl JobRecord {
+    pub fn has_firmware(&self) -> bool {
+        self.goals.contains(&Goal::Firmware)
+            || self
+                .plan
+                .recipe
+                .packages
+                .iter()
+                .any(|p| p.kind == vagflash_core::compat::PackageKind::Firmware)
+    }
+
+    pub fn validate_firmware(
+        &self,
+        content: &Content,
+        car: &crate::garage::Car,
+    ) -> CommandResult<()> {
+        let stale = || CommandError::new("firmware_job_changed");
+        if self.car_id != car.id
+            || self.train_before != car.train
+            || self.mu_before != car.mu_version
+        {
+            return Err(stale());
+        }
+        let fresh = super::plan::plan_for(content, car, &self.goals, self.expert)?;
+        if fresh.recipe.target_build != self.plan.recipe.target_build
+            || fresh.recipe.firmware_path != self.plan.recipe.firmware_path
+            || fresh.recipe.packages != self.plan.recipe.packages
+            || fresh.media != self.plan.media
+        {
+            return Err(stale());
+        }
+        Ok(())
+    }
+
+    pub fn firmware_target(&self) -> CommandResult<String> {
+        let train = vagflash_core::Train::parse(&self.train_before)
+            .map_err(|_| CommandError::new("firmware_job_changed"))?;
+        let build = self
+            .plan
+            .recipe
+            .target_build
+            .as_ref()
+            .ok_or_else(|| CommandError::new("firmware_job_changed"))?;
+        Ok(format!("{}_{build}", train.base()))
+    }
+
     pub fn cache_name(&self, package: &str, file: &str) -> String {
         if (package == super::radio::AUDI_PACKAGE && file == super::radio::DATABASE)
             || self.plan.recipe.packages.iter().any(|p| {
@@ -143,6 +195,7 @@ impl JobRecord {
             car_id,
             train_before: train,
             mu_before: None,
+            firmware_inspection: None,
             goals,
             expert,
             stage: PrepareStage::Download,
@@ -160,6 +213,22 @@ impl JobRecord {
     }
 
     pub fn view(&self, content: &Content) -> JobView {
+        let mut recipe = recipe_view(&self.plan, content, &self.train_before);
+        if let Some((digest, bytes)) = &self.firmware_inspection {
+            for drive in &mut recipe.drives {
+                if drive
+                    .roles
+                    .contains(&vagflash_catalog::types::MediumRole::Firmware)
+                    && self
+                        .files
+                        .iter()
+                        .any(|f| drive.packages.contains(&f.package) && f.sha256 == *digest)
+                {
+                    drive.required_size = drive.required_size.max(firmware_space(*bytes));
+                    drive.sizes_complete = true;
+                }
+            }
+        }
         JobView {
             id: self.id.clone(),
             car_id: self.car_id.clone(),
@@ -168,7 +237,7 @@ impl JobRecord {
             expert: self.expert,
             stage: self.stage,
             logo_files: self.logo_files.clone(),
-            recipe: recipe_view(&self.plan, content),
+            recipe,
             files: self.files.clone(),
             drives: self.drives.clone(),
             steps_done: self.steps_done.clone(),
@@ -313,6 +382,10 @@ impl JobStore {
 
     pub fn save(&self, record: &mut JobRecord) -> CommandResult<()> {
         let _guard = self.lock.lock().unwrap_or_else(|e| e.into_inner());
+        self.save_locked(record)
+    }
+
+    fn save_locked(&self, record: &mut JobRecord) -> CommandResult<()> {
         record.schema_version = SCHEMA_VERSION;
         record.updated = now();
         let mut bytes = serde_json::to_vec_pretty(record)
@@ -328,9 +401,10 @@ impl JobStore {
         id: &str,
         f: impl FnOnce(&mut JobRecord) -> CommandResult<T>,
     ) -> CommandResult<(T, JobRecord)> {
-        let mut record = self.get(id)?;
+        let _guard = self.lock.lock().unwrap_or_else(|e| e.into_inner());
+        let mut record = Self::read(&self.path(id)?)?;
         let out = f(&mut record)?;
-        self.save(&mut record)?;
+        self.save_locked(&mut record)?;
         Ok((out, record))
     }
 
