@@ -3,6 +3,11 @@
   "productName": "VAG Flash",
   "version": "0.1.0",
   "identifier": "io.github.dronchik123124.vagflash",
+  "plugins": {
+    "updater": {
+      "pubkey": ""
+    }
+  },
   "build": {
     "frontendDist": "../ui/build",
     "devUrl": "http://localhost:1420",
