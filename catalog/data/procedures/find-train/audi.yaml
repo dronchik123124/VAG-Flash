@@ -13,6 +13,8 @@ steps:
     sources:
       - https://github.com/Mr-MIBonk/M.I.B._More-Incredible-Bash/wiki/%22hidden-menus%22---key-combinations
   - id: red_menu
+    when:
+      families: [mib2_high, mib25_high]
     type: menu_path
     text:
       en: Hold NAV and MEDIA together for about 5 seconds to open the red engineering menu.
@@ -43,11 +45,15 @@ steps:
     sources:
       - https://github.com/LateAlways/mibwiki-mirror/blob/main/docs/General%20information/Useful%20documents/Key%20combinations%20and%20shortcuts/index.md
   - id: write_down
+    when:
+      families: [mib2_high, mib25_high]
     type: check
     text:
-      en: Open the software version information and write down the full train exactly as shown. It starts with MHI2 or MHI2Q.
-      uk: Відкрийте інформацію про версію програмного забезпечення і запишіть повний трейн точно так, як він показаний. Він починається з MHI2 або MHI2Q.
+      en: "On MHI2 or MHI2Q, open Version information. Record the full train and the MU version if shown. Keep leading zeros."
+      uk: "Для MHI2 або MHI2Q відкрийте Version information. Запишіть повний трейн і версію MU, якщо її показано. Збережіть початкові нулі."
     sources:
+      - https://mibvault.com/guides/choosing-the-right-or-latest-mib-firmware-for-your-unit
+      - https://euronavmaps.com/en/europe/145-audi-a4-a5-q5-q7-mib2-mhi2qeraug22p5092-europe-software.html
       - https://github.com/LateAlways/mibwiki-mirror/blob/main/docs/General%20information/Train%20version/index.md
 sources:
   - source: mibwiki_mirror
@@ -56,5 +62,6 @@ sources:
     url: https://static.nhtsa.gov/odi/tsbs/2019/MC-10155669-9999.pdf
   - source: mib_toolbox_wiki
     url: https://github.com/Mr-MIBonk/M.I.B._More-Incredible-Bash/wiki/%22hidden-menus%22---key-combinations
-checked: 2026-12-11
-todo: "Our sources show the MHI2 menu path to the version screen only in screenshots, so the menu item names are not given yet. Audi bulletin 2053598 names Menu, Setup MMI, Version Information for the MMI 3G+ style interface but shows only the software version; whether the full train appears there, and which MH2p red menu page holds it, is for the owner to confirm."
+checked: 2026-12-16
+verified: false
+todo: "Confirm the full train screen on 3G+ and MH2p and the button combination on each Audi model."

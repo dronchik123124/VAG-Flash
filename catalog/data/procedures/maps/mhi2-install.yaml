@@ -5,6 +5,13 @@ title:
 applies_to:
   families: [mib2_high, mib25_high]
 steps:
+  - id: capacity
+    type: prepare
+    text:
+      en: For Discover Pro, use an empty SD card rated at 64 GB or larger. Confirm the correct medium for other units separately.
+      uk: Для Discover Pro використовуйте порожню SD-карту номіналом щонайменше 64 ГБ. Для інших магнітол окремо перевірте вимоги до носія.
+    sources:
+      - https://www.myvolkswagen.net/weatweb/feature-apps/nmu/assets/installationGuides/en/discoverProGen1Gen2-en-202419.pdf
   - id: language
     type: warning
     text:
@@ -64,11 +71,11 @@ after_update:
     - id: check_version
       type: check
       text:
-        en: Check the map version under MENU, Setup, System information, Navigation database.
-        uk: Перевірте версію карт у MENU, Setup, System information, Navigation database.
-      menu: ["MENU", "Setup", "System information", "Navigation database"]
+        en: On Discover Pro, check the map version under MENU, Setup, Version information, Navigation database.
+        uk: На Discover Pro перевірте версію карт у MENU, Setup, Version information, Navigation database.
+      menu: ["MENU", "Setup", "Version information", "Navigation database"]
       sources:
-        - https://app-connect.volkswagen.com/mapupdates/manuals/Discover_Media_Gen.2_November_2020.pdf
+        - https://www.myvolkswagen.net/weatweb/feature-apps/nmu/assets/installationGuides/en/discoverProGen1Gen2-en-202419.pdf
         - https://app-connect.volkswagen.com/mapupdates/manuals/Discover_Pro_Januar_2023.pdf
 sources:
   - source: vw_guide_discover_pro_2020
@@ -77,5 +84,6 @@ sources:
     url: https://app-connect.volkswagen.com/mapupdates/manuals/Discover_Pro_Januar_2023.pdf
   - source: driver_top
     url: https://driver.top/exp/470587/
-checked: 2026-12-05
-todo: "The Navigation database path is from the German 2023 guide (Systeminformationen, Datenbasis Navigation) and the Discover Media guide; the English names on Discover Pro are assumed to match. The Audi menu path is not in our sources."
+checked: 2026-12-16
+verified: false
+todo: "Confirm menu labels and media requirements on Audi units."

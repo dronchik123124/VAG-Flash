@@ -18,10 +18,12 @@ medium:
   role: firmware
   filesystem: fat32
   mode: format
+  min_size: 8000000000
 procedure: firmware/mst2-update
 expect: [metainfo2.txt]
 citations:
+  - url: "https://www.clubseatleon.net/viewtopic.php?f=9&start=3045&t=118140"
   - source: mibvault
     url: https://mibvault.com/
-checked: 2026-12-15
+checked: 2026-12-16
 verified: false

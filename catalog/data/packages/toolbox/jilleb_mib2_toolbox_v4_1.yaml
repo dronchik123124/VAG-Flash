@@ -7,6 +7,8 @@ version: v4.1
 files:
   - name: MIB2.Toolbox.V4.1.zip
     size: 15303644
+    sha256: 2d6ca5ee2e068f01e3fed2d7a6ac427c7c490122bf6e2684b517bf887ce4f17f
+expect: [metainfo2.txt, Toolbox, Tools]
 sources:
   - source: jilleb_mib2_toolbox
     url: https://github.com/jilleb/mib2-toolbox/releases/download/v4.1/MIB2.Toolbox.V4.1.zip
@@ -16,6 +18,7 @@ medium:
   role: toolbox
   filesystem: fat32
   mode: format
+  min_size: 1000000001
 procedure: toolbox/jilleb-install
 # M.I.B. is the default toolbox for MHI2 (PLAN 5.8). The engine picks the
 # newest version among fitting packages, so this one is offered in expert mode.
@@ -25,5 +28,6 @@ citations:
     url: https://github.com/jilleb/mib2-toolbox/releases/tag/v4.1
   - source: jilleb_mib2_toolbox
     url: https://github.com/jilleb/mib2-toolbox/blob/master/README.md
-checked: 2026-12-05
-todo: "Size from the GitHub API on 2026-12-05; the asset has no digest. The zip holds the card files at its root."
+checked: 2026-12-16
+verified: false
+todo: "SHA-256 measured from the GitHub release asset on 2026-12-16. Confirm on hardware."

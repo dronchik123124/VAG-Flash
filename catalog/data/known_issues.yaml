@@ -160,9 +160,9 @@
     en: MIB2 Standard accepts only VW-approved SD-CDA map cards, and reformatting can change the cluster size the unit expects.
     uk: MIB2 Standard приймає лише схвалені VW SD-CDA карти, а переформатування може змінити розмір кластера, який очікує магнітола.
   fix:
-    en: Keep the original card. VAG Flash deletes the old map files and writes the new ones without formatting. If the card was reformatted, use FAT32 with 4096-byte clusters.
-    uk: Залиште оригінальну карту. VAG Flash видаляє старі файли карт і записує нові без форматування. Якщо карту вже переформатували, використовуйте FAT32 з кластером 4096 байт.
-  severity: info
+    en: Back up the entire original card first, including OVERALL.NDS. VAG Flash deletes the old map files and writes the new ones without formatting. If the card was reformatted, use FAT32 with 4096-byte clusters.
+    uk: Спершу збережіть повну копію оригінальної карти разом з OVERALL.NDS. VAG Flash видаляє старі файли карт і записує нові без форматування. Якщо карту вже переформатували, використовуйте FAT32 з кластером 4096 байт.
+  severity: warning
   sources:
     - source: vw_guide_discover_media_gen2
       url: https://app-connect.volkswagen.com/mapupdates/manuals/Discover_Media_Gen.2_November_2020.pdf
@@ -253,13 +253,14 @@
 - id: mh2p_firmware_base_version
   applies_to:
     families: [mib2_high_plus]
+    trains: ["MH2p_US_AU_*", "MH2p_US_AUG33_*", "MH2p_US_AUG35_*"]
     package_kinds: [firmware]
   symptom:
     en: A software update on an Audi MH2p unit can leave the unit unusable.
     uk: Оновлення програмного забезпечення на магнітолі Audi MH2p може вивести її з ладу.
   cause:
-    en: Audi says the unit must already run software 2711, 2716 or 2718 before this update.
-    uk: Audi зазначає, що перед цим оновленням на магнітолі вже має бути програмне забезпечення 2711, 2716 або 2718.
+    en: Audi US bulletin 2068233 requires an eligible J794 software level (2711, 2716 or 2718 depending on the vehicle) before 2873.
+    uk: За бюлетенем Audi США 2068233 перед оновленням до 2873 потрібна відповідна версія ПЗ J794 (2711, 2716 або 2718 залежно від автомобіля).
   fix:
     en: Check the software version first and switch off automatic online map updates, as the bulletin says. VAG Flash offers no MH2p firmware.
     uk: Спершу перевірте версію програмного забезпечення та вимкніть автоматичне онлайн-оновлення карт, як сказано в бюлетені. VAG Flash не пропонує прошивки для MH2p.
@@ -267,4 +268,42 @@
   sources:
     - source: nhtsa_tsb
       url: https://static.nhtsa.gov/odi/tsbs/2024/MC-11005939-0001.pdf
-  checked: 2026-12-11
+    - url: https://dot.report/bulletins/MC-11020375-0001.pdf
+  checked: 2026-12-16
+
+- id: skg11_smartlink
+  applies_to:
+    trains: ["MHI2_ER_SKG11_*"]
+    package_kinds: [firmware]
+  symptom:
+    en: One owner lost SmartLink and MirrorLink after installing K3343 from P2104.
+    uk: Після оновлення з P2104 до K3343 в одного з власників зникли SmartLink і MirrorLink.
+  cause:
+    en: The cause is unknown. A successful firmware installation does not guarantee these features will remain available.
+    uk: Причина невідома. Навіть після успішного встановлення прошивки ці функції можуть стати недоступними.
+  fix:
+    en: If you rely on these features, confirm support for your unit before continuing.
+    uk: Якщо ці функції вам потрібні, перевірте їх підтримку на вашій магнітолі перед оновленням.
+  severity: warning
+  sources:
+    - url: https://www.aldacerny.cz/2022/08/aktualizace-infotainmentu-columbus-mib2-ve-skoda-superb-iii/
+  checked: 2026-12-16
+
+- id: technisat_toolbox_sd
+  applies_to:
+    families: [mib2_standard]
+    package_kinds: [toolbox]
+  symptom:
+    en: Check SD installation support before preparing the toolbox.
+    uk: Перед підготовкою тулбокса перевірте підтримку встановлення з SD.
+  cause:
+    en: The SD method excludes 5C0035684F, 5F003587*, 5QA035874*, SEAT 05xx and VW above 06xx. Older GEM versions have additional restrictions.
+    uk: Встановлення з SD недоступне для 5C0035684F, 5F003587*, 5QA035874*, SEAT 05xx і VW вище 06xx. Для старих версій GEM діють додаткові обмеження.
+  fix:
+    en: Check the hardware part number in Garage and confirm the GEM version against the olli991 installation guide.
+    uk: Перевірте номер обладнання в Гаражі та звірте версію GEM з інструкцією olli991.
+  severity: warning
+  sources:
+    - source: olli991_toolbox
+      url: https://github.com/olli991/mib-std2-pq-zr-toolbox/blob/master/README.md
+  checked: 2026-12-16

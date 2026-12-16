@@ -25,22 +25,13 @@ steps:
       - https://github.com/LateAlways/mibwiki-mirror/blob/main/docs/MHI2%20MHI2Q%20Harman%20Aisin/Recovery/Conversion%20%26%20Cross-flashing/FW%20Update%20-%20SWDL/MHI2%20Q%20%20screens/index.md
       - https://github.com/harman-f/MHI2_MIB2_AIO_FW_Update_Template/wiki/Trouble-shooting
       - https://github.com/Mr-MIBonk/M.I.B._More-Incredible-Bash/wiki/Prepare-M.I.B-SD-card-&-install-M.I.B
-  - id: welcome_screen
-    type: wait
-    text:
-      en: If the unit stays on the welcome screen, wait 5 minutes with the card still inserted, then restart it by holding the power button for 10 seconds.
-      uk: Якщо магнітола зависла на вітальному екрані, зачекайте 5 хвилин, не виймаючи карту, а потім перезапустіть її, утримуючи кнопку живлення 10 секунд.
-    duration: 5
-    sources:
-      - https://github.com/harman-f/MHI2_MIB2_AIO_FW_Update_Template/wiki/Trouble-shooting
   - id: black_screen
-    type: car_action
+    type: warning
     text:
-      en: If the screen stays black, the power button does not help. Pull the fuse of the unit (5F) or disconnect the car battery, then reconnect.
-      uk: Якщо екран лишається чорним, кнопка живлення не допоможе. Вийміть запобіжник магнітоли (5F) або відключіть акумулятор автомобіля, потім підключіть знову.
+      en: A black or stationary screen does not establish that installation has stopped. Keep power stable, record any error and ask qualified service for the recovery procedure for this unit.
+      uk: Чорний або нерухомий екран не доводить, що встановлення припинилося. Підтримуйте стабільне живлення, запишіть помилку та зверніться до фахівця щодо відновлення цієї магнітоли.
     sources:
       - https://github.com/harman-f/MHI2_MIB2_AIO_FW_Update_Template/wiki/Trouble-shooting
-      - https://github.com/Mr-MIBonk/M.I.B._More-Incredible-Bash/wiki/Prepare-M.I.B-SD-card-&-install-M.I.B
   - id: power_lost
     type: warning
     text:
@@ -56,4 +47,5 @@ sources:
     url: https://github.com/LateAlways/mibwiki-mirror/blob/main/docs/MHI2%20MHI2Q%20Harman%20Aisin/Recovery/Conversion%20%26%20Cross-flashing/FW%20Update%20-%20SWDL/MHI2%20Q%20%20screens/index.md
   - source: mib_toolbox_wiki
     url: https://github.com/Mr-MIBonk/M.I.B._More-Incredible-Bash/wiki/Prepare-M.I.B-SD-card-&-install-M.I.B
-checked: 2026-12-05
+checked: 2026-12-16
+verified: false

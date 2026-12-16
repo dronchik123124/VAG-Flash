@@ -4,7 +4,6 @@ title:
   uk: Оновлення прошивки MIB2 Standard
 applies_to:
   families: [mib2_standard]
-before: [developer-mode/5f]
 steps:
   - id: charger
     type: prepare
@@ -16,19 +15,33 @@ steps:
   - id: insert
     type: prepare
     text:
-      en: Insert the {firmware_label} card.
-      uk: Вставте карту {firmware_label}.
+      en: "Use a separate FAT32 SD with the update files at its root. Remove other SD cards and insert {firmware_label} into SD1. Keep the original navigation card safe."
+      uk: "Використайте окрему SD FAT32 з файлами оновлення в корені. Вийміть інші SD та вставте {firmware_label} у SD1. Збережіть оригінальну карту навігації."
     sources:
+      - https://www.clubseatleon.net/viewtopic.php?f=9&start=3045&t=118140
       - https://github.com/olli991/mib-std2-pq-zr-toolbox/blob/master/README.md
-  - id: manual_download
+  - id: standard
     type: menu_path
     text:
-      en: Open Testmode, then SWDL, Software Download Manual Download, and press Start Download. Choose "Select all".
-      uk: Відкрийте Testmode, потім SWDL, Software Download Manual Download і натисніть Start Download. Виберіть "Select all".
+      en: For a standard update, hold MENU for about 3 seconds. Select the SD card in the update menu. Check that the target is {target_build} before choosing Start and Next. Stop if it differs.
+      uk: Для стандартного оновлення утримуйте MENU близько 3 секунд. У меню оновлення виберіть SD. Перед натисканням Start і Next переконайтеся, що цільова версія відповідає {target_build}. Якщо вона відрізняється, зупиніться.
+    menu: ["MENU", "Software update/versions", "Update", "SD card"]
+    sources:
+      - https://www.clubseatleon.net/viewtopic.php?f=9&start=3045&t=118140
+      - https://www.youtube.com/watch?v=6FlHM9VZl_s
+  - id: manual_download
+    when:
+      expert: true
+    type: menu_path
+    text:
+      en: "Only as an alternative for an installed olli991 toolbox with Testmode available, use manual SWDL. Select all, then review the modules before installation. Skip this route if you chose Standard."
+      uk: "Лише як альтернативу для вже встановленого тулбокса olli991 з доступним Testmode використайте ручний SWDL. Виберіть усі модулі й перегляньте їх перед встановленням. Пропустіть цей варіант, якщо обрали Standard."
     menu: ["Testmode", "SWDL", "Software Download Manual Download", "Start Download", "Select all"]
     sources:
       - https://github.com/olli991/mib-std2-pq-zr-toolbox/blob/master/README.md
   - id: keep_toolbox
+    when:
+      expert: true
     type: warning
     text:
       en: To keep the toolbox, open cpu or cpuplus and untick the esd_sec module. If it stays ticked, the update deletes the toolbox.
@@ -38,17 +51,17 @@ steps:
   - id: wait
     type: wait
     text:
-      en: The unit restarts 2 or 3 times while it installs build {target_build}.
-      uk: Під час встановлення збірки {target_build} магнітола перезапуститься 2-3 рази.
+      en: Allow the unit to restart. Do not remove the card or interrupt power during installation.
+      uk: Дочекайтеся перезапусків магнітоли. Під час встановлення не виймайте карту та не вимикайте живлення.
     sources:
-      - https://github.com/LateAlways/mibwiki-mirror/blob/main/docs/MST2%20TechniSat%20Preh/02xx%20to%2004xx%20firmware%20update/index.md
+      - https://www.clubseatleon.net/viewtopic.php?f=9&start=3045&t=118140
   - id: close
     type: check
     text:
-      en: When the installation is complete, press X in the corner of the display.
-      uk: Коли встановлення завершиться, натисніть X у куті екрана.
+      en: After completion, check the installed train and MU. Save them in Garage before planning another update.
+      uk: Після завершення перевірте встановлений трейн і MU. Збережіть їх у Гаражі перед плануванням наступного оновлення.
     sources:
-      - https://github.com/LateAlways/mibwiki-mirror/blob/main/docs/MST2%20TechniSat%20Preh/02xx%20to%2004xx%20firmware%20update/index.md
+      - https://vagupdate.com/faqs
 if_it_fails:
   procedure: recovery/mst2
 after_update:
@@ -56,7 +69,8 @@ after_update:
 sources:
   - source: olli991_toolbox
     url: https://github.com/olli991/mib-std2-pq-zr-toolbox/blob/master/README.md
-  - source: mibwiki_mirror
-    url: https://github.com/LateAlways/mibwiki-mirror/blob/main/docs/MST2%20TechniSat%20Preh/02xx%20to%2004xx%20firmware%20update/index.md
-checked: 2026-12-05
-todo: "No firmware package uses this procedure yet. Only the manual (user-defined) path is described, because that is the one the sources give. The mirror suggests unticking DUV (display) because of reported display damage; left out until the owner reviews it."
+  - url: "https://www.clubseatleon.net/viewtopic.php?f=9&start=3045&t=118140"
+  - url: https://www.youtube.com/watch?v=6FlHM9VZl_s
+checked: 2026-12-16
+verified: false
+todo: "Confirm the display modules and menu labels on matching hardware."

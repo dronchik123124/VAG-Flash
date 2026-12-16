@@ -44,10 +44,11 @@ steps:
   - id: launcher
     type: decision
     text:
-      en: Choose Standard, select the M.I.B. Launcher entry, check that the Launcher line is set to Y and press "Start Update".
-      uk: Виберіть Standard, виберіть пункт M.I.B. Launcher, переконайтеся, що в рядку Launcher стоїть Y, і натисніть "Start Update".
+      en: "Choose Standard. V3.6.0 lists \u201cFREE for all - M.I.B.-Launcher\u201d. Check that Launcher is set to Y before pressing Start Update."
+      uk: "Виберіть Standard. Для V3.6.0 шукайте «FREE for all - M.I.B.-Launcher». Переконайтеся, що в рядку Launcher стоїть Y, і натисніть Start Update."
     menu: ["Standard", "Start Update"]
     sources:
+      - https://github.com/Mr-MIBonk/M.I.B._More-Incredible-Bash/blob/V3.6.0/metainfo2.txt
       - https://github.com/Mr-MIBonk/M.I.B._More-Incredible-Bash/wiki/Prepare-M.I.B-SD-card-&-install-M.I.B
       - https://github.com/Mr-MIBonk/M.I.B._More-Incredible-Bash/blob/main/README.md
   - id: reboots
@@ -112,5 +113,6 @@ sources:
     url: https://github.com/Mr-MIBonk/M.I.B._More-Incredible-Bash/wiki/Prepare-M.I.B-SD-card-&-install-M.I.B
   - source: mib_toolbox
     url: https://github.com/Mr-MIBonk/M.I.B._More-Incredible-Bash/blob/main/README.md
-checked: 2026-12-05
-todo: "The wiki names the entry \"M.I.B. Launcher V1.0\", the README \"FREE for all - M.I.B. Launcher V1.2\"; the step says \"M.I.B. Launcher\" until the owner sees the V3.6.0 entry. The automatic install (renaming _Swdlautorun.txt) is not offered because it means changing the card contents."
+checked: 2026-12-16
+verified: false
+todo: "Confirm how this unit renders the V3.6.0 display name and release label."

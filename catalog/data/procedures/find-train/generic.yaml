@@ -55,6 +55,16 @@ steps:
       families: [mib3_standard]
     sources:
       - https://static.nhtsa.gov/odi/tsbs/2026/MC-11033530-0001.pdf
+  - id: installed_mu
+    type: check
+    when:
+      families: [mib2_standard, mib2_high, mib25_high]
+    text:
+      en: On VW MIB2, open Software update/versions. Read Installed SW Train Version and Installed SW MU Version separately. Keep leading zeros.
+      uk: На VW MIB2 відкрийте Software update/versions. Окремо запишіть Installed SW Train Version та Installed SW MU Version. Збережіть початкові нулі.
+    sources:
+      - https://vagupdate.com/faqs
+      - https://mibvault.com/guides/choosing-the-right-or-latest-mib-firmware-for-your-unit
   - id: write_down
     type: check
     text:
@@ -71,5 +81,6 @@ sources:
     url: https://github.com/olli991/mib-std2-pq-zr-toolbox/blob/master/README.md
   - source: nhtsa_tsb
     url: https://static.nhtsa.gov/odi/tsbs/2026/MC-11033530-0001.pdf
-checked: 2026-12-11
-todo: "Where MIB2 units show the MU version is not stated in any source we have. The MIB3 steps come from VW bulletin 91-23-03 (US market); that the train itself appears under Software Update/Versions on MIB3 is our reading, owner to confirm."
+checked: 2026-12-16
+verified: false
+todo: "Check the MIB3 train screen and local menu labels on other brands."

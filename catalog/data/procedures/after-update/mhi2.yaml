@@ -18,8 +18,9 @@ steps:
     text:
       en: Check 5F for a software version management fault (SVM, 1555). If confirmed, resolve it with the M.I.B. "SVM fix" function, or with official SVM if you have ODIS access.
       uk: Перевірте блок 5F на помилку керування версіями ПЗ (SVM, 1555). Якщо вона є, усуньте її функцією M.I.B. "SVM fix" або офіційним SVM, якщо маєте доступ до ODIS.
-    menu: ["=>m.i.b.<=", "advanced_settings", "svm_fix", "Fix SVM error"]
+    menu: ["=>M.I.B.<=", "advanced_settings", "SVM_fix", "Fix SVM error"]
     sources:
+      - https://github.com/Mr-MIBonk/M.I.B._More-Incredible-Bash/blob/V3.6.0/esd/Launcher-sda0.esd
       - https://github.com/Mr-MIBonk/M.I.B._More-Incredible-Bash/wiki/M.I.B-functions
       - https://driver.top/exp/470587/
       - https://github.com/LateAlways/mibwiki-mirror/blob/main/docs/MHI2%20MHI2Q%20Harman%20Aisin/Recovery/Conversion%20%26%20Cross-flashing/Custom%20FW%20Updates/MHI2_ER_AU57x_K3663_1%20MU1425%20AIO/index.md
@@ -37,6 +38,13 @@ steps:
       uk: Якщо логотипи радіостанцій зникли, натисніть і утримуйте кожну збережену станцію, щоб зберегти її знову; логотип тоді підтягнеться з бази.
     sources:
       - https://github.com/LateAlways/mibwiki-mirror/blob/main/docs/General%20information/RadioStationLogo%20%20RSDB/index.md
+  - id: poi_check
+    type: check
+    text:
+      en: If you used personal POIs, check that they still appear. If they are missing, check package compatibility before importing them again.
+      uk: Якщо користувалися власними POI, перевірте, чи їх видно. Якщо вони зникли, перевірте сумісність пакета перед повторним імпортом.
+    sources:
+      - https://chefranov.name/poi/
   - id: gracenote
     type: decision
     text:
@@ -51,5 +59,6 @@ sources:
     url: https://driver.top/exp/470587/
   - source: mibwiki_mirror
     url: https://github.com/LateAlways/mibwiki-mirror/blob/main/docs/General%20information/RadioStationLogo%20%20RSDB/index.md
-checked: 2026-12-05
-todo: "No source we have says that personal POI must be reinstalled after a map update on MIB2 High; SOURCES.md states it without a link. Add a step once a citable source is found."
+checked: 2026-12-16
+verified: false
+todo: "No universal requirement to reinstall personal POIs was established."
