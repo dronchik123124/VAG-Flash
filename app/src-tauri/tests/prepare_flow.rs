@@ -1567,3 +1567,194 @@ async fn technisat_release_downloads_and_stages_without_a_device() {
     assert!(card.join("metainfo2.txt").is_file());
     assert!(card.join("toolbox").is_dir());
 }
+
+#[test]
+fn resumed_firmware_requires_the_same_unit_and_the_next_documented_step() {
+    let mut content = vagflash_catalog::compile::load(
+        &Path::new(env!("CARGO_MANIFEST_DIR")).join("../../catalog/data"),
+    )
+    .content;
+    let car = car("MST2_EU_VW_ZR_P0478T");
+    let plan = plan_for(&content, &car, &[Goal::Firmware], false).unwrap();
+    let mut job = JobRecord::new(
+        uuid::Uuid::new_v4().to_string(),
+        car.id.clone(),
+        car.train.clone(),
+        vec![Goal::Firmware],
+        false,
+        plan,
+        &now(),
+    );
+    let tmp = tempfile::tempdir().unwrap();
+    let store = JobStore::new(tmp.path());
+    store.save(&mut job).unwrap();
+    let mut saved = store.get(&job.id).unwrap();
+    saved.validate_firmware(&content, &car).unwrap();
+    let mut changed = car.clone();
+    changed.mu_version = Some("MU0480".into());
+    assert!(saved.validate_firmware(&content, &changed).is_err());
+    changed.mu_version = None;
+    changed.brand = Some(Brand::Seat);
+    assert!(saved.validate_firmware(&content, &changed).is_err());
+    changed.brand = car.brand;
+    changed.train = "MST2_EU_VW_ZR_P0369T".into();
+    saved.train_before = changed.train.clone();
+    assert!(saved.validate_firmware(&content, &changed).is_err());
+    saved.train_before = car.train.clone();
+    saved.plan.recipe.target_build = vagflash_core::Build::parse("P0481T");
+    assert!(saved.validate_firmware(&content, &car).is_err());
+    content
+        .builds
+        .iter_mut()
+        .find(|b| b.train == "MST2_EU_VW_ZR" && b.code() == "P0478T")
+        .unwrap()
+        .firmware
+        .as_mut()
+        .unwrap()
+        .transitions
+        .clear();
+    assert!(job.validate_firmware(&content, &car).is_err());
+}
+
+#[test]
+fn alpine_navigation_modkit_and_stock_firmware_are_not_interchangeable() {
+    let mut content = vagflash_catalog::compile::load(
+        &Path::new(env!("CARGO_MANIFEST_DIR")).join("../../catalog/data"),
+    )
+    .content;
+    // Use a tiny ZIP fixture in place of the large 7z, preserving the real markers.
+    let maps = content
+        .packages
+        .iter_mut()
+        .find(|p| p.id == "mh2p_maps_eu_p0780")
+        .unwrap();
+    maps.files[0].name = "maps.zip".into();
+    maps.files[0].size = None;
+    let navigation = zip_of(&[
+        ("Data/NavDB.UKR_1180/test", b"map"),
+        ("Meta/multiset.mnf", b"metadata"),
+        ("Meta/NavDB.UKR_1180/NavDB/780.146.0.mnf", b"metadata"),
+    ]);
+    let mods = zip_of(&[
+        ("Data/test", b"test"),
+        ("Mods/test", b"test"),
+        ("Meta/auto.mnf", b"a"),
+        ("Meta/auto.mnf.cks", b"b"),
+        ("Meta/auto.mnf_cks_S.sig", b"c"),
+        ("Meta/MMX2P_POSTSCRIPT", b"d"),
+    ]);
+    let env = env();
+    let (mut cache, _) = Cache::open(&env.cache_root).unwrap();
+    for goal in [Goal::Toolbox, Goal::Maps, Goal::Firmware] {
+        let user = car(if goal == Goal::Firmware {
+            "MST2_EU_VW_ZR_P0478T"
+        } else {
+            "MH2p_ER_VWG36_P2869"
+        });
+        let plan = plan_for(&content, &user, &[goal], false).unwrap();
+        let record = JobRecord::new(
+            uuid::Uuid::new_v4().to_string(),
+            user.id,
+            user.train,
+            vec![goal],
+            false,
+            plan,
+            &now(),
+        );
+        let (pkg, file) = record.wanted_files().next().unwrap();
+        let name = record.cache_name(pkg, file);
+        for (bytes, accept) in [
+            (navigation.as_slice(), goal == Goal::Maps),
+            (mods.as_slice(), goal == Goal::Toolbox),
+            (&b"PK\x03\x04corrupt"[..], false),
+        ] {
+            let path = env.root.join("fixture.zip");
+            std::fs::write(&path, bytes).unwrap();
+            cache.insert(pkg, &name, &path, &sha(bytes)).unwrap();
+            let out = env.root.join("stage");
+            let result = stage_drive(
+                &record.plan.media.drives[0],
+                &record,
+                &content,
+                &cache,
+                &out,
+                &AtomicBool::new(false),
+                &mut |_, _| {},
+            );
+            assert_eq!(result.is_ok(), accept, "{goal:?}: {result:?}");
+            assert_eq!(out.exists(), accept);
+        }
+    }
+}
+
+/// VAG_TOOLBOX_DIR contains the original GitHub ZIPs, named as below.
+/// Exercise the normal plan, cache and staging code without a device.
+#[test]
+#[ignore = "requires local copies of the upstream M.I.B., jilleb and olli991 archives"]
+fn toolbox_release_layouts_match_the_real_catalog() {
+    let content = vagflash_catalog::compile::load(
+        &Path::new(env!("CARGO_MANIFEST_DIR")).join("../../catalog/data"),
+    )
+    .content;
+    let root = PathBuf::from(std::env::var_os("VAG_TOOLBOX_DIR").unwrap());
+    for (train, expert, archive, package) in [
+        (
+            "MHI2_ER_VWG11_K4526",
+            false,
+            "mib.zip",
+            "mib_toolbox_v3_6_0",
+        ),
+        (
+            "MHI2Q_ER_AUG22_P5092",
+            true,
+            "jilleb.zip",
+            "jilleb_mib2_toolbox_v4_1",
+        ),
+        (
+            "MST2_EU_VW_ZR_P0480T",
+            false,
+            "olli.zip",
+            "olli991_toolbox_v1_5_1",
+        ),
+    ] {
+        let env = env();
+        let mut unit = car(train);
+        if train.starts_with("MHI2Q") {
+            unit.brand = Some(Brand::Audi);
+        }
+        let plan = plan_for(&content, &unit, &[Goal::Toolbox], expert).unwrap();
+        let mut record = JobRecord::new(
+            uuid::Uuid::new_v4().to_string(),
+            unit.id,
+            unit.train,
+            vec![Goal::Toolbox],
+            expert,
+            plan,
+            &now(),
+        );
+        let (mut cache, _) = Cache::open(&env.cache_root).unwrap();
+        let (pkg, file) = record.wanted_files().next().unwrap();
+        assert_eq!(pkg, package);
+        let copy = env.root.join("source.zip");
+        std::fs::copy(root.join(archive), &copy).unwrap();
+        let digest = sha(&std::fs::read(&copy).unwrap());
+        cache.insert(pkg, file, &copy, &digest).unwrap();
+        let (present, missing) =
+            check_cache(&record, &content, &cache, &FailureLog::default()).unwrap();
+        assert!(missing.is_empty(), "{archive}");
+        assert_eq!(present[0].verified, archive != "mib.zip");
+        record.files = present;
+        let card = env.root.join("card");
+        stage_drive(
+            &record.plan.media.drives[0],
+            &record,
+            &content,
+            &cache,
+            &card,
+            &AtomicBool::new(false),
+            &mut |_, _| {},
+        )
+        .unwrap_or_else(|e| panic!("{archive}: {e:?}"));
+        assert!(card.join("metainfo2.txt").is_file());
+    }
+}

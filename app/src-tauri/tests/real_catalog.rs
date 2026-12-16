@@ -650,3 +650,146 @@ fn mh2p_maps_keep_regions_and_modkit_media_separate() {
         );
     }
 }
+
+#[test]
+fn alpine_listings_identify_the_unit_but_never_authorize_firmware() {
+    use vagflash_core::{MuVersion, Supplier, Train, TrainStatus};
+    let c = content();
+    let graph = vagflash_catalog::engine::firmware(&c);
+    let mut count = 0;
+    for release in c.builds.iter().filter(|b| b.train.starts_with("MH2p_")) {
+        count += 1;
+        let id = format!("{}_{}", release.train, release.code());
+        let t = Train::parse(&id).unwrap();
+        assert_eq!(t.supplier(), Supplier::Alpine);
+        let brand = if id.contains("_VW") {
+            Brand::Volkswagen
+        } else {
+            Brand::Audi
+        };
+        assert_eq!(
+            graph.status(&t, None, Some(vagflash_catalog::engine::brand(brand))),
+            TrainStatus::Unconfirmed,
+            "{id}"
+        );
+        let unit = car(&id, brand);
+        let goals = goals_for(&c, &unit, true);
+        assert!(goals.alpine_firmware_unavailable, "{id}");
+        assert!(!goals.available.contains(&Goal::Firmware));
+        assert!(!goals.available.contains(&Goal::Gracenote));
+        assert!(plan_for(&c, &unit, &[Goal::Firmware], true).is_err());
+    }
+    assert!(count >= 43);
+    let train = Train::parse("MH2p_ER_AUG35_P2718").unwrap();
+    assert_eq!(
+        graph.status(&train, Some(MuVersion::parse("MU2718").unwrap()), None),
+        TrainStatus::Conflict
+    );
+    assert_eq!(
+        graph.status(&train, Some(MuVersion::parse("MU2711").unwrap()), None),
+        TrainStatus::Unconfirmed
+    );
+    let mut forged = graph;
+    let target = Train::parse("MH2p_ER_AUG35_P2873").unwrap();
+    forged
+        .0
+        .get_mut("MH2P_ER_AUG35_P2718")
+        .unwrap()
+        .next
+        .push(target.to_string().to_ascii_uppercase());
+    assert!(forged.step(&train, None, &target).is_err());
+}
+
+#[test]
+fn technisat_sd_exclusions_and_manual_guidance_apply_at_planning() {
+    let c = content();
+    let vw = car("MST2_EU_VW_ZR_P0478T", Brand::Volkswagen);
+    for part in ["5C0035684F", "5F0035870A", "5QA035874B"] {
+        let mut unit = vw.clone();
+        unit.hardware_part_number = Some(part.into());
+        assert!(
+            plan_for(&c, &unit, &[Goal::Toolbox], true).is_err(),
+            "{part}"
+        );
+    }
+    for unit in [
+        car("MST2_EU_VW_PQ_P0750T", Brand::Volkswagen),
+        car("MST2_EU_VW_ZR_P1000T", Brand::Volkswagen),
+        car("MST2_EU_SE_ZR_P0514T", Brand::Seat),
+    ] {
+        assert!(plan_for(&c, &unit, &[Goal::Toolbox], true).is_err());
+    }
+    for expert in [true, false] {
+        let keys = render(&c, &vw, &[Goal::Firmware], expert);
+        assert!(keys.iter().any(|k| k.ends_with("/standard")));
+        assert_eq!(keys.iter().any(|k| k.ends_with("/manual_download")), expert);
+        assert!(!keys.iter().any(|k| k.starts_with("developer-mode/")));
+    }
+}
+
+#[test]
+fn garage_to_pinned_firmware_plan_and_resumed_media_estimate() {
+    use vagflash_app::catalog::{FirmwareStatus, firmware_status};
+    use vagflash_app::garage::{CarInput, Garage};
+    use vagflash_app::prepare::record::{FileRecord, JobStore};
+    use vagflash_catalog::{Catalog, CatalogVersion};
+    let dir = tempfile::tempdir().unwrap();
+    let catalog = Catalog::new(CatalogVersion::parse("2026-12-16.1").unwrap(), content());
+    let unit = Garage::new(dir.path())
+        .create(CarInput {
+            name: "Audi".into(),
+            train: "MHI2_ER_AUG22_S2116".into(),
+            brand: Some(Brand::Audi),
+            mu_version: Some("MU0333".into()),
+            ..Default::default()
+        })
+        .unwrap();
+    assert!(matches!(
+        firmware_status(
+            &catalog,
+            &unit.train,
+            unit.mu_version.as_deref(),
+            unit.brand
+        ),
+        FirmwareStatus::NewerKnown { .. }
+    ));
+    let c = &catalog.content;
+    let plan = plan_for(c, &unit, &[Goal::Firmware], false).unwrap();
+    let mut job = JobRecord::new(
+        uuid::Uuid::new_v4().to_string(),
+        unit.id,
+        unit.train,
+        vec![Goal::Firmware],
+        false,
+        plan,
+        &now(),
+    );
+    let before = job.view(c).recipe;
+    assert_eq!(
+        before.firmware_target.as_deref(),
+        Some("MHI2_ER_AUG22_K2161")
+    );
+    assert!(before.firmware_path[0].contains("MU"));
+    assert!(before.packages[0].files[0].checksum);
+    let (package, name) = job.wanted_files().next().unwrap();
+    job.record_file(FileRecord {
+        package: package.into(),
+        name: name.into(),
+        sha256: "ab".repeat(32),
+        size: 100,
+        verified: false,
+    });
+    job.firmware_inspection = Some(("ab".repeat(32), 10_000_000_000));
+    let store = JobStore::new(dir.path());
+    store.save(&mut job).unwrap();
+    let mut resumed = store.get(&job.id).unwrap();
+    assert_eq!(
+        resumed.view(c).recipe.drives[0].required_size,
+        11_000_000_000
+    );
+    resumed.files[0].sha256 = "cd".repeat(32);
+    assert_eq!(
+        resumed.view(c).recipe.drives[0].required_size,
+        before.drives[0].required_size
+    );
+}
