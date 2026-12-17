@@ -52,6 +52,7 @@ const KIND_ORDER: PackageKind[] = [
   'maps',
   'poi',
   'logos',
+  'station_database',
   'gracenote'
 ];
 
@@ -65,6 +66,8 @@ export function kindLabel(kind: PackageKind | null): string {
       return m['library.kind_maps']();
     case 'poi':
       return m['library.kind_poi']();
+    case 'station_database':
+      return m['prepare.rsdb']();
     case 'logos':
       return m['library.kind_logos']();
     case 'gracenote':

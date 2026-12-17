@@ -347,3 +347,15 @@ async fn interrupted_browser_download_resumes_only_after_final_rename() {
     std::fs::rename(part, dir.path().join("fw.zip")).unwrap();
     assert!(finish(handle).await.unwrap().verified);
 }
+
+#[tokio::test]
+async fn instant_browser_transfer_after_snapshot_is_not_missed() {
+    let dir = tempfile::tempdir().unwrap();
+    let bytes = data(3);
+    let mut opts = options(dir.path(), Some(bytes.len() as u64), Some(sha(&bytes)));
+    opts.baseline = Some(vagflash_fetch::import::list_dir(dir.path()).unwrap());
+    let file = dir.path().join("fw (1).zip");
+    std::fs::write(&file, bytes).unwrap();
+    let (handle, _tx, _events) = start(opts);
+    assert_eq!(finish(handle).await.unwrap().path, file);
+}

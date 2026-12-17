@@ -25,6 +25,7 @@ fn goal_name(goal: Goal) -> &'static str {
         Goal::Maps => "maps",
         Goal::Poi => "poi",
         Goal::Logos => "logos",
+        Goal::StationDatabase => "station_database",
         Goal::Gracenote => "gracenote",
         Goal::Activation => "activation",
         Goal::RegionConversion => "region_conversion",

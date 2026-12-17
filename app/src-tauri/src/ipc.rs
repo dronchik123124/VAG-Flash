@@ -62,6 +62,7 @@ pub fn builder() -> Builder<Wry> {
             prepare::prepare_list::<Wry>,
             prepare::prepare_delete::<Wry>,
             prepare::prepare_download::<Wry>,
+            prepare::prepare_pause::<Wry>,
             prepare::prepare_cancel::<Wry>,
             prepare::prepare_refresh_files::<Wry>,
             prepare::prepare_read_identity::<Wry>,
@@ -71,6 +72,8 @@ pub fn builder() -> Builder<Wry> {
             prepare::prepare_steps::<Wry>,
             prepare::prepare_set_step::<Wry>,
             prepare::prepare_set_stage::<Wry>,
+            prepare::prepare_retry::<Wry>,
+            prepare::prepare_install::<Wry>,
             prepare::prepare_finish::<Wry>,
             prepare::prepare_report::<Wry>,
             ai::ai_status::<Wry>,
@@ -103,8 +106,11 @@ mod tests {
             .export(
                 specta_typescript::Typescript::default()
                     .header("// Generated from Rust by tauri-specta. Do not edit."),
-                path,
+                &path,
             )
             .unwrap();
+        // Long unions can wrap after a space.
+        let ts = std::fs::read_to_string(&path).unwrap();
+        std::fs::write(path, ts.replace(" | \n", " |\n")).unwrap();
     }
 }

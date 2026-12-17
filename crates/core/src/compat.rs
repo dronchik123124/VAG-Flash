@@ -25,6 +25,7 @@ pub enum PackageKind {
     Maps,
     Poi,
     Logos,
+    StationDatabase,
     Gracenote,
     /// A function-activation package (writes FEC/SWaP codes on the unit). The
     /// package and its procedure come from a third-party tool; VAG Flash only
@@ -95,6 +96,8 @@ pub struct Medium {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct PackageFile {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub sha256: Option<String>,
     pub name: String,
     /// Bytes, when the catalog states it.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -127,6 +130,8 @@ pub struct Compatibility {
     /// Hardware part number patterns. Empty means any hardware.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub hardware: Vec<String>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub hardware_versions: Vec<String>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub exclude_hardware: Vec<String>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
@@ -227,6 +232,10 @@ pub struct Unit {
     pub mu: Option<MuVersion>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub hardware: Option<HardwarePartNumber>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub hardware_version: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub navigation: Option<bool>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub brand: Option<Brand>,
 }
@@ -552,6 +561,23 @@ impl<'a> Engine<'a> {
 
     fn fit(&self, package: &Package) -> Fit {
         let compatible = &package.compatible;
+        if matches!(package.kind, PackageKind::Maps | PackageKind::Poi)
+            && (self.unit.navigation == Some(false)
+                || (self.unit.train.supplier() == crate::Supplier::Delphi
+                    && self.unit.navigation != Some(true)))
+        {
+            return Fit::No;
+        }
+        if !compatible.hardware_versions.is_empty()
+            && !self.unit.hardware_version.as_ref().is_some_and(|hw| {
+                compatible
+                    .hardware_versions
+                    .iter()
+                    .any(|v| v.eq_ignore_ascii_case(hw))
+            })
+        {
+            return Fit::No;
+        }
         if !self.matches_train(&compatible.trains)
             || (!compatible.exclude_trains.is_empty()
                 && self.matches_train(&compatible.exclude_trains))

@@ -48,6 +48,7 @@
       "type": "string",
       "enum": [
         "technisat_preh",
+        "delphi",
         "harman_aisin",
         "harman",
         "alpine"

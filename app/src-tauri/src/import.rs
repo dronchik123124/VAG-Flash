@@ -127,6 +127,15 @@ struct Plan {
 }
 
 fn plan(catalog: &Catalog, package: &str, file: &str, source: &str) -> CommandResult<Plan> {
+    transfer_plan(catalog, package, file, source, false)
+}
+fn transfer_plan(
+    catalog: &Catalog,
+    package: &str,
+    file: &str,
+    source: &str,
+    for_job: bool,
+) -> CommandResult<Plan> {
     let content = &catalog.content;
     let pkg = content
         .packages
@@ -147,7 +156,9 @@ fn plan(catalog: &Catalog, package: &str, file: &str, source: &str) -> CommandRe
         .sources
         .iter()
         .find(|s| s.id == source)
-        .is_some_and(|s| s.access == SourceAccess::Browser);
+        .is_some_and(|s| {
+            s.access == SourceAccess::Browser || (for_job && s.access == SourceAccess::Auto)
+        });
     if !browser {
         return Err(CommandError::new("import_not_browser_source").with("source", source));
     }
@@ -246,7 +257,26 @@ pub async fn browser_import_start<R: Runtime>(
     on_event: Channel<ImportEventView>,
 ) -> CommandResult<ImportResult> {
     let catalog = app.state::<CatalogState>().catalog();
-    let mut plan = plan(&catalog, &package_id, &file_name, &source_id)?;
+    let source_id = if choose_only && source_id.is_empty() && job_id.is_some() {
+        catalog
+            .content
+            .packages
+            .iter()
+            .find(|p| p.id == package_id)
+            .and_then(|p| p.sources.first())
+            .ok_or_else(|| CommandError::new("import_unknown_package"))?
+            .source
+            .clone()
+    } else {
+        source_id
+    };
+    let mut plan = transfer_plan(
+        &catalog,
+        &package_id,
+        &file_name,
+        &source_id,
+        job_id.is_some(),
+    )?;
     let local_db = source_id == "local_mh2p_rsdb";
     let local = choose_only || local_db || source_id == "local_rsdb";
     let firmware = catalog.content.packages.iter().any(|p| {
@@ -259,8 +289,8 @@ pub async fn browser_import_start<R: Runtime>(
     }
     let mut firmware_job = None;
     let mut cache_name = file_name.clone();
-    if let Some(id) = job_id {
-        let record = crate::prepare::commands::job(&app, &id)?;
+    if let Some(id) = job_id.as_deref() {
+        let record = crate::prepare::commands::job(&app, id)?;
         if !record
             .wanted_files()
             .any(|(p, f)| p == package_id && f == file_name)
@@ -268,25 +298,15 @@ pub async fn browser_import_start<R: Runtime>(
             return Err(CommandError::new("import_unknown_file").with("file", &file_name));
         }
         cache_name = record.cache_name(&package_id, &file_name);
-        if (local_db || firmware) && record.stage != crate::prepare::record::PrepareStage::Download
-        {
+        crate::prepare::commands::validate_recipe(&app, &record)?;
+        if record.stage != crate::prepare::record::PrepareStage::Download {
             return Err(CommandError::new("import_job_required"));
         }
         if firmware {
-            crate::prepare::commands::validate_firmware(&app, &record)?;
             let target = record.firmware_target()?;
             plan.expected.pattern = Some(format!("{target}*"));
             if let Some(hash) = crate::prepare::stage::firmware_digest(&catalog.content, &target) {
                 plan.expected.sha256 = Some(hash.to_ascii_lowercase());
-            }
-            if !local && matches!(source_id.as_str(), "mibsolution" | "mibvault") {
-                let vault = self::plan(&catalog, &package_id, &file_name, "mibvault")?;
-                let primary = (source_id == "mibsolution").then_some(plan.url.as_str());
-                let (url, fallback) = firmware_page(primary, &vault.url, &target).await?;
-                plan.url = url;
-                if fallback {
-                    let _ = on_event.send(ImportEventView::Fallback);
-                }
             }
             firmware_job = Some(record);
         }
@@ -315,14 +335,61 @@ pub async fn browser_import_start<R: Runtime>(
     }
     let _running = Running(&state);
 
+    let mut checkpoint = None;
+    let mut opts = ImportOptions::new(downloads, plan.expected);
     if local {
         if !browser_import_choose_file(app.clone(), file_name.clone()).await? {
             return Err(CommandError::new("cancelled"));
         }
     } else {
-        app.opener()
-            .open_url(&plan.url, None::<&str>)
-            .map_err(|e| CommandError::new("import_open_failed").with("reason", e))?;
+        let identity = format!(
+            "{job_id:?}:{package_id}:{cache_name}:{source_id}:{}:{}",
+            plan.url, catalog.version
+        );
+        let location = root.join("downloads");
+        let (options, watch, resumed) = tokio::task::spawn_blocking(move || {
+            let (watch, resumed) =
+                vagflash_fetch::import::Checkpoint::open(&location, &identity, &mut opts)?;
+            Ok::<_, std::io::Error>((opts, watch, resumed))
+        })
+        .await
+        .map_err(|e| CommandError::new("import_io").with("reason", e))?
+        .map_err(|e| CommandError::new("import_no_downloads_folder").with("reason", e))?;
+        opts = options;
+        if !resumed {
+            let open = async {
+                if let Some(record) = &firmware_job
+                    && matches!(source_id.as_str(), "mibsolution" | "mibvault")
+                {
+                    let target = record.firmware_target()?;
+                    let vault = self::plan(&catalog, &package_id, &file_name, "mibvault")?;
+                    let primary = (source_id == "mibsolution").then_some(plan.url.as_str());
+                    let (url, fallback) = firmware_page(primary, &vault.url, &target).await?;
+                    plan.url = url;
+                    if fallback {
+                        let _ = on_event.send(ImportEventView::Fallback);
+                    }
+                }
+                if let Ok(cmd) = rx.try_recv() {
+                    if cmd == Command::Cancel {
+                        return Err(CommandError::new("cancelled"));
+                    }
+                    sender(&app)?
+                        .try_send(cmd)
+                        .map_err(|_| CommandError::new("import_not_running"))?;
+                    return Ok(());
+                }
+                app.opener()
+                    .open_url(&plan.url, None::<&str>)
+                    .map_err(|e| CommandError::new("import_open_failed").with("reason", e))
+            }
+            .await;
+            if let Err(error) = open {
+                watch.finish();
+                return Err(error);
+            }
+        }
+        checkpoint = Some(watch);
     }
 
     let mut last_progress: Option<Instant> = None;
@@ -337,13 +404,16 @@ pub async fn browser_import_start<R: Runtime>(
         }
         let _ = on_event.send(event.into());
     };
-    let opts = ImportOptions::new(downloads, plan.expected);
+
     let found = if local {
         vagflash_fetch::import::wait_for_selection(&opts, &mut rx, &mut progress).await
     } else {
         wait_for_download(&opts, &mut rx, &mut progress).await
+    };
+    if let Some(watch) = checkpoint {
+        watch.finish();
     }
-    .map_err(|e| import_error(&e))?;
+    let found = found.map_err(|e| import_error(&e))?;
 
     let handle = app.clone();
     tauri::async_runtime::spawn_blocking(move || {
@@ -353,6 +423,24 @@ pub async fn browser_import_start<R: Runtime>(
                 vagflash_content::station::LogoSize::Mh2p,
             )
             .map_err(|_| CommandError::new("station_invalid_base"))?;
+        }
+        if !firmware && !local_db {
+            let pkg = catalog
+                .content
+                .packages
+                .iter()
+                .find(|p| p.id == package_id)
+                .ok_or_else(|| CommandError::new("import_unknown_package"))?;
+            let _ = on_event.send(ImportEventView::Inspecting);
+            crate::prepare::fetch::inspect_archive(&found.path, &file_name, &pkg.expect)?;
+            crate::prepare::fetch::preflight(
+                &root,
+                &found.path,
+                &file_name,
+                &found.sha256,
+                &pkg.identity,
+                |_| matches!(rx.try_recv(), Ok(Command::Cancel)),
+            )?;
         }
         let mut inspection = None;
         if let Some(record) = firmware_job {
@@ -365,12 +453,13 @@ pub async fn browser_import_start<R: Runtime>(
             {
                 return Err(CommandError::new("firmware_incomplete"));
             }
-            crate::prepare::commands::validate_firmware(&handle, &record)?;
+            crate::prepare::commands::validate_recipe(&handle, &record)?;
             let bytes = crate::prepare::stage::inspect_firmware(
                 &found.path,
                 &record,
                 &catalog.content,
                 &root,
+                &std::sync::atomic::AtomicBool::new(false),
             )?;
             inspection = Some((record.id.clone(), bytes));
             let current = crate::prepare::commands::job(&handle, &record.id)?;
@@ -379,13 +468,27 @@ pub async fn browser_import_start<R: Runtime>(
             {
                 return Err(CommandError::new("firmware_job_changed"));
             }
-            crate::prepare::commands::validate_firmware(&handle, &current)?;
+            crate::prepare::commands::validate_recipe(&handle, &current)?;
             let active = handle.state::<CatalogState>().catalog();
             if crate::prepare::stage::firmware_digest(&active.content, &current.firmware_target()?)
                 .is_some_and(|s| !s.eq_ignore_ascii_case(&found.sha256))
             {
                 return Err(CommandError::new("firmware_conflict"));
             }
+        }
+        if let Some(id) = job_id {
+            let current = crate::prepare::commands::job(&handle, &id)?;
+            if current.stage != crate::prepare::record::PrepareStage::Download
+                || current.outcome.is_some()
+                || !current
+                    .wanted_files()
+                    .any(|(p, f)| p == package_id && f == file_name)
+                || current.cache_name(&package_id, &file_name) != cache_name
+                || handle.state::<CatalogState>().catalog().version != catalog.version
+            {
+                return Err(CommandError::new("prepare_stage_not_ready"));
+            }
+            crate::prepare::commands::validate_recipe(&handle, &current)?;
         }
         let lock = handle.state::<CacheLock>();
         let _guard = lock.lock();

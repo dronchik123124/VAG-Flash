@@ -1,0 +1,98 @@
+{
+  "schema_version": 1,
+  "id": "11111111-1111-4111-8111-111111111108",
+  "car_id": "00000000-0000-4000-8000-000000000000",
+  "train_before": "MHI2_ER_AUG22_S2116",
+  "mu_before": "MU0333",
+  "firmware_inspection": null,
+  "goals": [
+    "firmware"
+  ],
+  "expert": false,
+  "stage": "download",
+  "plan": {
+    "recipe": {
+      "packages": [
+        {
+          "id": "mhi2_import",
+          "kind": "firmware",
+          "version": "import",
+          "reason": "goal",
+          "files": [
+            {
+              "name": "mhi2-firmware.7z"
+            }
+          ],
+          "medium": {
+            "role": "firmware",
+            "filesystem": "fat32",
+            "mode": "format"
+          },
+          "procedure": "firmware/mhi2-update"
+        }
+      ],
+      "target_build": "K2161",
+      "firmware_path": [
+        "K2161"
+      ],
+      "procedures": [
+        "firmware/mhi2-update"
+      ],
+      "warnings": [
+        {
+          "id": "amplifier_packages_user_defined",
+          "severity": "danger"
+        },
+        {
+          "id": "card_not_recognised",
+          "severity": "warning"
+        },
+        {
+          "id": "toolbox_removed_by_firmware",
+          "severity": "warning"
+        },
+        {
+          "id": "cluster_language_firmware",
+          "severity": "info"
+        }
+      ]
+    },
+    "media": {
+      "drives": [
+        {
+          "roles": [
+            "firmware"
+          ],
+          "label": "VAGFIX_FW",
+          "filesystem": "fat32",
+          "mode": "format",
+          "cluster_size": 32768,
+          "packages": [
+            "mhi2_import"
+          ],
+          "files": [
+            {
+              "package": "mhi2_import",
+              "name": "mhi2-firmware.7z"
+            }
+          ],
+          "content_size": 0,
+          "required_size": 0,
+          "sizes_complete": false
+        }
+      ]
+    },
+    "procedures": [
+      "firmware/mhi2-update"
+    ]
+  },
+  "logo_files": null,
+  "files": [],
+  "drives": [],
+  "steps_done": [],
+  "app_version": "0.1.0",
+  "created": "2026-12-10T00:00:00Z",
+  "updated": "2026-12-10T00:00:00Z",
+  "finished": null,
+  "outcome": null
+}

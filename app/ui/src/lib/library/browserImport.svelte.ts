@@ -20,10 +20,13 @@ class BrowserImportState {
   view = $state<ImportView | null>(null);
   error = $state<IpcError | null>(null);
   running = $state(false);
+  /** The prepare job the import belongs to; another job's page must not drive it. */
+  jobId = $state<string | null>(null);
 
   /** Opens the source page and waits until the file is in the cache. */
   async start(request: ImportRequest): Promise<boolean> {
     if (this.running || !inTauri) return false;
+    this.jobId = request.jobId ?? null;
     this.view = initialView(request.fileName, request.size);
     this.error = null;
     this.running = true;
@@ -86,6 +89,7 @@ class BrowserImportState {
     if (this.running) return;
     this.view = null;
     this.error = null;
+    this.jobId = null;
   }
 }
 

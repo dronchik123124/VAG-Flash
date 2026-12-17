@@ -64,6 +64,7 @@ pub enum Phase {
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
 pub struct Progress {
+    pub source_index: usize,
     pub phase: Phase,
     pub done: u64,
     pub total: Option<u64>,
@@ -72,6 +73,7 @@ pub struct Progress {
 impl Default for Progress {
     fn default() -> Self {
         Self {
+            source_index: 0,
             phase: Phase::Queued,
             done: 0,
             total: None,
@@ -150,6 +152,9 @@ impl Control {
         Self::default()
     }
 
+    pub fn cancelled(&self) -> bool {
+        *self.0.borrow() == ControlState::Cancel
+    }
     pub fn pause(&self) {
         self.set(ControlState::Pause);
     }
@@ -280,13 +285,19 @@ struct Finished {
 }
 
 struct Reporter<'a> {
+    source_index: usize,
     tx: &'a watch::Sender<Progress>,
     last: Option<Instant>,
 }
 
 impl Reporter<'_> {
     fn phase(&mut self, phase: Phase, done: u64, total: Option<u64>) {
-        self.tx.send_replace(Progress { phase, done, total });
+        self.tx.send_replace(Progress {
+            source_index: self.source_index,
+            phase,
+            done,
+            total,
+        });
         self.last = Some(Instant::now());
     }
 
@@ -334,6 +345,15 @@ impl Downloader {
         control: &Control,
         progress: &watch::Sender<Progress>,
     ) -> Result<Completed, DownloadError> {
+        self.download_from(req, control, progress, 0).await
+    }
+    pub async fn download_from(
+        &self,
+        req: &Request,
+        control: &Control,
+        progress: &watch::Sender<Progress>,
+        source_index: usize,
+    ) -> Result<Completed, DownloadError> {
         if let Some(sha) = &req.expected_sha256
             && !is_sha256_hex(sha)
         {
@@ -345,6 +365,7 @@ impl Downloader {
             fs::create_dir_all(parent).await.map_err(io_err(parent))?;
         }
         let mut report = Reporter {
+            source_index,
             tx: progress,
             last: None,
         };
@@ -484,7 +505,12 @@ impl Downloader {
                     return Err(Stop::Restart);
                 };
                 let total = total.or(sidecar.total);
-                if first != offset
+                if sidecar
+                    .etag
+                    .as_ref()
+                    .zip(header_string(&response, header::ETAG).as_ref())
+                    .is_some_and(|(old, new)| old != new)
+                    || first != offset
                     || sidecar.total.is_some_and(|t| Some(t) != total)
                     || total.is_some_and(|t| offset >= t)
                 {

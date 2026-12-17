@@ -171,7 +171,7 @@ async fn changed_etag_downloads_the_new_file_whole() {
 async fn range_reply_for_another_file_is_not_spliced() {
     // A broken server that ignores If-Range and answers 206 for the new file.
     let old = data(300_000, 7);
-    let new = data(350_000, 8);
+    let new = data(300_000, 8);
     let (old_s, new_s) = (old.clone(), new.clone());
     let server = Server::start(move |req, n| match n {
         0 => serve_file(req, &old_s, "\"old\"", true).cut(100_000),
@@ -187,7 +187,7 @@ async fn range_reply_for_another_file_is_not_spliced() {
     let done = run(&downloader(), &req).await.unwrap();
     assert_eq!(std::fs::read(&req.dest).unwrap(), new);
     assert_eq!(done.sha256, sha(&new));
-    // Second request saw a total that differs from the first, so the third starts over.
+    // Only the ETag changed, so the third request must restart.
     let requests = server.requests();
     assert_eq!(requests.len(), 3);
     assert_eq!(requests[2].header("range"), None);
@@ -317,30 +317,34 @@ async fn hash_mismatch_deletes_the_file() {
 
 #[tokio::test]
 async fn client_errors_are_not_retried() {
-    let server = Server::start(|_, _| Reply::status(404)).await;
-    let dir = tempfile::tempdir().unwrap();
-    let err = run(&downloader(), &request(&server, dir.path(), None))
-        .await
-        .unwrap_err();
-    assert!(
-        matches!(err, DownloadError::Status { status: 404, .. }),
-        "{err:?}"
-    );
-    assert_eq!(server.hits(), 1);
+    for code in [401, 403, 404, 405] {
+        let server = Server::start(move |_, _| Reply::status(code)).await;
+        let dir = tempfile::tempdir().unwrap();
+        let err = run(&downloader(), &request(&server, dir.path(), None))
+            .await
+            .unwrap_err();
+        assert!(
+            matches!(err, DownloadError::Status { status, .. } if status==code),
+            "{err:?}"
+        );
+        assert_eq!(server.hits(), 1);
+    }
 }
 
 #[tokio::test]
 async fn server_errors_are_retried_five_times() {
-    let server = Server::start(|_, _| Reply::status(500)).await;
-    let dir = tempfile::tempdir().unwrap();
-    let err = run(&downloader(), &request(&server, dir.path(), None))
-        .await
-        .unwrap_err();
-    assert!(
-        matches!(err, DownloadError::RetriesExhausted { attempts: 6, .. }),
-        "{err:?}"
-    );
-    assert_eq!(server.hits(), 6);
+    for code in [500, 503, 530] {
+        let server = Server::start(move |_, _| Reply::status(code)).await;
+        let dir = tempfile::tempdir().unwrap();
+        let err = run(&downloader(), &request(&server, dir.path(), None))
+            .await
+            .unwrap_err();
+        assert!(
+            matches!(err, DownloadError::RetriesExhausted { attempts: 6, .. }),
+            "{err:?}"
+        );
+        assert_eq!(server.hits(), 6);
+    }
 }
 
 fn slow(req: &support::Req, body: &[u8]) -> Reply {

@@ -1,0 +1,87 @@
+{
+  "schema_version": 1,
+  "id": "11111111-1111-4111-8111-111111111135",
+  "car_id": "00000000-0000-4000-8000-000000000003",
+  "train_before": "MHI2Q_ER_AUG22_P5092",
+  "mu_before": "MU1329",
+  "firmware_inspection": null,
+  "goals": [
+    "logos"
+  ],
+  "expert": false,
+  "stage": "download",
+  "plan": {
+    "recipe": {
+      "packages": [
+        {
+          "id": "audi_rsdb",
+          "kind": "logos",
+          "version": "1.26.1",
+          "reason": "goal",
+          "files": [
+            {
+              "name": "MIB2_toolbox_RSDB_2026.zip",
+              "size": 252427621
+            }
+          ],
+          "medium": {
+            "role": "extras",
+            "filesystem": "fat32",
+            "mode": "format"
+          },
+          "procedure": "logos/audi-rsdb"
+        }
+      ],
+      "procedures": [
+        "logos/audi-rsdb"
+      ],
+      "warnings": []
+    },
+    "media": {
+      "drives": [
+        {
+          "roles": [
+            "extras"
+          ],
+          "label": "VAGFIX_EXT",
+          "filesystem": "fat32",
+          "mode": "format",
+          "cluster_size": 32768,
+          "packages": [
+            "audi_rsdb"
+          ],
+          "files": [
+            {
+              "package": "audi_rsdb",
+              "name": "MIB2_toolbox_RSDB_2026.zip",
+              "size": 252427621
+            }
+          ],
+          "content_size": 252427621,
+          "required_size": 277670384,
+          "sizes_complete": true
+        }
+      ]
+    },
+    "procedures": [
+      "logos/audi-rsdb"
+    ]
+  },
+  "logo_files": null,
+  "files": [
+    {
+      "package": "audi_rsdb",
+      "name": "MIB2_toolbox_RSDB_2026.zip",
+      "size": 252427621,
+      "sha256": "fa8a1cd48e2eac9662678ecf8c898c5c7617961914daeb51989e10968f953646",
+      "verified": true
+    }
+  ],
+  "drives": [],
+  "steps_done": [],
+  "app_version": "0.1.0",
+  "created": "2026-12-10T00:00:00Z",
+  "updated": "2026-12-10T00:00:00Z",
+  "finished": null,
+  "outcome": null
+}

@@ -1,0 +1,83 @@
+{
+  "schema_version": 1,
+  "id": "11111111-1111-4111-8111-111111111117",
+  "car_id": "00000000-0000-4000-8000-000000000001",
+  "train_before": "MHI2_ER_VWG11_K4526",
+  "mu_before": "MU1468",
+  "firmware_inspection": null,
+  "goals": [
+    "toolbox"
+  ],
+  "expert": false,
+  "stage": "download",
+  "plan": {
+    "recipe": {
+      "packages": [
+        {
+          "id": "mib_toolbox_v3_6_0",
+          "kind": "toolbox",
+          "version": "V3.6.0",
+          "reason": "goal",
+          "files": [
+            {
+              "name": "M.I.B._More-Incredible-Bash-3.6.0.zip"
+            }
+          ],
+          "medium": {
+            "role": "toolbox",
+            "filesystem": "fat32",
+            "min_size": 4000000000,
+            "mode": "format"
+          },
+          "procedure": "toolbox/mib-install"
+        }
+      ],
+      "procedures": [
+        "toolbox/mib-install"
+      ],
+      "warnings": [
+        {
+          "id": "card_not_recognised",
+          "severity": "warning"
+        }
+      ]
+    },
+    "media": {
+      "drives": [
+        {
+          "roles": [
+            "toolbox"
+          ],
+          "label": "VAGFIX_TB",
+          "filesystem": "fat32",
+          "mode": "format",
+          "cluster_size": 32768,
+          "packages": [
+            "mib_toolbox_v3_6_0"
+          ],
+          "files": [
+            {
+              "package": "mib_toolbox_v3_6_0",
+              "name": "M.I.B._More-Incredible-Bash-3.6.0.zip"
+            }
+          ],
+          "content_size": 0,
+          "required_size": 4000000000,
+          "sizes_complete": false
+        }
+      ]
+    },
+    "procedures": [
+      "toolbox/mib-install"
+    ]
+  },
+  "logo_files": null,
+  "files": [],
+  "drives": [],
+  "steps_done": [],
+  "app_version": "0.1.0",
+  "created": "2026-12-10T00:00:00Z",
+  "updated": "2026-12-10T00:00:00Z",
+  "finished": null,
+  "outcome": null
+}

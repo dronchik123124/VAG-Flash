@@ -4,6 +4,7 @@
 //! comes from Tauri. The storage itself only needs a path, so it is tested
 //! without a running app.
 
+use std::collections::BTreeMap;
 use std::io::Write;
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
@@ -36,6 +37,11 @@ pub struct Car {
     pub mu_version: Option<String>,
     #[serde(default)]
     pub hardware_part_number: Option<String>,
+    pub hardware_version: Option<String>,
+    pub navigation: Option<bool>,
+    pub nav_button: Option<bool>,
+    #[serde(default)]
+    pub component_versions: BTreeMap<String, String>,
     #[serde(default)]
     pub notes: String,
     /// RFC 3339, UTC.
@@ -54,6 +60,11 @@ pub struct CarInput {
     pub train: String,
     pub mu_version: Option<String>,
     pub hardware_part_number: Option<String>,
+    pub hardware_version: Option<String>,
+    pub navigation: Option<bool>,
+    pub nav_button: Option<bool>,
+    #[serde(default)]
+    pub component_versions: BTreeMap<String, String>,
     pub notes: String,
 }
 
@@ -78,6 +89,10 @@ struct Valid {
     train: String,
     mu_version: Option<String>,
     hardware_part_number: Option<String>,
+    hardware_version: Option<String>,
+    navigation: Option<bool>,
+    nav_button: Option<bool>,
+    component_versions: BTreeMap<String, String>,
     notes: String,
 }
 
@@ -118,6 +133,20 @@ fn validate(input: CarInput) -> CommandResult<Valid> {
         train,
         mu_version,
         hardware_part_number,
+        hardware_version: optional(input.hardware_version),
+        navigation: input.navigation,
+        nav_button: input.nav_button,
+        component_versions: input
+            .component_versions
+            .into_iter()
+            .filter(|(key, _)| {
+                matches!(
+                    key.as_str(),
+                    "maps" | "logos" | "station_database" | "toolbox" | "poi" | "gracenote"
+                )
+            })
+            .filter_map(|(key, value)| optional(Some(value)).map(|value| (key, value)))
+            .collect(),
         notes: input.notes.trim().to_owned(),
     })
 }
@@ -229,6 +258,10 @@ impl Garage {
                 train: valid.train,
                 mu_version: valid.mu_version,
                 hardware_part_number: valid.hardware_part_number,
+                hardware_version: valid.hardware_version,
+                navigation: valid.navigation,
+                nav_button: valid.nav_button,
+                component_versions: valid.component_versions,
                 notes: valid.notes,
                 created: stamp.clone(),
                 updated: stamp,
@@ -253,7 +286,33 @@ impl Garage {
             car.train = valid.train;
             car.mu_version = valid.mu_version;
             car.hardware_part_number = valid.hardware_part_number;
+            car.hardware_version = valid.hardware_version;
+            car.navigation = valid.navigation;
+            car.nav_button = valid.nav_button;
+            car.component_versions = valid.component_versions;
             car.notes = valid.notes;
+            car.updated = now();
+            Ok((car.clone(), true))
+        })
+    }
+
+    pub(crate) fn record_installation(
+        &self,
+        expected: &Car,
+        train: String,
+        mu: String,
+    ) -> CommandResult<Car> {
+        self.with_file(|file| {
+            let car = file
+                .cars
+                .iter_mut()
+                .find(|c| c.id == expected.id)
+                .ok_or_else(|| CommandError::new("garage_not_found"))?;
+            if car != expected {
+                return Err(CommandError::new("firmware_job_changed"));
+            }
+            car.train = train;
+            car.mu_version = Some(mu);
             car.updated = now();
             Ok((car.clone(), true))
         })
@@ -365,6 +424,10 @@ mod tests {
                 train: "mhi2_er_vwg11_p3301".into(),
                 mu_version: Some("1329".into()),
                 hardware_part_number: Some("3Q0 035 846 A".into()),
+                hardware_version: None,
+                navigation: None,
+                nav_button: None,
+                component_versions: BTreeMap::new(),
                 notes: String::new(),
             })
             .unwrap();
@@ -405,6 +468,32 @@ mod tests {
                 .code,
             "garage_not_found"
         );
+    }
+
+    #[test]
+    fn touran_round_trip() {
+        let dir = tempfile::tempdir().unwrap();
+        for mu in ["0624", "MU0624"] {
+            let garage = Garage::new(dir.path());
+            let car = garage
+                .create(CarInput {
+                    name: "Touran".into(),
+                    train: "MST2_EU_VW_E0220D".into(),
+                    mu_version: Some(mu.into()),
+                    hardware_part_number: Some("3Q0035846".into()),
+                    navigation: Some(true),
+                    nav_button: Some(true),
+                    component_versions: BTreeMap::from([("maps".into(), " 123 ".into())]),
+                    ..Default::default()
+                })
+                .unwrap();
+            let saved = Garage::new(dir.path()).get(&car.id).unwrap();
+            assert_eq!(saved, car);
+            assert_eq!(saved.component_versions["maps"], "123");
+            assert_eq!(saved.hardware_part_number.as_deref(), Some("3Q0035846"));
+            assert_eq!(saved.mu_version.as_deref(), Some("MU0624"));
+            assert_eq!(saved.hardware_version, None);
+        }
     }
 
     #[test]
@@ -468,6 +557,14 @@ mod tests {
         let cars = garage.list().unwrap();
         assert_eq!(cars.len(), 1);
         assert_eq!(cars[0].notes, "");
+        assert_eq!(
+            (
+                cars[0].navigation,
+                cars[0].nav_button,
+                cars[0].hardware_version.as_ref()
+            ),
+            (None, None, None)
+        );
 
         let migrated = migrate(serde_json::json!({"schema_version": 0, "cars": []})).unwrap();
         assert_eq!(migrated.schema_version, SCHEMA_VERSION);

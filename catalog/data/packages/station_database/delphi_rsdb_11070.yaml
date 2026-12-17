@@ -1,0 +1,29 @@
+id: delphi_rsdb_11070
+kind: station_database
+name:
+  en: Volkswagen European station database for Discover Media
+  uk: Європейська база радіостанцій Volkswagen для Discover Media
+version: 1.10.70
+files:
+  - name: MQB2_Europe_v1.10.70.zip
+    size: 103316228
+    sha256: c3eb785d157558f1421ba5c04b57c7a952f924a43e1475a20ced13245bf51adb
+sources:
+  - source: phonostar_vw_logos
+    url: https://www.phonostar.de/download/vw/MQB2_Europe_v1.10.70.zip
+compatible:
+  trains: ["MST2_EU_VW_?0???D"]
+  hardware: ["3Q0035846"]
+  hardware_versions: ["H22","H24","500","501","800","801","802","810","812","820"]
+medium:
+  role: extras
+  filesystem: fat32
+  min_size: 256000000
+  mode: format
+procedure: logos/delphi-rsdb
+expect: [metainfo2.txt, metainfo3.txt, STD_DE/metainfo2.txt, Common/stl.1vw]
+citations:
+  - source: phonostar_vw_logos
+    url: https://www.phonostar.de/vw/de/download
+checked: 2026-12-16
+verified: false

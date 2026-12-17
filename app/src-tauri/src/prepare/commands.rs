@@ -20,7 +20,7 @@ use vagflash_fetch::{
 use vagflash_media::Manifest;
 
 use super::fetch::{Fetched, check_cache, fetch};
-use super::plan::{Goal, GoalsView, RecipeView, goals_for, plan_for, recipe_view};
+use super::plan::{Goal, GoalsView, RecipeView, goals_for, recipe_view};
 use super::record::{DriveRecord, JobRecord, JobStore, JobView, PrepareOutcome, PrepareStage, now};
 use super::report::{ReportView, report};
 use super::stage::{Confirm, JobInput, Staged, drive_job, stage_drive};
@@ -28,8 +28,8 @@ use super::steps::{GuideLanguage, StepView, steps};
 use crate::cache::{self, CacheLock, cache_error};
 use crate::catalog::CatalogState;
 use crate::drives::{
-    Exclusive, JobProgress, JobResult, find_target, markers_of, random_u32, run_job,
-    saved_backup_of,
+    ConfirmedDrive, Exclusive, JobProgress, JobResult, find_target, markers_of, random_u32,
+    run_job, saved_backup_of,
 };
 use crate::error::{CommandError, CommandResult};
 use crate::garage::Garage;
@@ -135,11 +135,16 @@ pub fn prepare_plan<R: Runtime>(
     app: AppHandle<R>,
     car_id: String,
     goals: Vec<Goal>,
+    map_id: Option<String>,
 ) -> CommandResult<RecipeView> {
     let expert = crate::settings::expert(&app);
     let catalog = catalog(&app)?;
     let car = car(&app, &car_id)?;
-    let planned = plan_for(&catalog.content, &car, &goals, expert)?;
+    let mut planned =
+        super::plan::plan_selected(&catalog.content, &car, &goals, expert, map_id.as_deref())?;
+    if goals.contains(&Goal::Firmware) && goals.len() > 1 {
+        planned = super::plan::plan_for(&catalog.content, &car, &[Goal::Firmware], expert)?;
+    }
     Ok(recipe_view(&planned, &catalog.content, &car.train))
 }
 
@@ -150,34 +155,84 @@ pub fn prepare_start<R: Runtime>(
     app: AppHandle<R>,
     car_id: String,
     goals: Vec<Goal>,
+    map_id: Option<String>,
+    seen: RecipeView,
 ) -> CommandResult<JobView> {
     let expert = crate::settings::expert(&app);
     let catalog = catalog(&app)?;
     let car = car(&app, &car_id)?;
-    let planned = plan_for(&catalog.content, &car, &goals, expert)?;
+    let mut record = start_record(&catalog.content, &car, goals, expert, map_id, &seen)?;
+    state(&app)?.store.save(&mut record)?;
+    Ok(record.view(&catalog.content))
+}
+
+/// The job for the recipe the user agreed to. The car may have been edited
+/// in Garage since the Recipe step; a different recipe is refused rather
+/// than started under the old one's name.
+pub fn start_record(
+    content: &vagflash_catalog::Content,
+    car: &crate::garage::Car,
+    goals: Vec<Goal>,
+    expert: bool,
+    map_id: Option<String>,
+    seen: &RecipeView,
+) -> CommandResult<JobRecord> {
+    let mut planned = super::plan::plan_selected(content, car, &goals, expert, map_id.as_deref())?;
+    if goals.contains(&Goal::Firmware) && goals.len() > 1 {
+        planned = super::plan::plan_for(content, car, &[Goal::Firmware], expert)?;
+    }
+    if recipe_view(&planned, content, &car.train) != *seen {
+        return Err(CommandError::new("recipe_changed"));
+    }
+    let mut goals = goals;
+    let mut review = Vec::new();
+    if goals.contains(&Goal::Firmware) {
+        review.extend(goals.iter().copied().filter(|g| *g != Goal::Firmware));
+        goals = vec![Goal::Firmware];
+    }
     let mut record = JobRecord::new(
         uuid::Uuid::new_v4().to_string(),
-        car.id,
-        car.train,
+        car.id.clone(),
+        car.train.clone(),
         goals,
         expert,
         planned,
         &now(),
     );
-    record.mu_before = car.mu_version;
+    if record.has_firmware() {
+        let mut journey = super::journey::Journey::start(content, car)?;
+        journey.review = review;
+        journey.map_id = map_id;
+        record.journey = Some(journey);
+    }
+    record.mu_before.clone_from(&car.mu_version);
     if record.plan.recipe.packages.is_empty() {
         // Region conversion alone: nothing to download or write.
         record.stage = PrepareStage::Steps;
     }
-    state(&app)?.store.save(&mut record)?;
-    Ok(record.view(&catalog.content))
+    Ok(record)
 }
 
 #[tauri::command]
 #[specta::specta]
 pub fn prepare_get<R: Runtime>(app: AppHandle<R>, job_id: String) -> CommandResult<JobView> {
     let record = state(&app)?.store.get(&job_id)?;
-    validate_firmware(&app, &record)?;
+    if record.outcome.is_none()
+        && let Some(j) = record.journey.as_ref().filter(|j| j.confirmed)
+    {
+        let release = j
+            .route
+            .get(j.completed.len())
+            .ok_or_else(|| CommandError::new("firmware_job_changed"))?;
+        return prepare_install(
+            app,
+            job_id,
+            record.car_id,
+            release.train.clone(),
+            release.mu.clone().unwrap_or_default(),
+        );
+    }
+    validate_recipe(&app, &record)?;
     Ok(record.view(&catalog(&app)?.content))
 }
 
@@ -226,6 +281,7 @@ pub enum DownloadPhase {
 pub struct DownloadEvent {
     pub package: String,
     pub file: String,
+    pub source: String,
     pub phase: DownloadPhase,
     #[specta(type = specta_typescript::Number)]
     pub done: u64,
@@ -277,6 +333,21 @@ impl Drop for Running<'_> {
     }
 }
 
+fn remember_failure<R: Runtime>(app: &AppHandle<R>, id: &str, code: &str) {
+    if let Ok(state) = state(app) {
+        let _ = state.store.update(id, |record| {
+            let journey = record
+                .journey
+                .as_mut()
+                .ok_or_else(|| CommandError::new("prepare_stage_not_ready"))?;
+            if journey.failures.last().is_none_or(|last| last != code) {
+                journey.failures.push(code.to_owned());
+            }
+            Ok(())
+        });
+    }
+}
+
 fn advance_after_downloads(record: &mut JobRecord) {
     if record.stage == PrepareStage::Download && record.all_files_present() {
         record.stage = if record.plan.media.drives.is_empty() {
@@ -304,7 +375,8 @@ async fn cached_files<R: Runtime>(
         .unwrap_or_else(|e| e.into_inner())
         .clone();
     let snapshot = record.clone();
-    blocking(move || check_cache(&snapshot, &catalog.content, &cache, &failures)).await
+    let cancel = state(app)?.cancel.clone();
+    blocking(move || check_cache(&snapshot, &catalog.content, &cache, &failures, &cancel)).await
 }
 
 /// Reuses cached files and downloads the rest, one file at a time. Files
@@ -331,7 +403,10 @@ pub async fn prepare_download<R: Runtime>(
     if record.stage != PrepareStage::Download {
         return Err(CommandError::new("prepare_stage_not_ready"));
     }
-    validate_firmware(&app, &record)?;
+    validate_recipe(&app, &record)?;
+    let control = Control::new();
+    *state.control.lock().unwrap_or_else(|e| e.into_inner()) = Some(control.clone());
+    state.cancel.store(false, Ordering::SeqCst);
     let (present, missing) = cached_files(&app, &record, catalog.clone()).await?;
     state.store.update(&job_id, |r| {
         if r.stage != PrepareStage::Download {
@@ -347,11 +422,17 @@ pub async fn prepare_download<R: Runtime>(
         Ok(())
     })?;
 
-    let control = Control::new();
-    *state.control.lock().unwrap_or_else(|e| e.into_inner()) = Some(control.clone());
     let mut pending = Vec::new();
     for mut item in missing {
+        if control.cancelled() {
+            return Err(CommandError::new("download_cancelled"));
+        }
         if record.cache_name(&item.package, &item.file) != item.file {
+            item.order.fetch.sort_by_key(|s| match s.source.as_str() {
+                "mibsolution" => 0,
+                "mibvault" => 1,
+                _ => 2,
+            });
             item.order
                 .browser
                 .sort_by_key(|s| s.source != "mibsolution");
@@ -359,11 +440,16 @@ pub async fn prepare_download<R: Runtime>(
         let (tx, mut rx) = watch::channel(Progress::default());
         let channel = on_progress.clone();
         let (package, file) = (item.package.clone(), item.file.clone());
+        let sources = item.order.fetch.clone();
         let forward = tauri::async_runtime::spawn(async move {
             let mut send = throttled(|p: Progress| {
                 let _ = channel.send(DownloadEvent {
                     package: package.clone(),
                     file: file.clone(),
+                    source: sources
+                        .get(p.source_index)
+                        .map(|s| s.source.clone())
+                        .unwrap_or_default(),
                     phase: phase(p.phase),
                     done: p.done,
                     total: p.total,
@@ -386,16 +472,23 @@ pub async fn prepare_download<R: Runtime>(
         .await;
         drop(tx);
         let _ = forward.await;
+        if control.cancelled() {
+            return Err(CommandError::new("download_cancelled"));
+        }
         let browser = || {
             item.order
                 .browser
                 .iter()
+                .chain(&item.order.fetch)
                 .map(|c| BrowserSource {
                     source: c.source.clone(),
                     url: c.url.clone(),
                 })
                 .collect()
         };
+        if let Fetched::Failed(error) = &result {
+            remember_failure(&app, &job_id, &error.code);
+        }
         match result {
             Fetched::Done(file) => {
                 state.store.update(&job_id, |r| {
@@ -429,6 +522,22 @@ pub async fn prepare_download<R: Runtime>(
     })
 }
 
+#[tauri::command]
+#[specta::specta]
+pub fn prepare_pause<R: Runtime>(app: AppHandle<R>, paused: bool) -> CommandResult<()> {
+    let state = state(&app)?;
+    let guard = state.control.lock().unwrap_or_else(|e| e.into_inner());
+    let control = guard
+        .as_ref()
+        .ok_or_else(|| CommandError::new("prepare_stage_not_ready"))?;
+    if paused {
+        control.pause()
+    } else {
+        control.resume()
+    }
+    Ok(())
+}
+
 /// Stops the running download or staging step.
 #[tauri::command]
 #[specta::specta]
@@ -459,7 +568,7 @@ pub async fn prepare_refresh_files<R: Runtime>(
     if record.stage != PrepareStage::Download {
         return Err(CommandError::new("prepare_stage_not_ready"));
     }
-    validate_firmware(&app, &record)?;
+    validate_recipe(&app, &record)?;
     let present = cached_files(&app, &record, catalog.clone()).await?.0;
     let (_, record) = state.store.update(&job_id, |r| {
         if r.stage != PrepareStage::Download {
@@ -490,11 +599,11 @@ pub struct IdentityView {
 #[specta::specta]
 pub async fn prepare_read_identity<R: Runtime>(
     app: AppHandle<R>,
-    drive_id: String,
+    drive: ConfirmedDrive,
     on_progress: Channel<JobProgress>,
 ) -> CommandResult<IdentityView> {
     let _exclusive = Exclusive::take(&app)?;
-    let drive = find_target(&drive_id)?;
+    let drive = find_target(&drive)?;
     let job = Job {
         target: Target::of(&drive),
         operation: Operation::ReadIdentity,
@@ -524,6 +633,10 @@ pub struct WriteRequest {
     pub capacity_check: bool,
     /// For clean-mode drives: the volume the user confirmed.
     pub identity: Option<IdentityView>,
+    /// For clean-mode drives: the user ticked that the card is backed up.
+    /// Asked again on every write, so a resumed job cannot skip it.
+    #[serde(default)]
+    pub card_backup: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, specta::Type)]
@@ -548,18 +661,7 @@ async fn stage_for<R: Runtime>(
     {
         return Err(CommandError::new("prepare_stage_not_ready"));
     }
-    validate_firmware(app, record)?;
-    if record.goals.contains(&Goal::Toolbox) {
-        let fresh = plan_for(
-            &catalog.content,
-            &car(app, &record.car_id)?,
-            &record.goals,
-            record.expert,
-        )?;
-        if fresh.recipe.packages != record.plan.recipe.packages {
-            return Err(CommandError::new("firmware_job_changed"));
-        }
-    }
+    validate_recipe(app, record)?;
     if record.goals.contains(&Goal::Activation) {
         let train = vagflash_core::Train::parse(&record.train_before)
             .map_err(|_| CommandError::new("garage_invalid_train"))?;
@@ -604,13 +706,6 @@ async fn stage_for<R: Runtime>(
     .await
 }
 
-fn after_drive(record: &mut JobRecord, drive: DriveRecord) {
-    record.record_drive(drive);
-    if record.stage == PrepareStage::Drives && record.all_drives_done() {
-        record.stage = PrepareStage::Steps;
-    }
-}
-
 /// Builds the drive's files, then formats or cleans the drive, writes and
 /// verifies them through the privileged writer.
 #[tauri::command]
@@ -619,7 +714,7 @@ pub async fn prepare_write_drive<R: Runtime>(
     app: AppHandle<R>,
     job_id: String,
     index: u32,
-    drive_id: String,
+    drive: ConfirmedDrive,
     request: WriteRequest,
     on_stage: Channel<StageProgress>,
     on_progress: Channel<JobProgress>,
@@ -634,17 +729,19 @@ pub async fn prepare_write_drive<R: Runtime>(
         .get(index)
         .cloned()
         .ok_or_else(|| CommandError::new("prepare_unknown_drive"))?;
-    let drive = find_target(&drive_id)?;
+    let drive_id = drive.id.clone();
+    let drive = find_target(&drive)?;
     let (root, _) = cache::root(&app)?;
     let dir = root.join(STAGING_DIR).join(&job_id).join(index.to_string());
     let staged = stage_for(&app, &record, index, dir.clone(), on_stage).await?;
-    validate_firmware(&app, &record)?;
+    validate_recipe(&app, &record)?;
     let confirm = Confirm {
         capacity_check: request.capacity_check,
         identity: request.identity.map(|i| Identity {
             label: i.label,
             size: i.size,
         }),
+        card_backup: request.card_backup,
     };
     let built = drive_job(JobInput {
         planned: &planned,
@@ -660,14 +757,19 @@ pub async fn prepare_write_drive<R: Runtime>(
         Err(e) => Err(e),
     };
     let _ = std::fs::remove_dir_all(&dir);
-    let report = report?;
+    let report = report.inspect_err(|error| {
+        remember_failure(&app, &job_id, &error.code);
+    })?;
     let result = JobResult::of(&report);
-    let verified = result.missing.is_empty() && result.mismatched.is_empty();
+    let verified = super::stage::written_cleanly(&report);
+    if !verified {
+        remember_failure(&app, &job_id, "verify_failed");
+    }
     let catalog = catalog(&app)?;
     let (_, record) = state(&app)?.store.update(&job_id, |r| {
         if verified {
-            after_drive(
-                r,
+            r.accept_drive(
+                &record.plan,
                 DriveRecord {
                     index: index as u32,
                     label: planned
@@ -679,7 +781,7 @@ pub async fn prepare_write_drive<R: Runtime>(
                     verified: true,
                     at: now(),
                 },
-            );
+            )?;
         }
         Ok(())
     })?;
@@ -717,6 +819,7 @@ pub fn prepare_confirm_manual<R: Runtime>(
     job_id: String,
     index: u32,
 ) -> CommandResult<JobView> {
+    let _exclusive = Exclusive::take(&app)?;
     let catalog = catalog(&app)?;
     let (_, record) = state(&app)?.store.update(&job_id, |r| {
         let planned = r
@@ -729,8 +832,9 @@ pub fn prepare_confirm_manual<R: Runtime>(
             return Err(CommandError::new("prepare_stage_not_ready"));
         }
         let label = planned.label.clone();
-        after_drive(
-            r,
+        let plan = r.plan.clone();
+        r.accept_drive(
+            &plan,
             DriveRecord {
                 index,
                 label,
@@ -739,8 +843,7 @@ pub fn prepare_confirm_manual<R: Runtime>(
                 verified: false,
                 at: now(),
             },
-        );
-        Ok(())
+        )
     })?;
     if let Ok((root, _)) = cache::root(&app) {
         let _ =
@@ -757,7 +860,7 @@ pub fn prepare_steps<R: Runtime>(
     language: GuideLanguage,
 ) -> CommandResult<Vec<StepView>> {
     let record = state(&app)?.store.get(&job_id)?;
-    validate_firmware(&app, &record)?;
+    validate_recipe(&app, &record)?;
     steps(&record, &catalog(&app)?.content, language)
 }
 
@@ -789,6 +892,8 @@ pub fn prepare_set_stage<R: Runtime>(
     job_id: String,
     stage: PrepareStage,
 ) -> CommandResult<JobView> {
+    // A drive being written belongs to the stage it started in.
+    let _exclusive = Exclusive::take(&app)?;
     let catalog = catalog(&app)?;
     let (_, record) = state(&app)?.store.update(&job_id, |r| {
         let allowed = match stage {
@@ -808,13 +913,56 @@ pub fn prepare_set_stage<R: Runtime>(
 
 #[tauri::command]
 #[specta::specta]
+pub fn prepare_retry<R: Runtime>(app: AppHandle<R>, job_id: String) -> CommandResult<JobView> {
+    let _exclusive = Exclusive::take(&app)?;
+    let catalog = catalog(&app)?;
+    let (_, record) = state(&app)?.store.update(&job_id, |job| {
+        super::journey::retry(job, &catalog.content, &car(&app, &job.car_id)?)
+    })?;
+    Ok(record.view(&catalog.content))
+}
+
+#[tauri::command]
+#[specta::specta]
+pub fn prepare_install<R: Runtime>(
+    app: AppHandle<R>,
+    job_id: String,
+    car_id: String,
+    train: String,
+    mu: String,
+) -> CommandResult<JobView> {
+    let _exclusive = Exclusive::take(&app)?;
+    let catalog = catalog(&app)?;
+    let result = super::journey::confirm(
+        &state(&app)?.store,
+        &app.state::<Garage>(),
+        &catalog.content,
+        &job_id,
+        &car_id,
+        &train,
+        &mu,
+    )
+    .inspect_err(|error| remember_failure(&app, &job_id, &error.code))?;
+    Ok(result.view(&catalog.content))
+}
+
+#[tauri::command]
+#[specta::specta]
 pub fn prepare_finish<R: Runtime>(
     app: AppHandle<R>,
     job_id: String,
     outcome: PrepareOutcome,
 ) -> CommandResult<JobView> {
+    let _exclusive = Exclusive::take(&app)?;
     let catalog = catalog(&app)?;
     let (_, record) = state(&app)?.store.update(&job_id, |r| {
+        if r.outcome.is_some()
+            || (r.has_firmware()
+                && (outcome == PrepareOutcome::Success
+                    || r.journey.as_ref().is_some_and(|j| j.confirmed)))
+        {
+            return Err(CommandError::new("prepare_stage_not_ready"));
+        }
         r.finish(outcome, &now());
         Ok(())
     })?;
@@ -829,12 +977,13 @@ pub fn prepare_report<R: Runtime>(app: AppHandle<R>, job_id: String) -> CommandR
     Ok(report(&record, &catalog(&app)?.content))
 }
 
-pub(crate) fn validate_firmware<R: Runtime>(
+pub(crate) fn validate_recipe<R: Runtime>(
     app: &AppHandle<R>,
     record: &JobRecord,
 ) -> CommandResult<()> {
-    if record.has_firmware() {
-        record.validate_firmware(&catalog(app)?.content, &car(app, &record.car_id)?)?;
+    let catalog = catalog(app)?;
+    if record.outcome.is_none() && !record.plan.recipe.packages.is_empty() {
+        record.validate_recipe(&catalog.content, &car(app, &record.car_id)?)?;
     }
     Ok(())
 }
@@ -879,6 +1028,12 @@ pub(super) async fn station_pack<R: Runtime>(
         cache.get(&pkg.id, &file.name).is_some_and(|e| {
             Some(&e.sha256) == file.sha256.as_ref()
                 && e.verification != vagflash_fetch::Verification::Failed
+                && vagflash_verify::package::sha256_file(
+                    &cache.path_of(e),
+                    &AtomicBool::new(false),
+                    &mut |_| {},
+                )
+                .is_ok_and(|hash| hash == e.sha256)
         })
     };
     if !cached {
@@ -892,6 +1047,8 @@ pub(super) async fn station_pack<R: Runtime>(
             file: file.name.clone(),
             size: file.size,
             sha256: file.sha256.clone(),
+            expect: pkg.expect.clone(),
+            identity: pkg.identity.clone(),
             order: order_sources(pkg, &catalog.content.sources, &FailureLog::default(), 0),
         };
         let (tx, _) = watch::channel(Progress::default());

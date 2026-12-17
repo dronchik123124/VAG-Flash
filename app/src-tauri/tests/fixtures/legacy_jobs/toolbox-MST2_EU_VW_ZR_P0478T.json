@@ -1,0 +1,97 @@
+{
+  "schema_version": 1,
+  "id": "11111111-1111-4111-8111-111111111147",
+  "car_id": "00000000-0000-4000-8000-000000000004",
+  "train_before": "MST2_EU_VW_ZR_P0478T",
+  "mu_before": null,
+  "firmware_inspection": null,
+  "goals": [
+    "toolbox"
+  ],
+  "expert": false,
+  "stage": "download",
+  "plan": {
+    "recipe": {
+      "packages": [
+        {
+          "id": "olli991_toolbox_v1_5_1",
+          "kind": "toolbox",
+          "version": "v1.5.1",
+          "reason": "goal",
+          "files": [
+            {
+              "name": "MIBSTD2_Toolbox-v1.5.1.zip",
+              "size": 598911
+            }
+          ],
+          "medium": {
+            "role": "toolbox",
+            "filesystem": "fat32",
+            "min_size": 1000000001,
+            "mode": "format"
+          },
+          "procedure": "toolbox/olli991-install"
+        }
+      ],
+      "procedures": [
+        "toolbox/olli991-install"
+      ],
+      "warnings": [
+        {
+          "id": "card_not_recognised",
+          "severity": "warning"
+        },
+        {
+          "id": "technisat_toolbox_sd",
+          "severity": "warning"
+        }
+      ]
+    },
+    "media": {
+      "drives": [
+        {
+          "roles": [
+            "toolbox"
+          ],
+          "label": "VAGFIX_TB",
+          "filesystem": "fat32",
+          "mode": "format",
+          "cluster_size": 32768,
+          "packages": [
+            "olli991_toolbox_v1_5_1"
+          ],
+          "files": [
+            {
+              "package": "olli991_toolbox_v1_5_1",
+              "name": "MIBSTD2_Toolbox-v1.5.1.zip",
+              "size": 598911
+            }
+          ],
+          "content_size": 598911,
+          "required_size": 1000000001,
+          "sizes_complete": true
+        }
+      ]
+    },
+    "procedures": [
+      "toolbox/olli991-install"
+    ]
+  },
+  "logo_files": null,
+  "files": [
+    {
+      "package": "olli991_toolbox_v1_5_1",
+      "name": "MIBSTD2_Toolbox-v1.5.1.zip",
+      "size": 598911,
+      "sha256": "cf74a774f4ba1842abb1b5fb3db71a2deba6d6691844de0ab1d32178750ee9a6",
+      "verified": true
+    }
+  ],
+  "drives": [],
+  "steps_done": [],
+  "app_version": "0.1.0",
+  "created": "2026-12-10T00:00:00Z",
+  "updated": "2026-12-10T00:00:00Z",
+  "finished": null,
+  "outcome": null
+}

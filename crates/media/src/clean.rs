@@ -6,7 +6,7 @@ use crate::fat::{Volume, VolumeDir, open_volume};
 use crate::manifest::Manifest;
 use crate::mbr::{Partition, read_partition};
 use crate::verify::{Kept, VerifyReport, verify_with_kept};
-use crate::writer::{TreePlan, check_name, write_tree};
+use crate::writer::{PlannedEntry, TreePlan, check_name, write_tree};
 
 /// What the user confirmed about an existing volume before a clean-mode job.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -88,6 +88,7 @@ pub fn clean_volume<D: BlockDevice>(
     snapshot(volume.root_dir(), "", &mut existing)?;
     let (targets, kept) = split(&existing, remove);
     check_plan(plan, &kept)?;
+    check_space(&volume, &existing, &targets, &kept, plan)?;
 
     for path in &targets {
         remove_all(&volume.root_dir(), path, existing[path] == Kept::Dir)?;
@@ -188,6 +189,76 @@ fn check_plan(plan: &TreePlan, kept: &BTreeMap<String, Kept>) -> Result<(), Medi
                 existing: existing.to_owned(),
             });
         }
+    }
+    Ok(())
+}
+
+/// Refuses a job that would not fit once the removals are done. Deleting the
+/// old maps and running out of room halfway through the new ones would leave
+/// the card with neither.
+fn check_space<D: BlockDevice>(
+    volume: &Volume<D>,
+    existing: &BTreeMap<String, Kept>,
+    targets: &[String],
+    kept: &BTreeMap<String, Kept>,
+    plan: &TreePlan,
+) -> Result<(), MediaError> {
+    let cluster = u64::from(volume.cluster_size());
+    let clusters = |bytes: u64| bytes.div_ceil(cluster);
+    // Only file data counts as freed; directory clusters are left out so the
+    // estimate errs on the side of refusing.
+    let freed: u64 = existing
+        .iter()
+        .filter(|(path, _)| targets.iter().any(|t| is_within(path, t)))
+        .map(|(_, kind)| match kind {
+            Kept::File { size } => clusters(*size),
+            Kept::Dir => 0,
+        })
+        .sum();
+    let free = u64::from(volume.stats()?.free_clusters()) + freed;
+
+    // Each long name takes one 32-byte entry per 13 UTF-16 units plus the
+    // short entry.
+    let entry_bytes = |path: &str| {
+        let name = path.rsplit('/').next().unwrap_or(path);
+        32 * (1 + (name.encode_utf16().count() as u64).div_ceil(13))
+    };
+    let parent = |path: &str| path.rsplit_once('/').map_or("", |(p, _)| p).to_owned();
+    let mut listing: BTreeMap<String, u64> = BTreeMap::new();
+    let mut needed = 0u64;
+    for entry in plan.entries() {
+        let path = match entry {
+            PlannedEntry::Dir { path } => path,
+            PlannedEntry::File { path, size, .. } => {
+                needed += clusters(*size);
+                path
+            }
+        };
+        *listing.entry(parent(path)).or_default() += entry_bytes(path);
+    }
+    let folded: BTreeMap<String, Kept> = kept.iter().map(|(p, k)| (fold(p), *k)).collect();
+    for (dir, bytes) in &listing {
+        if dir.is_empty() || folded.contains_key(&fold(dir)) {
+            // An existing directory may have to grow by this much.
+            needed += clusters(*bytes);
+        } else {
+            // A new directory also holds its "." and ".." entries.
+            needed += clusters(bytes + 64).max(1);
+        }
+    }
+    for entry in plan.entries() {
+        if let PlannedEntry::Dir { path } = entry
+            && !listing.contains_key(path)
+            && !folded.contains_key(&fold(path))
+        {
+            needed += 1;
+        }
+    }
+    if needed > free {
+        return Err(MediaError::VolumeFull {
+            needed: needed * cluster,
+            available: free * cluster,
+        });
     }
     Ok(())
 }
@@ -510,6 +581,37 @@ mod tests {
             }
         }
         assert_eq!(contents(&mut device, &partition), before);
+    }
+
+    #[test]
+    fn a_job_that_does_not_fit_leaves_the_old_maps_in_place() {
+        let dir = tempfile::tempdir().unwrap();
+        let mut image = ImageFile::create(&dir.path().join("card.img"), 512 * MIB, 512).unwrap();
+        let partition = card(&mut image, 4096);
+        populate(&mut image, &partition);
+        let before = contents(&mut image, &partition);
+        let free = {
+            let volume = open_volume(&mut image, &partition).unwrap();
+            u64::from(volume.stats().unwrap().free_clusters()) * 4096
+        };
+
+        // More than is free even after the old maps are gone.
+        let staging = dir.path().join("staging");
+        put(&staging, "Navigation/version.txt", b"new");
+        let big = std::fs::File::create(staging.join("Navigation/Data.bin")).unwrap();
+        big.set_len(free + MIB).unwrap();
+        drop(big);
+        let plan = plan_tree(&staging).unwrap();
+        let err = clean_volume(
+            &mut image,
+            &confirmed(&partition),
+            &remove_list(),
+            &plan,
+            |_, _, _| {},
+        )
+        .unwrap_err();
+        assert!(matches!(err, MediaError::VolumeFull { .. }), "{err}");
+        assert_eq!(contents(&mut image, &partition), before);
     }
 
     #[test]

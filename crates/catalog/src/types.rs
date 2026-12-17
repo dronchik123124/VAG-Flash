@@ -248,6 +248,8 @@ entity! {
         #[serde(default, skip_serializing_if = "Option::is_none")]
         pub archive_size: Option<String>,
         #[serde(default, skip_serializing_if = "Option::is_none")]
+        pub archive_name:Option<String>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
         pub sha256: Option<String>,
         #[serde(default, skip_serializing_if = "is_false")]
         pub conflict: bool,
@@ -319,6 +321,7 @@ keyword! {
         Maps,
         Poi,
         Logos,
+    StationDatabase,
         Gracenote,
         Activation,
     }
@@ -368,6 +371,8 @@ entity! {
         #[serde(default, skip_serializing_if = "Vec::is_empty")]
         pub hardware: Vec<String>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub hardware_versions: Vec<String>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub exclude_hardware: Vec<String>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub exclude_trains: Vec<String>,
@@ -414,6 +419,18 @@ entity! {
         #[serde(default, skip_serializing_if = "Option::is_none")]
         pub cluster_size: Option<u32>,
         pub mode: MediumMode,
+        /// Root entries a clean-mode job may delete from the card. The
+        /// catalog owns this list so an archive cannot widen it.
+        #[serde(default, skip_serializing_if = "Vec::is_empty")]
+        pub replace: Vec<String>,
+    }
+}
+
+entity! {
+    pub struct ContentMark {
+        /// `/` separated, relative to the drive root.
+        pub path: String,
+        pub contains: String,
     }
 }
 
@@ -439,6 +456,11 @@ entity! {
         /// bundles from web builders, which have no fixed checksum.
         #[serde(default, skip_serializing_if = "Vec::is_empty")]
         pub expect: Vec<String>,
+        /// Text that must appear in a file of the unpacked package. For
+        /// downloads without a fixed checksum this is what tells one release
+        /// from another; the presence of a file does not.
+        #[serde(default, skip_serializing_if = "Vec::is_empty")]
+        pub identity: Vec<ContentMark>,
         /// A VAG Flash logo pack, validated for provenance and image size.
         #[serde(default, skip_serializing_if = "Option::is_none")]
         pub logo_pack: Option<LogoPackSize>,

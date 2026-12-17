@@ -2,13 +2,23 @@
   import { goto } from '$app/navigation';
   import { resolve } from '$app/paths';
   import { prepare } from '#lib/prepare/prepare.svelte.ts';
+  import TrainDetails from './TrainDetails.svelte';
+  import FirmwareDetails from './FirmwareDetails.svelte';
+  import PackageInfo from './PackageInfo.svelte';
+  import { goalLabel } from '#lib/prepare/labels.ts';
+  import { stateText } from './availability.ts';
   import Badge from '#lib/components/Badge.svelte';
   import Button from '#lib/components/Button.svelte';
   import CodeText from '#lib/components/CodeText.svelte';
   import { catalog } from '#lib/catalog.svelte.ts';
   import { mibHelperUrl, mibVaultUrl, openExternal } from '#lib/external.ts';
-  import { i18n } from '#lib/i18n.svelte.ts';
-  import { commands, inTauri, type FirmwareView } from '#lib/ipc/index.ts';
+  import { errorMessage, i18n } from '#lib/i18n.svelte.ts';
+  import {
+    commands,
+    inTauri,
+    type GoalsView_Serialize as View,
+    type DecodedTrain_Serialize as Unit
+  } from '#lib/ipc/index.ts';
   import { m } from '#lib/paraglide/messages.js';
   import ExternalLink from '@lucide/svelte/icons/external-link';
   import ListChecks from '@lucide/svelte/icons/list-checks';
@@ -25,22 +35,30 @@
 
   let { car, onedit, ondelete }: Props = $props();
 
-  let familyId = $state<string | null>(null);
-  let view = $state<FirmwareView | null>(null);
-  const status = $derived(view?.status ?? { kind: 'no_data' as const });
+  let unit = $state<Unit | null>(null);
+  const familyId = $derived(unit?.family);
+  let view = $state<View | null>(null);
+  let retry = $state(0);
+  let failed = $state(false);
+  const firmware = $derived(view?.cards.find((c) => c.goal === 'firmware'));
 
   $effect(() => {
-    const train = car.train;
+    const generation = retry;
+    view = null;
+    unit = null;
+    failed = false;
     if (!inTauri || !catalog.info) return;
     let current = true;
-    void Promise.all([
-      commands.decodeTrain(train),
-      commands.trainFirmwareStatus(train, car.mu_version, car.brand)
-    ]).then(([decoded, firmware]) => {
-      if (!current) return;
-      familyId = decoded.status === 'ok' ? decoded.data.family : null;
-      view = firmware;
-    });
+    void Promise.all([commands.decodeTrain(car.train), commands.prepareGoals(car.id)])
+      .then(([decoded, result]) => {
+        if (!current || generation !== retry) return;
+        unit = decoded.status === 'ok' ? decoded.data : null;
+        if (result.status === 'ok') view = result.data;
+        else failed = true;
+      })
+      .catch(() => {
+        if (current) failed = true;
+      });
     return () => {
       current = false;
     };
@@ -50,18 +68,6 @@
     [car.brand ? brandLabel(car.brand) : null, car.model, car.year?.toString()]
       .filter((part) => part !== null && part !== undefined && part !== '')
       .join(' ')
-  );
-
-  const statusText = $derived(
-    status.kind === 'up_to_date'
-      ? m['garage.status_up_to_date']()
-      : status.kind === 'newer_known'
-        ? m['garage.status_newer_known']({ build: status.build })
-        : status.kind === 'conflict'
-          ? m['garage.status_conflict']()
-          : status.kind === 'unconfirmed'
-            ? m['garage.status_unconfirmed']()
-            : m['garage.status_no_data']()
   );
 </script>
 
@@ -80,15 +86,55 @@
 
   <CodeText value={car.train} />
 
-  {#if view?.mu || view?.series}
-    <p class="muted">
-      {m['garage.catalog_release']({ details: [view.mu, view.series].filter(Boolean).join(' · ') })}
+  <p class="muted">{m['garage.mu_version']()} · {car.mu_version ?? m['garage.unknown']()}</p>
+  {#if view && firmware}
+    <p class="status">
+      {stateText(firmware.state, view)}{#if view.route.length}
+        · {view.route.at(-1)?.train}{/if}
     </p>
+  {:else if view?.blocked}
+    <p>{errorMessage(view.blocked.code, view.blocked.params)}</p>
+  {:else if failed || !catalog.info}
+    <p>{m['availability.failed']()}</p>
+    <Button
+      size="sm"
+      onclick={() => {
+        retry++;
+        if (!catalog.info) void catalog.sync();
+      }}
+    >
+      {m['availability.retry']()}
+    </Button>
+  {:else if !view}
+    <p>{m['availability.checking']()}</p>
   {/if}
-  <p class={['status', status.kind]}>{statusText}</p>
-  {#if view?.notice}
-    <p class="muted">{view.notice[i18n.current]}</p>
-  {/if}
+  <details>
+    <summary>{m['availability.details']()}</summary>
+    <div class="info">
+      {#if unit}<TrainDetails train={unit} />{/if}
+      <p>
+        {m['garage.hardware_part_number']()} · {car.hardware_part_number ?? m['garage.unknown']()}
+      </p>
+      <p>{m['garage.hardware_version']()} · {car.hardware_version ?? m['garage.unknown']()}</p>
+      <p>
+        {m['garage.navigation']()} · {car.navigation === null
+          ? m['garage.unknown']()
+          : car.navigation
+            ? m['garage.yes']()
+            : m['garage.no']()}
+      </p>
+      {#if view}
+        {#if view.notice}<p class="muted">{view.notice[i18n.current]}</p>{/if}
+        {#if firmware}<FirmwareDetails {view} {car} />{/if}
+        {#each view.cards.filter((c) => c.goal !== 'firmware') as card (card.goal)}
+          <section class="notes">
+            <h3>{goalLabel(card.goal)}</h3>
+            <PackageInfo {view} {card} {car} />
+          </section>
+        {/each}
+      {/if}
+    </div>
+  </details>
 
   {#if car.notes.trim() !== ''}
     <section class="notes" aria-label={m['garage.notes']()}>
@@ -135,6 +181,7 @@
 
 <style>
   article {
+    overflow-wrap: anywhere;
     display: flex;
     flex-direction: column;
     gap: var(--space-3);
@@ -145,6 +192,7 @@
   }
 
   header {
+    flex-wrap: wrap;
     display: flex;
     align-items: flex-start;
     justify-content: space-between;
@@ -174,19 +222,16 @@
     font-weight: var(--weight-medium);
   }
 
-  .up_to_date {
-    color: var(--color-success-text);
+  summary {
+    cursor: pointer;
   }
-
-  .conflict,
-  .newer_known {
-    color: var(--color-warning-text);
+  .info {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    margin-top: var(--space-3);
+    font-size: var(--font-size-sm);
   }
-
-  .no_data {
-    color: var(--color-text-muted);
-  }
-
   .notes {
     display: flex;
     flex-direction: column;

@@ -68,6 +68,10 @@ pub enum MediaError {
         "the drive does not hold what was written at byte {offset}; it is probably smaller than the {size} bytes it reports"
     )]
     FakeCapacity { offset: u64, size: u64 },
+    #[error(
+        "the volume has room for {available} bytes after the removals, the job needs {needed} bytes"
+    )]
+    VolumeFull { needed: u64, available: u64 },
     #[error(transparent)]
     Io(#[from] io::Error),
 }
@@ -124,6 +128,7 @@ impl MediaError {
             MediaError::InvalidMarker { .. } => "invalid_backup_marker",
             MediaError::InvalidCarId(_) => "invalid_car_id",
             MediaError::FakeCapacity { .. } => "fake_capacity",
+            MediaError::VolumeFull { .. } => "volume_full",
             MediaError::Io(_) => "io",
         }
     }

@@ -42,6 +42,8 @@ pub struct Expected {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ImportOptions {
     pub dir: PathBuf,
+    /// Capture before opening the browser, including when the download is instant.
+    pub baseline: Option<Vec<Seen>>,
     pub expected: Expected,
     pub settle: Duration,
     pub poll: Duration,
@@ -51,6 +53,7 @@ impl ImportOptions {
     pub fn new(dir: impl Into<PathBuf>, expected: Expected) -> Self {
         Self {
             dir: dir.into(),
+            baseline: None,
             expected,
             settle: DEFAULT_SETTLE,
             poll: DEFAULT_POLL,
@@ -321,6 +324,44 @@ pub fn list_dir(dir: &Path) -> io::Result<Vec<Seen>> {
     Ok(out)
 }
 
+/// A browser transfer can finish while the application is closed. Persist
+/// only fingerprints of matching candidates, never a Downloads listing.
+pub struct Checkpoint(PathBuf);
+
+impl Checkpoint {
+    pub fn open(root: &Path, identity: &str, opts: &mut ImportOptions) -> io::Result<(Self, bool)> {
+        let key = hex(&Sha256::digest(format!(
+            "{identity}:{:?}:{:?}",
+            opts.dir, opts.expected
+        )));
+        std::fs::create_dir_all(root)?;
+        let path = root.join(format!("watch-{key}.json"));
+        let detector = Detector::new(opts.expected.clone(), opts.settle, &[]);
+        let mut listing = list_dir(&opts.dir)?;
+        let fingerprint = |s: &Seen| hex(&Sha256::digest(format!("{key}:{s:?}")));
+        let old = std::fs::read(&path)
+            .ok()
+            .and_then(|bytes| serde_json::from_slice::<HashSet<String>>(&bytes).ok());
+        let resumed = old.is_some();
+        if let Some(old) = old {
+            listing.retain(|s| !detector.wanted(s) || old.contains(&fingerprint(s)));
+        } else {
+            let baseline: Vec<_> = listing
+                .iter()
+                .filter(|s| detector.wanted(s))
+                .map(fingerprint)
+                .collect();
+            std::fs::write(&path, serde_json::to_vec(&baseline)?)?;
+        }
+        opts.baseline = Some(listing);
+        Ok((Self(path), resumed))
+    }
+
+    pub fn finish(self) {
+        let _ = std::fs::remove_file(self.0);
+    }
+}
+
 /// SHA-256 of a file; `None` when cancelled.
 fn hash_file(
     path: &Path,
@@ -552,7 +593,10 @@ pub async fn wait_for_download(
 ) -> Result<Found, ImportError> {
     let (wake_tx, mut wake_rx) = mpsc::unbounded_channel();
     let _watcher = start_watcher(&opts.dir, wake_tx);
-    let existing = list(&opts.dir).await?;
+    let existing = match &opts.baseline {
+        Some(files) => files.clone(),
+        None => list(&opts.dir).await?,
+    };
     let mut detector = Detector::new(opts.expected.clone(), opts.settle, &existing);
     let mut session = Session {
         opts,
@@ -607,6 +651,39 @@ mod tests {
     use super::*;
 
     const SETTLE: Duration = Duration::from_secs(2);
+
+    #[test]
+    fn interrupted_watch_restores_only_matching_job_candidates() {
+        let dir = tempfile::tempdir().unwrap();
+        let root = tempfile::tempdir().unwrap();
+        let mut opts = ImportOptions::new(
+            dir.path(),
+            Expected {
+                name: "target.zip".into(),
+                size: None,
+                sha256: None,
+                pattern: None,
+            },
+        );
+        std::fs::write(dir.path().join("target.zip"), b"existing").unwrap();
+        let (_, resumed) = Checkpoint::open(root.path(), "job1", &mut opts).unwrap();
+        assert!(!resumed);
+        std::fs::write(dir.path().join("target (1).zip"), b"new").unwrap();
+        let (_, resumed) = Checkpoint::open(root.path(), "job2", &mut opts).unwrap();
+        assert!(!resumed);
+        assert_eq!(opts.baseline.as_ref().unwrap().len(), 2);
+        let (checkpoint, resumed) = Checkpoint::open(root.path(), "job1", &mut opts).unwrap();
+        assert!(resumed);
+        assert_eq!(opts.baseline.as_ref().unwrap()[0].name, "target.zip");
+        assert_eq!(opts.baseline.as_ref().unwrap().len(), 1);
+        assert!(
+            !std::fs::read_to_string(&checkpoint.0)
+                .unwrap()
+                .contains("target")
+        );
+        checkpoint.finish();
+        assert!(!Checkpoint::open(root.path(), "job1", &mut opts).unwrap().1);
+    }
 
     fn seen(name: &str, size: u64, t: u64) -> Seen {
         Seen {

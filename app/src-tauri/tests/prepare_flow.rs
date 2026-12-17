@@ -18,7 +18,7 @@ use vagflash_app::garage::Car;
 use vagflash_app::prepare::fetch::{Fetched, check_cache, fetch};
 use vagflash_app::prepare::plan::{Goal, plan_for};
 use vagflash_app::prepare::record::{DriveRecord, JobRecord, JobStore, PrepareStage, now};
-use vagflash_app::prepare::stage::{Confirm, JobInput, drive_job, stage_drive};
+use vagflash_app::prepare::stage::{Confirm, JobInput, drive_job, stage_drive, written_cleanly};
 use vagflash_app::prepare::steps::{GuideLanguage, StepPart, steps};
 use vagflash_catalog::Content;
 use vagflash_catalog::types::*;
@@ -213,6 +213,7 @@ fn package(
             hardware: vec![],
             exclude_trains: vec![],
             exclude_hardware: vec![],
+            hardware_versions: vec![],
         },
         requires: vec![],
         medium,
@@ -220,6 +221,7 @@ fn package(
         expert_only: false,
         warnings: vec![],
         expect: vec![],
+        identity: vec![],
         logo_pack: None,
         verified: false,
         citations: vec![],
@@ -255,6 +257,11 @@ fn catalog(f: &Fixture, server: &support::Server) -> Content {
         min_size: None,
         max_size: None,
         cluster_size: cluster,
+        replace: if mode == MediumMode::Clean {
+            vec!["maps".into(), "version.txt".into()]
+        } else {
+            vec![]
+        },
         mode,
     };
     let mut prepare = procedure(
@@ -365,6 +372,10 @@ fn car(train: &str) -> Car {
         train: train.into(),
         mu_version: None,
         hardware_part_number: None,
+        hardware_version: None,
+        navigation: None,
+        nav_button: None,
+        component_versions: Default::default(),
         notes: String::new(),
         created: now(),
         updated: now(),
@@ -442,7 +453,14 @@ async fn download(env: &Env, content: &Content, job_id: &str, expect_verified: b
     let record = env.store.get(job_id).unwrap();
     let (present, missing) = {
         let (cache, _) = Cache::open(&env.cache_root).unwrap();
-        check_cache(&record, content, &cache, &FailureLog::default()).unwrap()
+        check_cache(
+            &record,
+            content,
+            &cache,
+            &FailureLog::default(),
+            &AtomicBool::new(false),
+        )
+        .unwrap()
     };
     assert!(present.is_empty());
     assert_eq!(missing.len(), 1);
@@ -476,7 +494,14 @@ async fn download(env: &Env, content: &Content, job_id: &str, expect_verified: b
     // A second look finds everything in the cache and downloads nothing.
     let (cache, _) = Cache::open(&env.cache_root).unwrap();
     let record = env.store.get(job_id).unwrap();
-    let (present, missing) = check_cache(&record, content, &cache, &FailureLog::default()).unwrap();
+    let (present, missing) = check_cache(
+        &record,
+        content,
+        &cache,
+        &FailureLog::default(),
+        &AtomicBool::new(false),
+    )
+    .unwrap();
     assert_eq!((present.len(), missing.len()), (1, 0));
 }
 
@@ -696,6 +721,7 @@ async fn map_card_is_cleaned_not_formatted() {
     let confirm = Confirm {
         capacity_check: false,
         identity: None,
+        card_backup: true,
     };
     let input = |confirm| JobInput {
         planned,
@@ -710,9 +736,18 @@ async fn map_card_is_cleaned_not_formatted() {
         drive_job(input(&confirm)).unwrap_err().code,
         "prepare_identity_required"
     );
-    let confirm = Confirm {
+    let unsaved = Confirm {
         capacity_check: false,
-        identity: Some(identity),
+        identity: Some(identity.clone()),
+        card_backup: false,
+    };
+    assert_eq!(
+        drive_job(input(&unsaved)).unwrap_err().code,
+        "prepare_card_backup_required"
+    );
+    let confirm = Confirm {
+        card_backup: true,
+        ..unsaved.clone()
     };
     let job = drive_job(input(&confirm)).unwrap();
     let Operation::Clean { remove, .. } = &job.operation else {
@@ -739,8 +774,94 @@ async fn map_card_is_cleaned_not_formatted() {
     );
 }
 
+#[tokio::test(flavor = "multi_thread")]
+async fn map_archive_cannot_widen_what_clean_deletes() {
+    let mut f = fixture();
+    // A local import with the right maps/ folder and the user's music next to it.
+    f.maps_zip = zip_of(&[
+        ("maps/EEC/data.nds", &[0x4D; 1_000]),
+        ("version.txt", b"2710\n"),
+        ("Music/song.mp3", b"tune"),
+    ]);
+    let server = start_server(&f).await;
+    let content = catalog(&f, &server);
+    let env = env();
+    let car = car("MST2_EU_VW_ZR_P0480T");
+    let planned = plan_for(&content, &car, &[Goal::Maps], false).unwrap();
+    let mut record = JobRecord::new(
+        uuid::Uuid::new_v4().to_string(),
+        car.id.clone(),
+        car.train.clone(),
+        vec![Goal::Maps],
+        false,
+        planned,
+        &now(),
+    );
+    env.store.save(&mut record).unwrap();
+    download(&env, &content, &record.id, true).await;
+    let record = env.store.get(&record.id).unwrap();
+    let (cache, _) = Cache::open(&env.cache_root).unwrap();
+    let err = stage_drive(
+        &record.plan.media.drives[0],
+        &record,
+        &content,
+        &cache,
+        &env.root.join("staging/0"),
+        &AtomicBool::new(false),
+        &mut |_, _| {},
+    )
+    .unwrap_err();
+    assert_eq!(err.code, "prepare_clean_unexpected");
+    assert_eq!(err.params["path"], "Music");
+    assert!(!env.root.join("staging/0").exists());
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn back_during_a_write_keeps_the_drive_uncounted() {
+    let f = fixture();
+    let server = start_server(&f).await;
+    let content = catalog(&f, &server);
+    let car = car("MST2_EU_VW_ZR_P0480T");
+    let planned = plan_for(&content, &car, &[Goal::Maps], false).unwrap();
+    let mut record = JobRecord::new(
+        uuid::Uuid::new_v4().to_string(),
+        car.id.clone(),
+        car.train.clone(),
+        vec![Goal::Maps],
+        false,
+        planned,
+        &now(),
+    );
+    record.stage = PrepareStage::Drives;
+    // What the writer started with.
+    let started = record.clone();
+    let written = DriveRecord {
+        index: 0,
+        label: Some("VW_MAPS".into()),
+        size: Some(320 * MIB),
+        manual: false,
+        verified: true,
+        at: now(),
+    };
+    // The user pressed Back while the card was being written.
+    record.stage = PrepareStage::Download;
+    assert_eq!(
+        record
+            .accept_drive(&started.plan, written.clone())
+            .unwrap_err()
+            .code,
+        "prepare_stage_changed"
+    );
+    assert!(record.drives.is_empty());
+    assert_eq!(record.stage, PrepareStage::Download);
+
+    record.stage = PrepareStage::Drives;
+    record.accept_drive(&started.plan, written).unwrap();
+    assert_eq!(record.stage, PrepareStage::Steps);
+}
+
 #[test]
-fn delphi_units_are_refused_by_name() {
+fn delphi_with_a_technisat_platform_is_refused() {
     let content = Content {
         families: vec![Family {
             id: "mib2_standard".into(),
@@ -911,7 +1032,15 @@ async fn logo_pack_is_checked_and_reaches_the_card() {
 async fn logo_pack_with_an_image_without_provenance_is_not_staged() {
     let f = fixture();
     let server = start_server(&f).await;
-    let content = catalog(&f, &server);
+    let mut content = catalog(&f, &server);
+    // Exercise the provenance check after transport integrity has succeeded.
+    content
+        .packages
+        .iter_mut()
+        .find(|p| p.id == "logos")
+        .unwrap()
+        .files[0]
+        .sha256 = Some(sha(&logos_zip(true)));
     let env = env();
     let car = car("MHI2_ER_VWG11_K4526");
     let planned = plan_for(&content, &car, &[Goal::Logos], false).unwrap();
@@ -1001,6 +1130,7 @@ async fn exfat_maps_go_through_the_os_formatter() {
             max_size: None,
             cluster_size: None,
             mode: MediumMode::Format,
+            replace: vec![],
         },
         "maps/install",
     ));
@@ -1235,10 +1365,16 @@ fn imported_firmware_is_bound_to_the_job_train_and_verified_before_writing() {
             changed[0] ^= 1;
             std::fs::write(&blob, &changed).unwrap();
             assert_eq!(
-                check_cache(&record, &content, &cache, &FailureLog::default())
-                    .unwrap()
-                    .1
-                    .len(),
+                check_cache(
+                    &record,
+                    &content,
+                    &cache,
+                    &FailureLog::default(),
+                    &AtomicBool::new(false)
+                )
+                .unwrap()
+                .1
+                .len(),
                 1
             );
             assert_eq!(
@@ -1258,10 +1394,16 @@ fn imported_firmware_is_bound_to_the_job_train_and_verified_before_writing() {
             std::fs::write(&path, &zip).unwrap();
             cache.insert(&pkg, &name, &path, &sha(&zip)).unwrap();
             assert_eq!(
-                check_cache(&record, &content, &cache, &FailureLog::default())
-                    .unwrap()
-                    .0
-                    .len(),
+                check_cache(
+                    &record,
+                    &content,
+                    &cache,
+                    &FailureLog::default(),
+                    &AtomicBool::new(false)
+                )
+                .unwrap()
+                .0
+                .len(),
                 1
             );
             let mut old = record.clone();
@@ -1282,10 +1424,16 @@ fn imported_firmware_is_bound_to_the_job_train_and_verified_before_writing() {
     }
     record.id = uuid::Uuid::new_v4().to_string();
     assert_eq!(
-        check_cache(&record, &content, &cache, &FailureLog::default())
-            .unwrap()
-            .1
-            .len(),
+        check_cache(
+            &record,
+            &content,
+            &cache,
+            &FailureLog::default(),
+            &AtomicBool::new(false)
+        )
+        .unwrap()
+        .1
+        .len(),
         1
     );
 }
@@ -1329,10 +1477,16 @@ fn local_radio_archives_stage_without_writing_a_device() {
         let digest = sha(&std::fs::read(&src).unwrap());
         cache.insert(pkg, name, &src, &digest).unwrap();
         assert!(
-            check_cache(&record, &content, &cache, &FailureLog::default())
-                .unwrap()
-                .1
-                .is_empty()
+            check_cache(
+                &record,
+                &content,
+                &cache,
+                &FailureLog::default(),
+                &AtomicBool::new(false)
+            )
+            .unwrap()
+            .1
+            .is_empty()
         );
         let out = env.root.join("card");
         stage_drive(
@@ -1520,10 +1674,16 @@ images:
     );
     record.id = uuid::Uuid::new_v4().to_string();
     assert_eq!(
-        check_cache(&record, &content, &cache, &FailureLog::default())
-            .unwrap()
-            .1
-            .len(),
+        check_cache(
+            &record,
+            &content,
+            &cache,
+            &FailureLog::default(),
+            &AtomicBool::new(false)
+        )
+        .unwrap()
+        .1
+        .len(),
         1
     );
 }
@@ -1589,20 +1749,20 @@ fn resumed_firmware_requires_the_same_unit_and_the_next_documented_step() {
     let store = JobStore::new(tmp.path());
     store.save(&mut job).unwrap();
     let mut saved = store.get(&job.id).unwrap();
-    saved.validate_firmware(&content, &car).unwrap();
+    saved.validate_recipe(&content, &car).unwrap();
     let mut changed = car.clone();
     changed.mu_version = Some("MU0480".into());
-    assert!(saved.validate_firmware(&content, &changed).is_err());
+    assert!(saved.validate_recipe(&content, &changed).is_err());
     changed.mu_version = None;
     changed.brand = Some(Brand::Seat);
-    assert!(saved.validate_firmware(&content, &changed).is_err());
+    assert!(saved.validate_recipe(&content, &changed).is_err());
     changed.brand = car.brand;
     changed.train = "MST2_EU_VW_ZR_P0369T".into();
     saved.train_before = changed.train.clone();
-    assert!(saved.validate_firmware(&content, &changed).is_err());
+    assert!(saved.validate_recipe(&content, &changed).is_err());
     saved.train_before = car.train.clone();
     saved.plan.recipe.target_build = vagflash_core::Build::parse("P0481T");
-    assert!(saved.validate_firmware(&content, &car).is_err());
+    assert!(saved.validate_recipe(&content, &car).is_err());
     content
         .builds
         .iter_mut()
@@ -1613,7 +1773,7 @@ fn resumed_firmware_requires_the_same_unit_and_the_next_documented_step() {
         .unwrap()
         .transitions
         .clear();
-    assert!(job.validate_firmware(&content, &car).is_err());
+    assert!(job.validate_recipe(&content, &car).is_err());
 }
 
 #[test]
@@ -1739,8 +1899,14 @@ fn toolbox_release_layouts_match_the_real_catalog() {
         std::fs::copy(root.join(archive), &copy).unwrap();
         let digest = sha(&std::fs::read(&copy).unwrap());
         cache.insert(pkg, file, &copy, &digest).unwrap();
-        let (present, missing) =
-            check_cache(&record, &content, &cache, &FailureLog::default()).unwrap();
+        let (present, missing) = check_cache(
+            &record,
+            &content,
+            &cache,
+            &FailureLog::default(),
+            &AtomicBool::new(false),
+        )
+        .unwrap();
         assert!(missing.is_empty(), "{archive}");
         assert_eq!(present[0].verified, archive != "mib.zip");
         record.files = present;
@@ -1758,3 +1924,145 @@ fn toolbox_release_layouts_match_the_real_catalog() {
         assert!(card.join("metainfo2.txt").is_file());
     }
 }
+
+#[tokio::test]
+#[ignore = "downloads the pinned public POI and logo ZIPs"]
+async fn delphi_direct_packages_stage_without_a_device() {
+    let content = vagflash_catalog::compile::load(
+        &Path::new(env!("CARGO_MANIFEST_DIR")).join("../../catalog/data"),
+    )
+    .content;
+    let mut unit = car("MST2_EU_VW_E0220D");
+    unit.navigation = Some(true);
+    unit.mu_version = Some("MU0624".into());
+    unit.hardware_part_number = Some("3Q0035846".into());
+    for goal in [Goal::Poi, Goal::Logos, Goal::StationDatabase] {
+        let env = env();
+        unit.hardware_version = Some("820".into());
+        let plan = plan_for(&content, &unit, &[goal], false).unwrap();
+        let mut job = JobRecord::new(
+            uuid::Uuid::new_v4().to_string(),
+            unit.id.clone(),
+            unit.train.clone(),
+            vec![goal],
+            false,
+            plan,
+            &now(),
+        );
+        env.store.save(&mut job).unwrap();
+        if goal == Goal::StationDatabase {
+            let Ok(file) = std::env::var("VAG_RSDB_ZIP") else {
+                continue;
+            };
+            let (pkg, name) = job.wanted_files().next().unwrap();
+            let copy = env.root.join("copy.zip");
+            std::fs::copy(file, &copy).unwrap();
+            let (mut cache, _) = Cache::open(&env.cache_root).unwrap();
+            cache
+                .insert(pkg, name, &copy, &sha(&std::fs::read(&copy).unwrap()))
+                .unwrap();
+            job.files = check_cache(
+                &job,
+                &content,
+                &cache,
+                &FailureLog::default(),
+                &AtomicBool::new(false),
+            )
+            .unwrap()
+            .0;
+            assert_eq!(job.files.len(), 1);
+        } else {
+            download(&env, &content, &job.id, true).await;
+            job = env.store.get(&job.id).unwrap();
+        }
+        let (cache, _) = Cache::open(&env.cache_root).unwrap();
+        if goal == Goal::Logos {
+            job.select_logos(&content, vec!["109fm-1418.png".into()])
+                .unwrap();
+        }
+        let card = env.root.join("card");
+        stage_drive(
+            &job.plan.media.drives[0],
+            &job,
+            &content,
+            &cache,
+            &card,
+            &AtomicBool::new(false),
+            &mut |_, _| {},
+        )
+        .unwrap();
+        assert!(
+            card.join(match goal {
+                Goal::Poi => "PersonalPOI/MIB2DE/metainfo2.txt",
+                Goal::Logos => "logos",
+                _ => "STD_DE/metainfo2.txt",
+            })
+            .exists()
+        );
+    }
+}
+
+#[tokio::test]
+async fn same_package_failover_and_cache_repair() {
+    let f = fixture();
+    let server = start_server(&f).await;
+    let content = catalog(&f, &server);
+    let env = env();
+    let unit = car("MHI2_ER_VWG11_K4526");
+    let plan = plan_for(&content, &unit, &[Goal::Logos], false).unwrap();
+    let job = JobRecord::new(
+        uuid::Uuid::new_v4().to_string(),
+        unit.id,
+        unit.train,
+        vec![Goal::Logos],
+        false,
+        plan,
+        &now(),
+    );
+    let missing = || {
+        let (cache, _) = Cache::open(&env.cache_root).unwrap();
+        check_cache(
+            &job,
+            &content,
+            &cache,
+            &FailureLog::default(),
+            &AtomicBool::new(false),
+        )
+        .unwrap()
+        .1
+    };
+    let mut item = missing().remove(0);
+    let good = item.order.fetch[0].clone();
+    item.order.fetch[0].url = server.url("/missing");
+    let downloader = Downloader::new(client().unwrap(), 1);
+    let lock = Mutex::new(());
+    let failures = Mutex::new(FailureLog::default());
+    let (tx, _) = watch::channel(Progress::default());
+    let control = Control::new();
+    macro_rules! run {
+        () => {
+            fetch(
+                &downloader,
+                &env.cache_root,
+                &lock,
+                &item,
+                &failures,
+                &control,
+                &tx,
+            )
+        };
+    }
+    assert!(matches!(run!().await, Fetched::Failed(_)));
+    item.order.fetch.push(good);
+    assert!(matches!(run!().await, Fetched::Done(_)));
+    assert!(missing().is_empty());
+    let (cache, _) = Cache::open(&env.cache_root).unwrap();
+    let blob = cache.path_of(cache.get("logos", "logos.zip").unwrap());
+    std::fs::write(blob, vec![0; f.logos_zip.len()]).unwrap();
+    assert_eq!(missing().len(), 1);
+    assert!(matches!(run!().await, Fetched::Done(_)));
+    assert!(missing().is_empty());
+}
+
+#[path = "prepare_flow/journey.rs"]
+mod journey;

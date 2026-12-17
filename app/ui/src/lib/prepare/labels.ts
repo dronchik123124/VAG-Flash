@@ -41,6 +41,8 @@ export function goalLabel(goal: Goal): string {
       return m['prepare.goal_poi']();
     case 'logos':
       return m['prepare.goal_logos']();
+    case 'station_database':
+      return m['prepare.rsdb']();
     case 'gracenote':
       return m['prepare.goal_gracenote']();
     case 'activation':
@@ -62,6 +64,8 @@ export function goalHint(goal: Goal): string {
       return m['prepare.goal_poi_hint']();
     case 'logos':
       return m['prepare.goal_logos_hint']();
+    case 'station_database':
+      return m['prepare.rsdb_hint']();
     case 'gracenote':
       return m['prepare.goal_gracenote_hint']();
     case 'activation':

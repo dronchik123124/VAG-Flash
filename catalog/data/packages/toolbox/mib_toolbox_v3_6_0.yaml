@@ -9,6 +9,11 @@ files:
   - name: M.I.B._More-Incredible-Bash-3.6.0.zip
     unpack_root: "*"
 expect: [metainfo2.txt, Launcher, esd, config, VERSION]
+# The tag's VERSION file reads `V3.6.0 "QR Edition"` (checked 2026-12-17); its
+# presence alone does not tell one release from another.
+identity:
+  - path: VERSION
+    contains: V3.6.0
 sources:
   - source: mib_toolbox
     url: https://github.com/Mr-MIBonk/M.I.B._More-Incredible-Bash/archive/refs/tags/V3.6.0.zip

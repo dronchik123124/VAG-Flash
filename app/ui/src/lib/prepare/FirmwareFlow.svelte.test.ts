@@ -33,6 +33,10 @@ const car: Car = {
   brand: null,
   year: null,
   model: null,
+  hardware_version: null,
+  navigation: null,
+  nav_button: null,
+  component_versions: {},
   hardware_part_number: null,
   notes: '',
   created: '',
@@ -108,15 +112,36 @@ it('adds a unit, displays the recommendation, and plans the selected firmware go
   });
   vi.spyOn(commands, 'checkMuVersion').mockResolvedValue({ status: 'ok', data: 'MU0333' });
   const save = vi.spyOn(commands, 'garageCreate').mockResolvedValue({ status: 'ok', data: car });
-  const status = vi.spyOn(commands, 'trainFirmwareStatus').mockResolvedValue({
-    status: { kind: 'newer_known', build: 'K2161' },
-    mu: 'MU0333',
-    series: null,
-    notice: null
-  });
-  vi.spyOn(commands, 'prepareGoals').mockResolvedValue({
+  const status = vi.spyOn(commands, 'prepareGoals').mockResolvedValue({
     status: 'ok',
-    data: { available: ['firmware'], blocked: null, alpine_firmware_unavailable: false }
+    data: {
+      cards: [{ goal: 'firmware', state: 'update', package: null }],
+      route: [
+        {
+          train: target,
+          mu: null,
+          sources: [],
+          checked: null,
+          latest: false,
+          conflict: false,
+          size: null,
+          warnings: [],
+          digest: null,
+          transition: 'documented',
+          checksum: false,
+          media: null,
+          filesystem: null,
+          evidence: []
+        }
+      ],
+      candidates: [],
+      available: ['firmware'],
+      blocked: null,
+      maps: [],
+      notice: null,
+      delphi: false,
+      alpine_firmware_unavailable: false
+    }
   });
   const plan = vi.spyOn(commands, 'preparePlan').mockResolvedValue({ status: 'ok', data: recipe });
   const editor = render(CarEditor);
@@ -128,15 +153,15 @@ it('adds a unit, displays the recommendation, and plans the selected firmware go
   expect(save).toHaveBeenCalledWith(expect.objectContaining({ train, mu_version: 'MU0333' }));
   editor.unmount();
   const card = render(CarCard, { car, onedit: vi.fn(), ondelete: vi.fn() });
-  expect(await screen.findByText(/K2161/)).toBeInTheDocument();
-  expect(status).toHaveBeenCalledWith(train, 'MU0333', null);
+  expect((await screen.findAllByText(/K2161/)).length).toBeGreaterThan(0);
+  expect(status).toHaveBeenCalledWith(car.id);
   await user.click(screen.getByRole('button', { name: m['garage.prepare']() }));
   card.unmount();
   render(PreparePage);
   await user.click(await screen.findByRole('checkbox', { name: 'Firmware update' }));
   await user.click(screen.getByRole('button', { name: 'Show the recipe' }));
-  expect(plan).toHaveBeenCalledWith(car.id, ['firmware']);
-  expect(await screen.findByText(new RegExp(target))).toBeInTheDocument();
+  expect(plan).toHaveBeenCalledWith(car.id, ['firmware'], null);
+  expect((await screen.findAllByText(new RegExp(target))).length).toBeGreaterThan(0);
   expect(screen.getByText(/K2161 .* → K3344/)).toBeInTheDocument();
   expect(screen.getByText(m['prepare.recipe_checksum']())).toBeInTheDocument();
 });
@@ -144,13 +169,26 @@ it('adds a unit, displays the recommendation, and plans the selected firmware go
 it('explains why Alpine is limited to non-firmware goals', async () => {
   vi.spyOn(commands, 'prepareGoals').mockResolvedValue({
     status: 'ok',
-    data: { available: ['maps'], blocked: null, alpine_firmware_unavailable: true }
+    data: {
+      cards: [
+        { goal: 'maps', state: 'available', package: null },
+        { goal: 'firmware', state: 'no_path', package: null }
+      ],
+      candidates: [],
+      route: [],
+      available: ['maps'],
+      blocked: null,
+      maps: [],
+      notice: null,
+      delphi: false,
+      alpine_firmware_unavailable: true
+    }
   });
   prepare.forCar('alpine');
   render(PreparePage);
   expect(await screen.findByText(m['prepare.alpine_unavailable']())).toBeInTheDocument();
-  expect(screen.getAllByRole('checkbox')).toHaveLength(1);
-  expect(screen.queryByRole('checkbox', { name: 'Firmware update' })).toBeNull();
+  expect(screen.getAllByRole('checkbox')).toHaveLength(2);
+  expect(screen.queryByRole('checkbox', { name: 'Firmware update' })).toBeDisabled();
 });
 
 it.each(['en', 'uk'] as const)(
@@ -160,6 +198,8 @@ it.each(['en', 'uk'] as const)(
     const user = userEvent.setup();
     prepare.job = {
       id: 'job',
+      unpacked: null,
+      journey: null,
       car_id: car.id,
       train_before: train,
       goals: ['firmware'],
@@ -194,13 +234,27 @@ it.each(['en', 'uk'] as const)(
     expect(start).toHaveBeenCalledWith(
       expect.objectContaining({ jobId: 'job', sourceId: 'mibsolution', chooseOnly: false })
     );
+    // The mocked start does not record the owner; the real one does.
+    browserImport.jobId = 'job';
     browserImport.view = { ...initialView('stock.zip', null), fallback: true };
     expect(await screen.findByText(m['library.import_fallback']())).toBeInTheDocument();
+    browserImport.jobId = 'another job';
+    await waitFor(() => {
+      expect(screen.queryByText(m['library.import_fallback']())).toBeNull();
+    });
+    browserImport.jobId = 'job';
     browserImport.view = { ...initialView('stock.zip', null), phase: 'inspecting' };
     expect(await screen.findByText(m['library.import_inspecting']())).toBeInTheDocument();
     browserImport.view = { ...initialView('stock.zip', null), phase: 'failed' };
     browserImport.error = new IpcError({ code: 'firmware_sources_unavailable', params: {} });
     expect(await screen.findByText(m['error.firmware_sources_unavailable']())).toBeInTheDocument();
+    prepare.carId = car.id;
+    prepare.deliveryResult(prepare.job, 'fw', 'firmware_sources_unavailable');
+    expect(prepare.interruptedJob(train, 'fw', target)).toBe('job');
+    expect(prepare.interruptedJob(train, 'fw', 'other')).toBeUndefined();
+    prepare.carId = 'different';
+    expect(prepare.interruptedJob(train, 'fw', target)).toBeUndefined();
+    prepare.carId = car.id;
     await user.click(screen.getByRole('button', { name: /MIB Vault/ }));
     expect(start).toHaveBeenLastCalledWith(
       expect.objectContaining({ jobId: 'job', sourceId: 'mibvault' })
@@ -212,6 +266,304 @@ it.each(['en', 'uk'] as const)(
     );
     await waitFor(() => {
       expect(refresh).toHaveBeenCalledOnce();
+      expect(prepare.interruptedJob(train, 'fw', target)).toBeUndefined();
     });
+  }
+);
+
+it('selects the regional map without enabling Delphi firmware', async () => {
+  const user = userEvent.setup();
+  const maps = ['full', 'east', 'central'].map((id) => ({
+    version: '2710',
+    reason: 'goal' as const,
+    files: [{ name: 'maps.7z', size: 100, checksum: false }],
+    role: 'maps' as const,
+    manual_logos: false,
+    expert_only: false,
+    kind: 'maps' as const,
+    id,
+    name: { en: id, uk: id }
+  }));
+  vi.spyOn(commands, 'prepareGoals').mockResolvedValue({
+    status: 'ok',
+    data: {
+      cards: [
+        { goal: 'firmware', state: 'unconfirmed', package: null },
+        { goal: 'maps', state: 'available', package: null },
+        { goal: 'logos', state: 'available', package: null },
+        { goal: 'poi', state: 'available', package: null },
+        { goal: 'station_database', state: 'need_revision', package: null }
+      ],
+      candidates: [],
+      route: [],
+      available: ['maps', 'logos', 'poi'],
+      maps,
+      notice: null,
+      delphi: true,
+      blocked: null,
+      alpine_firmware_unavailable: false
+    }
+  });
+  const plan = vi.spyOn(commands, 'preparePlan').mockResolvedValue({ status: 'ok', data: recipe });
+  prepare.forCar('touran');
+  render(PreparePage);
+  await user.click(await screen.findByRole('checkbox', { name: m['prepare.goal_maps']() }));
+  await user.selectOptions(
+    screen.getByRole('combobox', { name: m['prepare.map_region']() }),
+    'east'
+  );
+  expect(screen.getByText(m['availability.need_revision']())).toBeInTheDocument();
+  expect(screen.queryByRole('checkbox', { name: m['prepare.goal_firmware']() })).toBeDisabled();
+  await user.click(screen.getByRole('button', { name: 'Show the recipe' }));
+  expect(plan).toHaveBeenCalledWith('touran', ['maps'], 'east');
+});
+
+it('saves the Touran with independent NAV and hardware fields', async () => {
+  const user = userEvent.setup();
+  const canonical = 'MST2_EU_VW_E0220D';
+  catalog.info = { version: 'test', origin: 'embedded' };
+  vi.spyOn(commands, 'decodeTrain').mockResolvedValue({
+    status: 'ok',
+    data: {
+      canonical,
+      prefix: 'MST2',
+      family: 'mib2_standard',
+      supplier: 'delphi',
+      region: 'EU',
+      brand: 'VW',
+      platform: null,
+      build: 'E0220D',
+      raw_parts: []
+    }
+  });
+  vi.spyOn(commands, 'checkMuVersion').mockResolvedValue({ status: 'ok', data: 'MU0624' });
+  vi.spyOn(commands, 'checkHardwarePartNumber').mockResolvedValue({
+    status: 'ok',
+    data: '3Q0035846'
+  });
+  const save = vi
+    .spyOn(commands, 'garageCreate')
+    .mockResolvedValue({ status: 'ok', data: { ...car, train: canonical } });
+  render(CarEditor);
+  await user.type(screen.getByRole('textbox', { name: /^Name/ }), 'Touran');
+  await user.type(screen.getByRole('textbox', { name: /^Train/ }), canonical);
+  await user.type(screen.getByRole('textbox', { name: /^MU version/ }), 'MU0624');
+  await user.type(screen.getByRole('textbox', { name: /^Hardware part number/ }), '3Q0035846');
+  for (const name of ['Factory navigation', 'Physical NAV button'])
+    await user.selectOptions(screen.getByRole('combobox', { name }), 'true');
+  await user.click(screen.getByRole('button', { name: 'Save car' }));
+  expect(save).toHaveBeenCalledWith(
+    expect.objectContaining({
+      name: 'Touran',
+      train: canonical,
+      mu_version: 'MU0624',
+      hardware_part_number: '3Q0035846',
+      hardware_version: null,
+      navigation: true,
+      nav_button: true
+    })
+  );
+});
+
+it.each(['uk', 'en'] as const)(
+  'distinguishes evidence and eligible Touran goals in both modes in %s',
+  async (locale) => {
+    await i18n.set(locale);
+    const touran = {
+      ...car,
+      id: 'touran',
+      train: 'MST2_EU_VW_E0220D',
+      mu_version: 'MU0624',
+      hardware_part_number: '3Q0035846',
+      navigation: true,
+      nav_button: true,
+      name: 'Touran'
+    };
+    garage.cars = [touran];
+    prepare.expert = false;
+    vi.spyOn(commands, 'prepareGoals').mockImplementation(() =>
+      Promise.resolve({
+        status: 'ok',
+        data: {
+          delphi: true,
+          blocked: null,
+          notice: null,
+          alpine_firmware_unavailable: false,
+          available: prepare.expert
+            ? ['maps', 'logos', 'poi', 'activation']
+            : ['maps', 'logos', 'poi'],
+          cards: [
+            { goal: 'firmware', state: 'unconfirmed', package: null },
+            { goal: 'maps', state: 'available', package: null },
+            { goal: 'station_database', state: 'need_revision', package: null },
+            { goal: 'logos', state: 'available', package: null },
+            { goal: 'poi', state: 'available', package: null },
+            ...(prepare.expert
+              ? [{ goal: 'activation', state: 'available', package: null } as const]
+              : [])
+          ],
+          maps: [],
+          route: [],
+          candidates: [
+            {
+              train: 'MST2_EU_VW_P0231D',
+              mu: 'MU0633',
+              warnings: [],
+              digest: null,
+              transition: 'reported',
+              checksum: false,
+              checked: '2026-12-16',
+              size: null,
+              media: null,
+              filesystem: null,
+              evidence: [],
+              sources: [],
+              latest: false,
+              conflict: false
+            }
+          ]
+        }
+      })
+    );
+    prepare.forCar(touran.id);
+    render(PreparePage);
+    expect(await screen.findAllByRole('checkbox')).toHaveLength(5);
+    expect(screen.getByRole('checkbox', { name: m['prepare.goal_firmware']() })).toBeDisabled();
+    expect(screen.getByRole('checkbox', { name: m['prepare.rsdb']() })).toBeDisabled();
+    expect(screen.getByText(m['availability.reported']())).toBeInTheDocument();
+    expect(screen.getByText(m['availability.need_revision']())).toBeInTheDocument();
+    const user = userEvent.setup();
+    await user.click(screen.getByRole('checkbox', { name: m['prepare.goal_poi']() }));
+    prepare.expert = true;
+    expect(
+      await screen.findByRole('checkbox', { name: m['prepare.goal_activation']() })
+    ).toBeEnabled();
+    expect(screen.getAllByRole('checkbox')).toHaveLength(6);
+    expect(screen.getByRole('checkbox', { name: m['prepare.goal_poi']() })).toBeChecked();
+    prepare.expert = false;
+  }
+);
+
+it('drops selection and ignores late goal failures after changing vehicles', async () => {
+  prepare.chooseCar('one');
+  prepare.setGoal('maps', true);
+  prepare.mapId = 'region';
+  const pending = Promise.withResolvers<Awaited<ReturnType<typeof commands.prepareGoals>>>();
+  vi.spyOn(commands, 'prepareGoals').mockReturnValueOnce(pending.promise);
+  const load = prepare.loadGoals();
+  prepare.chooseCar('two');
+  pending.reject(new Error('late'));
+  await load;
+  expect(prepare.goals).toEqual([]);
+  expect(prepare.mapId).toBeNull();
+  expect(prepare.goalsBlocked).toBeNull();
+});
+
+it.each(['unknown_train', 'no_path', 'conflict', 'series', 'current'] as const)(
+  'reflects the exact firmware state %s without offering installation',
+  async (state) => {
+    vi.spyOn(commands, 'prepareGoals').mockResolvedValue({
+      status: 'ok',
+      data: {
+        available: [],
+        cards: [{ goal: 'firmware', state, package: null }],
+        route: [],
+        candidates: [],
+        notice: null,
+        maps: [],
+        delphi: false,
+        blocked: null,
+        alpine_firmware_unavailable: false
+      }
+    });
+    prepare.forCar(car.id);
+    render(PreparePage);
+    expect(
+      await screen.findByRole('checkbox', { name: m['prepare.goal_firmware']() })
+    ).toBeDisabled();
+    expect(screen.getAllByText(m[`availability.${state}`]()).length).toBeGreaterThan(0);
+    expect(screen.getByRole('button', { name: m['prepare.show_recipe']() })).toBeDisabled();
+  }
+);
+
+it.each(['en', 'uk'] as const)(
+  'requires explicit train and MU and keeps future stages locked in %s',
+  async (locale) => {
+    await i18n.set(locale);
+    const user = userEvent.setup();
+    garage.cars = [car];
+    prepare.carId = car.id;
+    prepare.step = 'steps';
+    const route = ['P2104', 'P3260', 'K3343'].map((code, i) => ({
+      train: 'MHI2_ER_SKG11_' + code,
+      mu: ['MU0318', 'MU0702', 'MU1433'][i] ?? null,
+      sources: [],
+      checked: null,
+      latest: false,
+      conflict: false,
+      size: null,
+      warnings: [],
+      digest: null,
+      transition: 'documented' as const,
+      checksum: false,
+      media: null,
+      filesystem: 'fat32' as const,
+      evidence: []
+    }));
+    prepare.job = {
+      id: 'test-job',
+      car_id: car.id,
+      train_before: 'MHI2_ER_SKG11_P0260',
+      unpacked: null,
+      journey: {
+        initial_train: 'MHI2_ER_SKG11_P0260',
+        initial_mu: 'MU0200',
+        route,
+        completed: [],
+        next: null,
+        confirmed: false,
+        review: [],
+        map_id: null,
+        attempts: [],
+        failures: [],
+        part: null,
+        revision: null,
+        navigation: null
+      },
+      goals: ['firmware'],
+      expert: false,
+      stage: 'steps',
+      recipe,
+      logo_files: null,
+      files: [],
+      drives: [],
+      steps_done: [],
+      created: '',
+      updated: '',
+      finished: null,
+      outcome: null
+    };
+    vi.spyOn(commands, 'prepareSteps').mockResolvedValue({ status: 'ok', data: [] });
+    const submit = vi
+      .spyOn(commands, 'prepareInstall')
+      .mockResolvedValue({ status: 'error', error: { code: 'installation_mu', params: {} } });
+    render(PreparePage);
+    expect(screen.getAllByText(new RegExp(m['journey.locked']()))).toHaveLength(2);
+    const button = screen.getByRole('button', { name: m['journey.confirm']({ name: car.name }) });
+    expect(button).toBeDisabled();
+    await user.type(
+      screen.getByRole('textbox', { name: m['garage.train']() }),
+      'MHI2_ER_SKG11_P2104'
+    );
+    expect(button).toBeDisabled();
+    await user.tab();
+    expect(screen.getByRole('textbox', { name: m['garage.mu_version']() })).toHaveFocus();
+    await user.keyboard('9999');
+    await user.tab();
+    expect(button).toHaveFocus();
+    await user.keyboard('{Enter}');
+    expect(submit).toHaveBeenCalledWith('test-job', car.id, 'MHI2_ER_SKG11_P2104', '9999');
+    expect(await screen.findByText(m['error.installation_mu']())).toBeInTheDocument();
+    expect(prepare.step).toBe('steps');
   }
 );

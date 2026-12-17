@@ -346,14 +346,35 @@ pub fn job_error(error: &JobError) -> CommandError {
     }
 }
 
+/// The drive as the user saw it when confirming. macOS hands a freed
+/// `diskN` to the next device plugged in, so the id alone does not say the
+/// card is still the one the user picked.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
+pub struct ConfirmedDrive {
+    pub id: String,
+    pub model: String,
+    #[specta(type = specta_typescript::Number)]
+    pub size: u64,
+}
+
 /// The confirmed drive from a fresh list, so a stale UI cannot name a drive
-/// that is gone or no longer a target.
-pub(crate) fn find_target(drive_id: &str) -> CommandResult<DriveInfo> {
-    list_targets()
-        .map_err(|e| media_error(&e))?
+/// that is gone, no longer a target or now a different device.
+pub(crate) fn find_target(confirmed: &ConfirmedDrive) -> CommandResult<DriveInfo> {
+    pick_target(list_targets().map_err(|e| media_error(&e))?, confirmed)
+}
+
+fn pick_target(drives: Vec<DriveInfo>, confirmed: &ConfirmedDrive) -> CommandResult<DriveInfo> {
+    let drive = drives
         .into_iter()
-        .find(|d| d.id == drive_id)
-        .ok_or_else(|| CommandError::new("drive_not_found"))
+        .find(|d| d.id == confirmed.id)
+        .ok_or_else(|| CommandError::new("drive_not_found"))?;
+    if drive.model != confirmed.model {
+        return Err(CommandError::new("drive_changed").with("field", "model"));
+    }
+    if drive.size != confirmed.size {
+        return Err(CommandError::new("drive_changed").with("field", "size"));
+    }
+    Ok(drive)
 }
 
 /// Every backup marker in the catalog. Formatting checks them all, because
@@ -492,14 +513,15 @@ pub fn drive_backups<R: Runtime>(app: AppHandle<R>) -> CommandResult<Vec<BackupV
 #[specta::specta]
 pub async fn drive_format<R: Runtime>(
     app: AppHandle<R>,
-    drive_id: String,
+    drive: ConfirmedDrive,
     request: FormatRequest,
     on_progress: Channel<JobProgress>,
 ) -> CommandResult<JobResult> {
     check_request(&request)?;
     let state = state(&app)?;
     let _busy = Busy::take(&state.busy)?;
-    let drive = find_target(&drive_id)?;
+    let drive_id = drive.id.clone();
+    let drive = find_target(&drive)?;
     let markers = match app.try_state::<CatalogState>() {
         Some(catalog) => backup_markers(&catalog.catalog()),
         None => Vec::new(),
@@ -528,13 +550,14 @@ pub async fn drive_format<R: Runtime>(
 #[specta::specta]
 pub async fn drive_save_backup<R: Runtime>(
     app: AppHandle<R>,
-    drive_id: String,
+    drive: ConfirmedDrive,
     car_id: Option<String>,
     on_progress: Channel<JobProgress>,
 ) -> CommandResult<BackupView> {
     let state = state(&app)?;
     let _busy = Busy::take(&state.busy)?;
-    let drive = find_target(&drive_id)?;
+    let drive_id = drive.id.clone();
+    let drive = find_target(&drive)?;
     let markers = match app.try_state::<CatalogState>() {
         Some(catalog) => backup_markers(&catalog.catalog()),
         None => Vec::new(),
@@ -604,6 +627,36 @@ mod tests {
             label: Some("OLD".into()),
             mount_points: vec!["/Volumes/OLD".into()],
         }
+    }
+
+    #[test]
+    fn a_reused_drive_id_on_another_device_is_refused() {
+        let confirmed = ConfirmedDrive {
+            id: "disk4".into(),
+            model: "SanDisk Ultra".into(),
+            size: 31_037_849_600,
+        };
+        assert_eq!(pick_target(vec![stick()], &confirmed).unwrap(), stick());
+        // The confirmed card was pulled and another device got disk4.
+        let other = DriveInfo {
+            model: "Kingston DataTraveler".into(),
+            ..stick()
+        };
+        let err = pick_target(vec![other], &confirmed).unwrap_err();
+        assert_eq!(
+            (err.code.as_str(), err.params["field"].as_str()),
+            ("drive_changed", "model")
+        );
+        let same_model = DriveInfo {
+            size: 15_518_924_800,
+            ..stick()
+        };
+        let err = pick_target(vec![same_model], &confirmed).unwrap_err();
+        assert_eq!(err.params["field"], "size");
+        assert_eq!(
+            pick_target(vec![], &confirmed).unwrap_err().code,
+            "drive_not_found"
+        );
     }
 
     fn request() -> FormatRequest {

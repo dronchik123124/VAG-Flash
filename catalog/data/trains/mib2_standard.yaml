@@ -116,6 +116,54 @@ trains:
     sources:
       - url: "https://vagupdate.com/vag-infotainment-firmware-database-vagfrmser"
     checked: "2026-12-16"
+  - pattern: "MST2_EU_VW"
+    family: "mib2_standard"
+    supplier: "delphi"
+    region: "EU"
+    brand: "VW"
+    builds: ["E0220D", "K0642D", "P0222D", "P0227D", "P0231D", "P0631D", "P0635D", "P0639D", "P0867D", "P0876D", "P0879D", "P0883D", "P0891D", "P9122D", "P0642D"]
+    sources: [{"url": "https://mib-helper.com/index.php?train=MST2_EU_VW_E0220D"}]
+    checked: "2026-12-16"
+  - pattern: "MST2_CN_VW"
+    family: "mib2_standard"
+    supplier: "delphi"
+    region: "CN"
+    brand: "VW"
+    builds: ["P0890D", "P0976D", "P0635D", "P0873D"]
+    sources: [{"url": "https://mibultimate.com/firmware"}]
+    checked: "2026-12-16"
+  - pattern: "MST2_EU_AU"
+    family: "mib2_standard"
+    supplier: "delphi"
+    region: "EU"
+    brand: "AU"
+    builds: ["K0317D", "P0153D", "P0677D", "P0965D", "P9118D", "K0673D", "P0962D"]
+    sources: [{"url": "https://mibultimate.com/firmware"}]
+    checked: "2026-12-16"
+  - pattern: "MST2_RA_AU"
+    family: "mib2_standard"
+    supplier: "delphi"
+    region: "RA"
+    brand: "AU"
+    builds: ["P0630D"]
+    sources: [{"url": "https://mibultimate.com/firmware"}]
+    checked: "2026-12-16"
+  - pattern: "MST2_US_VW"
+    family: "mib2_standard"
+    supplier: "delphi"
+    region: "US"
+    brand: "VW"
+    builds: ["P0123D", "P0504D", "P0635D", "P0879D", "P9120D", "P0867D", "P0870D", "P0883D"]
+    sources: [{"url": "https://mibultimate.com/firmware"}]
+    checked: "2026-12-16"
+  - pattern: "MST2_CN2_VW"
+    family: "mib2_standard"
+    supplier: "delphi"
+    region: "CN2"
+    brand: "VW"
+    builds: ["P0972D"]
+    sources: [{"url": "https://mibvault.com/files/MST2%20-%20DELPHI/Firmware/VW/CN"}]
+    checked: "2026-12-16"
 builds:
   - train: "MST2_CN_SK_ZR"
     kind: "P"
@@ -1534,3 +1582,288 @@ builds:
       - url: "https://vagupdate.com/vag-infotainment-firmware-database-vagfrmser"
     checked: "2026-12-16"
     verified: false
+  - train: "MST2_EU_VW"
+    kind: "E"
+    number: "0220D"
+    firmware: {"notice": {"en": "Owner observation only, 3Q0035846 MU0624. P0231D reported, P0883D blocked.", "uk": "Спостереження власника, 3Q0035846 MU0624. P0231D за звітом, P0883D заблоковано."}, "transitions": [{"to": "P0231D", "status": "reported", "reason": "One owner report, source MU and original manifest unconfirmed.", "sources": [{"url": "https://www.digital-eliteboard.com/threads/how-to-do-pdf-congo-auto-activator-sd-karte-mst2-delphi-unit-s-mst2_eu_vw_xnnnnd.517852/page-33"}], "checked": "2026-12-16"}, {"to": "P0883D", "status": "blocked", "reason": "No confirmed cross-generation route.", "sources": [{"url": "https://mib-helper.com/index.php?train=MST2_EU_VW_E0220D"}], "checked": "2026-12-16"}]}
+    verified: false
+    sources: [{"url": "https://mib-helper.com/index.php?train=MST2_EU_VW_E0220D"}]
+    checked: "2026-12-16"
+    mu_version: "MU0624"
+  - train: "MST2_EU_VW"
+    kind: "K"
+    number: "0642D"
+    firmware: {"archive_size": "3.4 GB", "archive_name": "MST2_EU_VW_K0642D_MU0764_SVM_P631.7z"}
+    verified: false
+    sources: [{"url": "https://mibvault.com/files/MST2%20-%20DELPHI/Firmware/VW/EU"}]
+    checked: "2026-12-16"
+    mu_version: "MU0764"
+  - train: "MST2_EU_VW"
+    kind: "P"
+    number: "0222D"
+    firmware: {"archive_size": "3.5 GB", "archive_name": "MST2_EU_VW_P0222D_MU0624__STDF OK__3G0919360Q_SD-Card RIP.7z"}
+    verified: false
+    sources: [{"url": "https://mibvault.com/files/MST2%20-%20DELPHI/Firmware/VW/EU"}]
+    checked: "2026-12-16"
+    mu_version: "MU0624"
+  - train: "MST2_EU_VW"
+    kind: "P"
+    number: "0227D"
+    firmware: {"archive_size": "3.5 GB", "archive_name": "MST2_EU_VW_P0227D_MU0629.7z"}
+    verified: false
+    sources: [{"url": "https://mibvault.com/files/MST2%20-%20DELPHI/Firmware/VW/EU"}]
+    checked: "2026-12-16"
+    mu_version: "MU0629"
+  - train: "MST2_EU_VW"
+    kind: "P"
+    number: "0231D"
+    firmware: {"archive_size": "3.5 GB", "archive_name": "MST2_EU_VW_P0231D_MU0633_3G0919360GA.7z"}
+    verified: false
+    sources: [{"url": "https://mibvault.com/files/MST2%20-%20DELPHI/Firmware/VW/EU"}, {"url": "https://mibvault.com/firmware/MST2_EU_VW_P0231D"}]
+    checked: "2026-12-16"
+    mu_version: "MU0633"
+  - train: "MST2_EU_VW"
+    kind: "P"
+    number: "0631D"
+    firmware: {"archive_size": "3.4 GB", "archive_name": "MST2_EU_VW_P0631D_MU0753.7z"}
+    verified: false
+    sources: [{"url": "https://mibvault.com/files/MST2%20-%20DELPHI/Firmware/VW/EU"}]
+    checked: "2026-12-16"
+    mu_version: "MU0753"
+  - train: "MST2_EU_VW"
+    kind: "P"
+    number: "0635D"
+    firmware: {"archive_size": "3.3 GB", "archive_name": "MST2_EU_VW_P0635D_MU0757.7z"}
+    verified: false
+    sources: [{"url": "https://mibvault.com/files/MST2%20-%20DELPHI/Firmware/VW/EU"}]
+    checked: "2026-12-16"
+    mu_version: "MU0757"
+  - train: "MST2_EU_VW"
+    kind: "P"
+    number: "0639D"
+    firmware: {"archive_size": "3.1 GB", "archive_name": "MST2_EU_VW_P0639D_MU0761.7z"}
+    verified: false
+    sources: [{"url": "https://mibvault.com/files/MST2%20-%20DELPHI/Firmware/VW/EU"}]
+    checked: "2026-12-16"
+    mu_version: "MU0761"
+  - train: "MST2_EU_VW"
+    kind: "P"
+    number: "0867D"
+    firmware: {"archive_size": "3.7 GB", "archive_name": "MST2_EU_VW_P0867D_MU0867.7z"}
+    verified: false
+    sources: [{"url": "https://mibvault.com/files/MST2%20-%20DELPHI/Firmware/VW/EU"}]
+    checked: "2026-12-16"
+    mu_version: "MU0867"
+  - train: "MST2_EU_VW"
+    kind: "P"
+    number: "0876D"
+    firmware: {"archive_size": "3.7 GB", "archive_name": "MST2_EU_VW_P0876D_MU0876.7z"}
+    verified: false
+    sources: [{"url": "https://mibvault.com/files/MST2%20-%20DELPHI/Firmware/VW/EU"}]
+    checked: "2026-12-16"
+    mu_version: "MU0876"
+  - train: "MST2_EU_VW"
+    kind: "P"
+    number: "0879D"
+    firmware: {"archive_size": "3.7 GB", "archive_name": "MST2_EU_VW_P0879D_MU0879.7z"}
+    verified: false
+    sources: [{"url": "https://mibvault.com/files/MST2%20-%20DELPHI/Firmware/VW/EU"}]
+    checked: "2026-12-16"
+    mu_version: "MU0879"
+  - train: "MST2_EU_VW"
+    kind: "P"
+    number: "0883D"
+    firmware: {"archive_size": "3.6 GB", "archive_name": "MST2_EU_VW_P0883D_MU0883_3G0919360SQ.7z"}
+    verified: false
+    sources: [{"url": "https://mibvault.com/files/MST2%20-%20DELPHI/Firmware/VW/EU"}, {"url": "https://mibvault.com/firmware/MST2_EU_VW_P0883D"}]
+    checked: "2026-12-16"
+    mu_version: "MU0883"
+  - train: "MST2_EU_VW"
+    kind: "P"
+    number: "0891D"
+    firmware: {"archive_size": "3.7 GB", "archive_name": "MST2_EU_VW_P0891D_MU0891.7z"}
+    verified: false
+    sources: [{"url": "https://mibvault.com/files/MST2%20-%20DELPHI/Firmware/VW/EU"}]
+    checked: "2026-12-16"
+    mu_version: "MU0891"
+  - train: "MST2_EU_VW"
+    kind: "P"
+    number: "9122D"
+    firmware: {"archive_size": "3.7 GB", "archive_name": "MST2_EU_VW_P9122D_MU0842.7z"}
+    verified: false
+    sources: [{"url": "https://mibvault.com/files/MST2%20-%20DELPHI/Firmware/VW/EU"}]
+    checked: "2026-12-16"
+    mu_version: "MU0842"
+  - train: "MST2_CN_VW"
+    kind: "P"
+    number: "0890D"
+    firmware: {}
+    verified: false
+    sources: [{"url": "https://mibultimate.com/firmware"}]
+    checked: "2026-12-16"
+    mu_version: "MU0890"
+  - train: "MST2_CN_VW"
+    kind: "P"
+    number: "0976D"
+    firmware: {}
+    verified: false
+    sources: [{"url": "https://mibultimate.com/firmware"}]
+    checked: "2026-12-16"
+    mu_version: "MU0976"
+  - train: "MST2_EU_AU"
+    kind: "K"
+    number: "0317D"
+    firmware: {}
+    verified: false
+    sources: [{"url": "https://mibultimate.com/firmware"}]
+    checked: "2026-12-16"
+  - train: "MST2_EU_AU"
+    kind: "P"
+    number: "0153D"
+    firmware: {}
+    verified: false
+    sources: [{"url": "https://mibultimate.com/firmware"}]
+    checked: "2026-12-16"
+    mu_version: "MU0153"
+  - train: "MST2_EU_AU"
+    kind: "P"
+    number: "0677D"
+    firmware: {"archive_name": "MST2_EU_AU_P0677D_MU0774_4M0906961CH.7z"}
+    verified: false
+    sources: [{"url": "https://mibvault.com/files/MST2%20-%20DELPHI/Firmware/Audi"}]
+    checked: "2026-12-16"
+    mu_version: "MU0774"
+  - train: "MST2_EU_AU"
+    kind: "P"
+    number: "0965D"
+    firmware: {"archive_size": "1.3 GB", "archive_name": "MST2_EU_AU_P0965D_MU0965_4M0906961EM.7z"}
+    verified: false
+    sources: [{"url": "https://mibvault.com/files/MST2%20-%20DELPHI/Firmware/Audi"}]
+    checked: "2026-12-16"
+    mu_version: "MU0965"
+  - train: "MST2_EU_AU"
+    kind: "P"
+    number: "9118D"
+    firmware: {}
+    verified: false
+    sources: [{"url": "https://mibultimate.com/firmware"}]
+    checked: "2026-12-16"
+    mu_version: "MU0840"
+  - train: "MST2_EU_VW"
+    kind: "P"
+    number: "0642D"
+    firmware: {}
+    verified: false
+    sources: [{"url": "https://mibultimate.com/firmware"}]
+    checked: "2026-12-16"
+    mu_version: "MU0764"
+  - train: "MST2_RA_AU"
+    kind: "P"
+    number: "0630D"
+    firmware: {}
+    verified: false
+    sources: [{"url": "https://mibultimate.com/firmware"}]
+    checked: "2026-12-16"
+    mu_version: "MU0758"
+  - train: "MST2_US_VW"
+    kind: "P"
+    number: "0123D"
+    firmware: {}
+    verified: false
+    sources: [{"url": "https://mibultimate.com/firmware"}]
+    checked: "2026-12-16"
+    mu_version: "MU0523"
+  - train: "MST2_US_VW"
+    kind: "P"
+    number: "0504D"
+    firmware: {}
+    verified: false
+    sources: [{"url": "https://mibultimate.com/firmware"}]
+    checked: "2026-12-16"
+    mu_version: "MU0613"
+  - train: "MST2_US_VW"
+    kind: "P"
+    number: "0635D"
+    firmware: {"archive_size": "1.1 GB", "archive_name": "MST2_US_VW_P0635D_MU0757.7z"}
+    verified: false
+    sources: [{"url": "https://mibvault.com/files/MST2%20-%20DELPHI/Firmware/VW/US"}]
+    checked: "2026-12-16"
+    mu_version: "MU0757"
+  - train: "MST2_US_VW"
+    kind: "P"
+    number: "0879D"
+    firmware: {"archive_size": "1.1 GB", "archive_name": "MST2_US_VW_P0879D_MU0879.7z"}
+    verified: false
+    sources: [{"url": "https://mibvault.com/files/MST2%20-%20DELPHI/Firmware/VW/US"}]
+    checked: "2026-12-16"
+    mu_version: "MU0879"
+  - train: "MST2_US_VW"
+    kind: "P"
+    number: "9120D"
+    firmware: {}
+    verified: false
+    sources: [{"url": "https://mibultimate.com/firmware"}]
+    checked: "2026-12-16"
+    mu_version: "MU0842"
+  - train: "MST2_EU_AU"
+    kind: "K"
+    number: "0673D"
+    firmware: {"archive_size": "1.3 GB", "archive_name": "MST2_EU_AU_K0673D MU0771 4M0906961AM.7z"}
+    verified: false
+    sources: [{"url": "https://mibvault.com/files/MST2%20-%20DELPHI/Firmware/Audi"}]
+    checked: "2026-12-16"
+    mu_version: "MU0771"
+  - train: "MST2_EU_AU"
+    kind: "P"
+    number: "0962D"
+    firmware: {"archive_size": "1.3 GB", "archive_name": "MST2_EU_AU_P0962D MU0962 4M0907961BM.7z"}
+    verified: false
+    sources: [{"url": "https://mibvault.com/files/MST2%20-%20DELPHI/Firmware/Audi"}]
+    checked: "2026-12-16"
+    mu_version: "MU0962"
+  - train: "MST2_CN_VW"
+    kind: "P"
+    number: "0635D"
+    firmware: {"archive_size": "1.7 GB", "archive_name": "MST2_CN_VW_P0635D MU0757 3G0919360BG.7z"}
+    verified: false
+    sources: [{"url": "https://mibvault.com/files/MST2%20-%20DELPHI/Firmware/VW/CN"}]
+    checked: "2026-12-16"
+    mu_version: "MU0757"
+  - train: "MST2_CN_VW"
+    kind: "P"
+    number: "0873D"
+    firmware: {"archive_name": "MST2_CN_VW_P0873D.7z"}
+    verified: false
+    sources: [{"url": "https://mibvault.com/files/MST2%20-%20DELPHI/Firmware/VW/CN"}]
+    checked: "2026-12-16"
+  - train: "MST2_CN2_VW"
+    kind: "P"
+    number: "0972D"
+    firmware: {"archive_name": "MST2_CN2_VW_P0972D.7z"}
+    verified: false
+    sources: [{"url": "https://mibvault.com/files/MST2%20-%20DELPHI/Firmware/VW/CN"}]
+    checked: "2026-12-16"
+  - train: "MST2_US_VW"
+    kind: "P"
+    number: "0867D"
+    firmware: {"archive_size": "1.1 GB", "archive_name": "MST2_US_VW_P0867D_MU0867.7z"}
+    verified: false
+    sources: [{"url": "https://mibvault.com/files/MST2%20-%20DELPHI/Firmware/VW/US"}]
+    checked: "2026-12-16"
+    mu_version: "MU0867"
+  - train: "MST2_US_VW"
+    kind: "P"
+    number: "0870D"
+    firmware: {"archive_size": "1.1 GB", "archive_name": "MST2_US_VW_P0870D_MU0870.7z"}
+    verified: false
+    sources: [{"url": "https://mibvault.com/files/MST2%20-%20DELPHI/Firmware/VW/US"}]
+    checked: "2026-12-16"
+    mu_version: "MU0870"
+  - train: "MST2_US_VW"
+    kind: "P"
+    number: "0883D"
+    firmware: {"archive_size": "1.1 GB", "archive_name": "MST2_US_VW_P0883D_MU0883_3G0919360SR.7z"}
+    verified: false
+    sources: [{"url": "https://mibvault.com/files/MST2%20-%20DELPHI/Firmware/VW/US"}]
+    checked: "2026-12-16"
+    mu_version: "MU0883"

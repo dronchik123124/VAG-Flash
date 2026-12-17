@@ -1,0 +1,79 @@
+{
+  "schema_version": 1,
+  "id": "11111111-1111-4111-8111-111111111164",
+  "car_id": "00000000-0000-4000-8000-000000000006",
+  "train_before": "MH2P_ER_AUG35_P2718",
+  "mu_before": null,
+  "firmware_inspection": null,
+  "goals": [
+    "maps"
+  ],
+  "expert": false,
+  "stage": "download",
+  "plan": {
+    "recipe": {
+      "packages": [
+        {
+          "id": "mh2p_maps_eu_p0780",
+          "kind": "maps",
+          "version": "P0780",
+          "reason": "goal",
+          "files": [
+            {
+              "name": "P0780_MIB2P_EU.7z",
+              "size": 30408258810
+            }
+          ],
+          "medium": {
+            "role": "maps",
+            "filesystem": "exfat",
+            "mode": "format"
+          },
+          "procedure": "maps/mh2p-install"
+        }
+      ],
+      "procedures": [
+        "maps/mh2p-install"
+      ],
+      "warnings": []
+    },
+    "media": {
+      "drives": [
+        {
+          "roles": [
+            "maps"
+          ],
+          "label": "VAGFIX_MAP",
+          "filesystem": "exfat",
+          "mode": "format",
+          "cluster_size": null,
+          "packages": [
+            "mh2p_maps_eu_p0780"
+          ],
+          "files": [
+            {
+              "package": "mh2p_maps_eu_p0780",
+              "name": "P0780_MIB2P_EU.7z",
+              "size": 30408258810
+            }
+          ],
+          "content_size": 30408258810,
+          "required_size": 33449084691,
+          "sizes_complete": true
+        }
+      ]
+    },
+    "procedures": [
+      "maps/mh2p-install"
+    ]
+  },
+  "logo_files": null,
+  "files": [],
+  "drives": [],
+  "steps_done": [],
+  "app_version": "0.1.0",
+  "created": "2026-12-10T00:00:00Z",
+  "updated": "2026-12-10T00:00:00Z",
+  "finished": null,
+  "outcome": null
+}

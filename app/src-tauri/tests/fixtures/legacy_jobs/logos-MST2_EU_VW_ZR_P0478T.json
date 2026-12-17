@@ -1,0 +1,87 @@
+{
+  "schema_version": 1,
+  "id": "11111111-1111-4111-8111-111111111145",
+  "car_id": "00000000-0000-4000-8000-000000000004",
+  "train_before": "MST2_EU_VW_ZR_P0478T",
+  "mu_before": null,
+  "firmware_inspection": null,
+  "goals": [
+    "logos"
+  ],
+  "expert": false,
+  "stage": "download",
+  "plan": {
+    "recipe": {
+      "packages": [
+        {
+          "id": "ua_radio_logos",
+          "kind": "logos",
+          "version": "3296973",
+          "reason": "goal",
+          "files": [
+            {
+              "name": "ua-radio-3296973.zip",
+              "size": 30854514
+            }
+          ],
+          "medium": {
+            "role": "extras",
+            "filesystem": "fat32",
+            "mode": "format"
+          },
+          "procedure": "logos/manual"
+        }
+      ],
+      "procedures": [
+        "logos/manual"
+      ],
+      "warnings": []
+    },
+    "media": {
+      "drives": [
+        {
+          "roles": [
+            "extras"
+          ],
+          "label": "VAGFIX_EXT",
+          "filesystem": "fat32",
+          "mode": "format",
+          "cluster_size": 32768,
+          "packages": [
+            "ua_radio_logos"
+          ],
+          "files": [
+            {
+              "package": "ua_radio_logos",
+              "name": "ua-radio-3296973.zip",
+              "size": 30854514
+            }
+          ],
+          "content_size": 30854514,
+          "required_size": 33939966,
+          "sizes_complete": true
+        }
+      ]
+    },
+    "procedures": [
+      "logos/manual"
+    ]
+  },
+  "logo_files": null,
+  "files": [
+    {
+      "package": "ua_radio_logos",
+      "name": "ua-radio-3296973.zip",
+      "size": 30854514,
+      "sha256": "3e172a3f194894bf80889ac8069044284b4b890e5ce74225da2626ff90c39f7a",
+      "verified": true
+    }
+  ],
+  "drives": [],
+  "steps_done": [],
+  "app_version": "0.1.0",
+  "created": "2026-12-10T00:00:00Z",
+  "updated": "2026-12-10T00:00:00Z",
+  "finished": null,
+  "outcome": null
+}

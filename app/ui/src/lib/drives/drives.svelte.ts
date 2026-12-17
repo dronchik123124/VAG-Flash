@@ -6,6 +6,7 @@ import {
   IpcError,
   unwrap,
   type BackupView_Serialize as Backup,
+  type ConfirmedDrive,
   type DriveView_Serialize as Drive,
   type FormatRequest,
   type JobProgress,
@@ -16,6 +17,11 @@ import {
 export type { Backup, Drive, FormatRequest, JobResult, JobStage };
 
 export type JobKind = 'format' | 'backup';
+
+/** What the backend checks before writing, so a reused id cannot point at another device. */
+export function confirmed(drive: Drive): ConfirmedDrive {
+  return { id: drive.id, model: drive.model, size: drive.size };
+}
 
 export interface JobState {
   kind: JobKind;
@@ -119,7 +125,7 @@ class DrivesState {
     if (this.busy) return;
     const channel = this.start('format', drive, formatStages(request.capacity_check, ejects));
     try {
-      const result = unwrap(await commands.driveFormat(drive.id, request, channel));
+      const result = unwrap(await commands.driveFormat(confirmed(drive), request, channel));
       if (this.job) this.job.result = result;
     } catch (error) {
       if (this.job) this.job.error = asIpcError(error);
@@ -132,7 +138,7 @@ class DrivesState {
     if (this.busy) return false;
     const channel = this.start('backup', drive, ['prepare']);
     try {
-      unwrap(await commands.driveSaveBackup(drive.id, carId, channel));
+      unwrap(await commands.driveSaveBackup(confirmed(drive), carId, channel));
       return true;
     } catch (error) {
       if (this.job) this.job.error = asIpcError(error);

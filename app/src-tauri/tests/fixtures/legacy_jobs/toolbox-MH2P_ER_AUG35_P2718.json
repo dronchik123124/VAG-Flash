@@ -1,0 +1,77 @@
+{
+  "schema_version": 1,
+  "id": "11111111-1111-4111-8111-111111111167",
+  "car_id": "00000000-0000-4000-8000-000000000006",
+  "train_before": "MH2P_ER_AUG35_P2718",
+  "mu_before": null,
+  "firmware_inspection": null,
+  "goals": [
+    "toolbox"
+  ],
+  "expert": false,
+  "stage": "download",
+  "plan": {
+    "recipe": {
+      "packages": [
+        {
+          "id": "mh2p_modkit_bundle",
+          "kind": "toolbox",
+          "version": "builder",
+          "reason": "goal",
+          "files": [
+            {
+              "name": "MH2p_ModKit_Mods_Bundle.zip"
+            }
+          ],
+          "medium": {
+            "role": "toolbox",
+            "filesystem": "fat32",
+            "mode": "format"
+          },
+          "procedure": "toolbox/mh2p-modkit-install"
+        }
+      ],
+      "procedures": [
+        "toolbox/mh2p-modkit-install"
+      ],
+      "warnings": []
+    },
+    "media": {
+      "drives": [
+        {
+          "roles": [
+            "toolbox"
+          ],
+          "label": "VAGFIX_TB",
+          "filesystem": "fat32",
+          "mode": "format",
+          "cluster_size": 32768,
+          "packages": [
+            "mh2p_modkit_bundle"
+          ],
+          "files": [
+            {
+              "package": "mh2p_modkit_bundle",
+              "name": "MH2p_ModKit_Mods_Bundle.zip"
+            }
+          ],
+          "content_size": 0,
+          "required_size": 0,
+          "sizes_complete": false
+        }
+      ]
+    },
+    "procedures": [
+      "toolbox/mh2p-modkit-install"
+    ]
+  },
+  "logo_files": null,
+  "files": [],
+  "drives": [],
+  "steps_done": [],
+  "app_version": "0.1.0",
+  "created": "2026-12-10T00:00:00Z",
+  "updated": "2026-12-10T00:00:00Z",
+  "finished": null,
+  "outcome": null
+}

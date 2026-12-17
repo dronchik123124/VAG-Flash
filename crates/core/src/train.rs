@@ -291,7 +291,8 @@ impl Region {
 
     fn parse(s: &str) -> Option<Self> {
         Self::known(s).or_else(|| {
-            let shaped = (2..=4).contains(&s.len()) && s.chars().all(|c| c.is_ascii_alphabetic());
+            let shaped = s.eq_ignore_ascii_case("CN2")
+                || (2..=4).contains(&s.len()) && s.chars().all(|c| c.is_ascii_alphabetic());
             shaped.then(|| Self::Other(s.to_ascii_uppercase()))
         })
     }

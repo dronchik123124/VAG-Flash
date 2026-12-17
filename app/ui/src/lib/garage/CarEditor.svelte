@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { goalLabel } from '#lib/prepare/labels.ts';
+  const components = ['maps', 'station_database', 'logos', 'poi', 'toolbox', 'gracenote'] as const;
   import { goto } from '$app/navigation';
   import { resolve } from '$app/paths';
   import Alert from '#lib/components/Alert.svelte';
@@ -156,6 +158,11 @@
   const errors = $derived(localErrors(form));
   const family = $derived(decoded ? catalog.family(decoded.family) : undefined);
   const unsupported = $derived(decoded !== null && family?.supported !== true);
+  const states = $derived([
+    { value: '', label: m['garage.unknown']() },
+    { value: 'true', label: m['garage.yes']() },
+    { value: 'false', label: m['garage.no']() }
+  ]);
   const brandOptions = $derived([
     { value: '' as const, label: m['garage.brand_none']() },
     ...BRANDS.map((brand) => ({ value: brand, label: brandLabel(brand) }))
@@ -296,6 +303,30 @@
                 autocomplete="off"
               />
             </div>
+
+            <TextField
+              label={m['garage.hardware_version']()}
+              bind:value={form.hardwareVersion}
+              autocomplete="off"
+            />
+            <Select
+              label={m['garage.navigation']()}
+              options={states}
+              bind:value={form.navigation}
+            />
+            <Select label={m['garage.nav_button']()} options={states} bind:value={form.navButton} />
+            <details>
+              <summary>{m['availability.versions']()}</summary>
+              {#each components as goal (goal)}
+                <TextField
+                  label={goalLabel(goal)}
+                  value={form.versions[goal] ?? ''}
+                  oninput={(event: Event & { currentTarget: HTMLInputElement }) =>
+                    (form.versions[goal] = event.currentTarget.value)}
+                  autocomplete="off"
+                />
+              {/each}
+            </details>
             <TextField label={m['garage.notes']()} bind:value={form.notes} autocomplete="off" />
           </div>
         </Card>

@@ -6,11 +6,14 @@ name:
 version: "2026-10-29"
 files:
   - name: mib-tsd.zip
+    size: 6124140
+    sha256: 69ecd927c9c6a6532ee45ffd061289b07f2c8b6880f178fdcf48d03ccea7b45d
+expect: [metainfo2.txt, PersonalPOI/MIB2DE/metainfo2.txt, PersonalPOI/MIB2HIGH/PersonalPOI/Package/0/default/poidata.db]
 sources:
   - source: chefranov_poi
     url: https://chefranov.name/poi/mib-tsd.zip
 compatible:
-  trains: ["MST2_*T"]
+  trains: ["MST2_*T", "MST2_EU_VW_?0???D"]
 medium:
   role: extras
   filesystem: fat32
@@ -19,5 +22,5 @@ procedure: poi/install
 citations:
   - source: chefranov_poi
     url: https://chefranov.name/poi/
-checked: 2026-12-06
-todo: "No size or SHA-256, as for the High package (build of 2026-10-29 seen, 6124140 bytes). The zip holds three releases (MIB2 High, Standard Delphi, Standard TechniSat) with one metainfo2.txt that lists them; the unit picks the one for its variant, so the whole zip goes to the card as it is."
+checked: 2026-12-16
+verified: false

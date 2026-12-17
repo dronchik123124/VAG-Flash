@@ -227,7 +227,7 @@
   kind: official
   access: auto
   status: up
-  checked: 2026-12-05
+  checked: 2026-12-16
   robots_allowed: true
   notes: "Akamai NetStorage. No directory listing (/vw-maps/ returns 404), no robots.txt (404). Files under /vw-maps/Update_25_26/ confirmed by HEAD on 2026-12-05: P470_N60S5MIBH3_EU.7z and DiscoverMedia2_*_2710_V24.7z. No checksums published."
 - id: vw_maps_cdn
@@ -236,7 +236,7 @@
   kind: official
   access: auto
   status: up
-  checked: 2026-12-05
+  checked: 2026-12-16
   robots_allowed: true
   notes: "Lighthouse Labs mirror of the VW host; paths need the /vw-maps/ prefix. Same length, date and ETag as the VW host for P470 and EU-AS 2710 (HEAD, 2026-12-05)."
 - id: skoda_maps_blob
@@ -371,9 +371,9 @@
   kind: community
   access: auto
   status: up
-  checked: 2026-12-06
+  checked: 2026-12-16
   robots_allowed: true
-  notes: "Ukrainian POI and speed cameras, about 49,000 points in 35 categories, rebuilt every few months (29.10.2026 at the check). Zips per platform: audi.zip, mib-high.zip, mib-tsd.zip (three releases: High, Standard Delphi, Standard TechniSat), rns-510.zip, garmin.zip. The page says the data is free to use however you like. The author allows VAG Flash to download and install the packages (confirmed to the repository owner on 2026-12-06). robots.txt allows everything. Files change at the same address, so the catalog pins no checksum."
+  notes: "Ukrainian POI and speed cameras, about 49,000 points in 35 categories, rebuilt every few months (29.10.2026 at the check). Zips per platform: audi.zip, mib-high.zip, mib-tsd.zip (three releases: High, Standard Delphi, Standard TechniSat), rns-510.zip, garmin.zip. The page says the data is free to use however you like. The author allows VAG Flash to download and install the packages (confirmed to the repository owner on 2026-12-06). robots.txt allows everything. The catalog pins observed digests for the October release. Review changed files before updating the pins."
 - id: vagfix_poi
   name: "VAG Flash monthly POI releases"
   url: "https://github.com/dronchik123124/VAG-Flash/releases"
@@ -416,7 +416,7 @@
   kind: official
   access: auto
   status: up
-  checked: 2026-12-11
+  checked: 2026-12-16
   robots_allowed: true
   notes: "Official logo database for MIB2 (MQB2) and MIB3 (MQB3), VW radio systems only. MQB2_Europe_v1.10.70.zip, 103 MB, 2026-10-15. MQB3_LGe_Europe_v1.31.70.zip (194669416 bytes, 2026-10-15) and MQB3_JND_Europe_v1.31.70.zip (194695738 bytes, 2026-11-26) under /download/vw/ (HEAD, 2026-12-11). robots.txt only disallows a podcast path. Guide: /download/vw/MQB3_Stationlogos_CustomerUpdate.pdf."
 - id: skoda_radio_logos_ukr
@@ -533,7 +533,7 @@
   kind: community
   access: auto
   status: up
-  checked: 2026-12-15
+  checked: 2026-12-16
   robots_allowed: true
 - id: local_rsdb
   name: "Audi RSDB reference card (local import)"

@@ -35,6 +35,7 @@ describe('car form', () => {
   it('turns the form into a trimmed command input', () => {
     expect(
       toInput({
+        ...emptyForm(),
         name: ' Golf ',
         brand: '',
         model: '  ',
@@ -51,6 +52,10 @@ describe('car form', () => {
       year: 2017,
       train: 'MHI2_ER_VWG11_P3301',
       mu_version: null,
+      hardware_version: null,
+      navigation: null,
+      nav_button: null,
+      component_versions: {},
       hardware_part_number: '3Q0035846A',
       notes: 'note'
     });
@@ -65,6 +70,10 @@ describe('car form', () => {
       year: null,
       train: 'MST2_EU_SK_ZR_P0478T',
       mu_version: 'MU0478',
+      hardware_version: null,
+      navigation: null,
+      nav_button: null,
+      component_versions: {},
       hardware_part_number: null,
       notes: '',
       created: '2026-11-30T10:00:00Z',
@@ -73,5 +82,27 @@ describe('car form', () => {
     expect(form.brand).toBe('skoda');
     expect(form.year).toBe('');
     expect(toInput(form)).toMatchObject({ brand: 'skoda', year: null, mu_version: 'MU0478' });
+  });
+});
+
+it('keeps the Delphi part, revision and navigation independent', () => {
+  const form = {
+    ...emptyForm(),
+    name: 'Touran',
+    train: 'MST2_EU_VW_E0220D',
+    hardwarePartNumber: '3Q0035846',
+    muVersion: 'MU0624',
+    navButton: 'true'
+  };
+  expect(toInput(form)).toMatchObject({
+    hardware_part_number: '3Q0035846',
+    hardware_version: null,
+    mu_version: 'MU0624',
+    navigation: null,
+    nav_button: true
+  });
+  expect(toInput({ ...form, navigation: 'false', hardwareVersion: '820' })).toMatchObject({
+    navigation: false,
+    hardware_version: '820'
   });
 });

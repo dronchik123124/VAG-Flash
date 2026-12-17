@@ -133,6 +133,11 @@
           },
           "uniqueItems": true
         },
+        "hardware_versions": {
+          "type": "array",
+          "items": { "type": "string", "minLength": 1 },
+          "uniqueItems": true
+        },
         "exclude_hardware": {
           "type": "array",
           "items": {
@@ -222,6 +227,17 @@
             "format",
             "clean"
           ]
+        },
+        "replace": {
+          "type": "array",
+          "description": "Clean mode only: the root entries the job deletes from the card before writing. The staged tree may contain nothing else at its root.",
+          "minItems": 1,
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "^[^/\\\\*?]+$"
+          },
+          "uniqueItems": true
         }
       }
     },
@@ -248,6 +264,29 @@
         "pattern": "^[^/\\\\*?]+(/[^/\\\\*?]+)*$"
       },
       "uniqueItems": true
+    },
+    "identity": {
+      "type": "array",
+      "description": "Text that must appear in a file of the unpacked package, for downloads without a fixed checksum: it tells one release from another.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "path",
+          "contains"
+        ],
+        "properties": {
+          "path": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "^[^/\\\\*?]+(/[^/\\\\*?]+)*$"
+          },
+          "contains": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
     },
     "logo_pack": {
       "type": "string",

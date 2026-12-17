@@ -1,0 +1,77 @@
+{
+  "schema_version": 1,
+  "id": "11111111-1111-4111-8111-111111111165",
+  "car_id": "00000000-0000-4000-8000-000000000006",
+  "train_before": "MH2P_ER_AUG35_P2718",
+  "mu_before": null,
+  "firmware_inspection": null,
+  "goals": [
+    "logos"
+  ],
+  "expert": false,
+  "stage": "download",
+  "plan": {
+    "recipe": {
+      "packages": [
+        {
+          "id": "mh2p_rsdb",
+          "kind": "logos",
+          "version": "local",
+          "reason": "goal",
+          "files": [
+            {
+              "name": "VW_STL_DB.sqlite"
+            }
+          ],
+          "medium": {
+            "role": "extras",
+            "filesystem": "fat32",
+            "mode": "format"
+          },
+          "procedure": "logos/mh2p-station-db"
+        }
+      ],
+      "procedures": [
+        "logos/mh2p-station-db"
+      ],
+      "warnings": []
+    },
+    "media": {
+      "drives": [
+        {
+          "roles": [
+            "extras"
+          ],
+          "label": "VAGFIX_EXT",
+          "filesystem": "fat32",
+          "mode": "format",
+          "cluster_size": 32768,
+          "packages": [
+            "mh2p_rsdb"
+          ],
+          "files": [
+            {
+              "package": "mh2p_rsdb",
+              "name": "VW_STL_DB.sqlite"
+            }
+          ],
+          "content_size": 0,
+          "required_size": 0,
+          "sizes_complete": false
+        }
+      ]
+    },
+    "procedures": [
+      "logos/mh2p-station-db"
+    ]
+  },
+  "logo_files": null,
+  "files": [],
+  "drives": [],
+  "steps_done": [],
+  "app_version": "0.1.0",
+  "created": "2026-12-10T00:00:00Z",
+  "updated": "2026-12-10T00:00:00Z",
+  "finished": null,
+  "outcome": null
+}

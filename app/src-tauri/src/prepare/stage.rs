@@ -6,7 +6,7 @@ use std::path::{Path, PathBuf};
 use std::sync::atomic::AtomicBool;
 
 use vagflash_catalog::Content;
-use vagflash_catalog::types::LogoPackSize;
+use vagflash_catalog::types::{ContentMark, LogoPackSize};
 use vagflash_content::logopack;
 use vagflash_content::station::LogoSize;
 use vagflash_core::compat::{Filesystem, MediumMode, PackageKind};
@@ -26,8 +26,11 @@ use crate::error::{CommandError, CommandResult};
 pub struct Staged {
     pub dir: PathBuf,
     pub manifest: Manifest,
-    /// Names at the root of the tree; clean mode replaces exactly these.
+    /// Names at the root of the tree.
     pub top_level: Vec<String>,
+    /// What a clean-mode job deletes from the card: the catalog's list, never
+    /// what an archive happens to contain.
+    pub remove: Vec<String>,
     pub bytes: u64,
 }
 
@@ -131,6 +134,7 @@ pub(crate) fn inspect_firmware(
     record: &super::record::JobRecord,
     content: &Content,
     root: &Path,
+    cancel: &AtomicBool,
 ) -> CommandResult<u64> {
     let source = ArchiveSource {
         kind: firmware_kind(path)?,
@@ -138,7 +142,7 @@ pub(crate) fn inspect_firmware(
     };
     let unpack = root.join(format!("inspect-{}", uuid::Uuid::new_v4()));
     let result = (|| {
-        archive::extract(&source, &unpack, &mut |_| {}, &AtomicBool::new(false))
+        archive::extract(&source, &unpack, &mut |_| {}, cancel)
             .map_err(|e| CommandError::new(e.code()))?;
         remove_junk(&unpack)?;
         let inner = if unpack.join("metainfo2.txt").is_file() {
@@ -364,6 +368,41 @@ fn check_logo_pack(dir: &Path, size: LogoPackSize) -> CommandResult<()> {
     })
 }
 
+/// Text the catalog expects in the unpacked files. `dir` is the drive root,
+/// or an archive root whose only folder is the drive root.
+pub(crate) fn check_identity(dir: &Path, marks: &[ContentMark]) -> CommandResult<()> {
+    if marks.is_empty() {
+        return Ok(());
+    }
+    let root = if marks.iter().all(|m| locate(dir, &m.path).exists()) {
+        dir.to_owned()
+    } else {
+        unpack_root(dir, Some("*")).unwrap_or_else(|_| dir.to_owned())
+    };
+    for mark in marks {
+        let text = fs::read(locate(&root, &mark.path)).unwrap_or_default();
+        if !contains_token(&String::from_utf8_lossy(&text), &mark.contains) {
+            return Err(CommandError::new("archive_wrong_release")
+                .with("path", &mark.path)
+                .with("expected", &mark.contains));
+        }
+    }
+    Ok(())
+}
+
+fn locate(dir: &Path, path: &str) -> PathBuf {
+    path.split('/').fold(dir.to_owned(), |p, part| p.join(part))
+}
+
+/// `V3.6.0` matches `V3.6.0 "QR Edition"` but not `V3.6.01`.
+fn contains_token(text: &str, token: &str) -> bool {
+    let part = |c: char| c.is_ascii_alphanumeric() || c == '.';
+    text.match_indices(token).any(|(at, _)| {
+        !text[..at].chars().next_back().is_some_and(part)
+            && !text[at + token.len()..].chars().next().is_some_and(part)
+    })
+}
+
 /// Bundles from web builders have no fixed checksum; the paths the catalog
 /// expects show at least that the right kind of file was picked.
 fn check_expected(dir: &Path, expected: &[(&str, &str)]) -> CommandResult<()> {
@@ -400,6 +439,7 @@ pub fn stage_drive(
         let mut firmware_version = None;
         let mut logo_pack = None;
         let mut expected: Vec<(&str, &str)> = Vec::new();
+        let mut marks: Vec<ContentMark> = Vec::new();
         for package_id in &drive.packages {
             let firmware = record
                 .plan
@@ -422,6 +462,7 @@ pub fn stage_drive(
                 firmware_version = Some(package.version.as_str());
             }
             logo_pack = logo_pack.or(package.logo_pack);
+            marks.extend(package.identity.iter().cloned());
             expected.extend(
                 package
                     .expect
@@ -437,7 +478,7 @@ pub fn stage_drive(
                             .with("package", package_id)
                             .with("file", &file.name)
                     })?;
-                if firmware {
+                {
                     let hash = vagflash_verify::package::sha256_file(
                         &cache.path_of(entry),
                         cancel,
@@ -445,13 +486,22 @@ pub fn stage_drive(
                     )
                     .map_err(|e| CommandError::new(e.code()))?;
                     if hash != entry.sha256
-                        || firmware_digest(content, &record.firmware_target()?)
+                        || file
+                            .sha256
+                            .as_ref()
                             .is_some_and(|digest| !digest.eq_ignore_ascii_case(&hash))
+                        || (firmware
+                            && firmware_digest(content, &record.firmware_target()?)
+                                .is_some_and(|digest| !digest.eq_ignore_ascii_case(&hash)))
                         || record.files.iter().any(|r| {
                             r.package == *package_id && r.name == file.name && r.sha256 != hash
                         })
                     {
-                        return Err(CommandError::new("firmware_conflict"));
+                        return Err(CommandError::new(if firmware {
+                            "firmware_conflict"
+                        } else {
+                            "archive_corrupt"
+                        }));
                     }
                 }
                 files.push((file.name.as_str(), cache.path_of(entry)));
@@ -541,6 +591,7 @@ pub fn stage_drive(
             check_logo_pack(dir, size)?;
         }
         check_expected(dir, &expected)?;
+        check_identity(dir, &marks)?;
         if drive
             .packages
             .iter()
@@ -560,11 +611,13 @@ pub fn stage_drive(
             .map(|e| e.file_name().to_string_lossy().into_owned())
             .collect();
         top_level.sort();
+        let remove = clean_scope(drive, content, &top_level)?;
         Ok(Staged {
             dir: dir.to_owned(),
             bytes: manifest.total_file_bytes(),
             manifest,
             top_level,
+            remove,
         })
     })();
     let _ = fs::remove_dir_all(&scratch);
@@ -574,11 +627,51 @@ pub fn stage_drive(
     result
 }
 
+/// The root entries a clean-mode drive may delete. A staged tree with
+/// anything else at its root is refused: an imported archive with an extra
+/// `Music/` folder would otherwise wipe the user's own `Music/` on the card.
+fn clean_scope(
+    drive: &PlannedDrive,
+    content: &Content,
+    top_level: &[String],
+) -> CommandResult<Vec<String>> {
+    if drive.mode != MediumMode::Clean {
+        return Ok(Vec::new());
+    }
+    let mut replace: Vec<String> = Vec::new();
+    for id in &drive.packages {
+        let package = content
+            .packages
+            .iter()
+            .find(|p| &p.id == id)
+            .ok_or_else(|| CommandError::new("prepare_unknown_package").with("package", id))?;
+        for name in &package.medium.replace {
+            if !replace.iter().any(|r| r.eq_ignore_ascii_case(name)) {
+                replace.push(name.clone());
+            }
+        }
+    }
+    if replace.is_empty() {
+        return Err(CommandError::new("prepare_clean_scope"));
+    }
+    if let Some(extra) = top_level
+        .iter()
+        .find(|name| !replace.iter().any(|r| r.eq_ignore_ascii_case(name)))
+    {
+        return Err(CommandError::new("prepare_clean_unexpected").with("path", extra));
+    }
+    Ok(replace)
+}
+
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Confirm {
     pub capacity_check: bool,
     /// The volume the user confirmed for a clean-mode drive.
     pub identity: Option<Identity>,
+    /// The user copied every file of the card to the computer. Clean mode
+    /// deletes the old maps, and some units only accept the new ones with
+    /// the original OVERALL.NDS put back.
+    pub card_backup: bool,
 }
 
 pub struct JobInput<'a> {
@@ -589,6 +682,13 @@ pub struct JobInput<'a> {
     pub backup_markers: Vec<String>,
     pub saved_backup: Option<PathBuf>,
     pub volume_id: u32,
+}
+
+/// A drive counts as written only when it holds exactly the staged tree. A
+/// stray `._` file is something the unit reads too, so it fails like a
+/// missing one.
+pub fn written_cleanly(report: &vagflash_elevate::JobReport) -> bool {
+    report.verify.is_clean()
 }
 
 pub fn drive_job(input: JobInput<'_>) -> CommandResult<Job> {
@@ -651,6 +751,9 @@ pub fn drive_job(input: JobInput<'_>) -> CommandResult<Job> {
             }
         }
         MediumMode::Clean => {
+            if !confirm.card_backup {
+                return Err(CommandError::new("prepare_card_backup_required"));
+            }
             let identity = confirm
                 .identity
                 .clone()
@@ -663,7 +766,7 @@ pub fn drive_job(input: JobInput<'_>) -> CommandResult<Job> {
             Operation::Clean {
                 label: identity.label,
                 volume_size: identity.size,
-                remove: staged.top_level.clone(),
+                remove: staged.remove.clone(),
             }
         }
     };
@@ -698,6 +801,10 @@ mod tests {
             train: "MHI2_ER_AUG22_S2116".into(),
             mu_version: Some("MU0333".into()),
             hardware_part_number: None,
+            hardware_version: None,
+            navigation: None,
+            nav_button: None,
+            component_versions: Default::default(),
             notes: String::new(),
             created: String::new(),
             updated: String::new(),
@@ -713,7 +820,7 @@ mod tests {
             "",
         );
         record.mu_before = car.mu_version.clone();
-        record.validate_firmware(&content, &car).unwrap();
+        record.validate_recipe(&content, &car).unwrap();
         use std::io::Write;
         let tmp = tempfile::tempdir().unwrap();
         let path = tmp.path().join("download.7z");
@@ -757,14 +864,26 @@ mod tests {
                 zip.write_all(data).unwrap();
             }
             zip.finish().unwrap();
-            let result = inspect_firmware(&path, &record, &content, tmp.path());
+            let result = inspect_firmware(
+                &path,
+                &record,
+                &content,
+                tmp.path(),
+                &AtomicBool::new(false),
+            );
             if expected.is_none() {
                 let wrong = tmp.path().join("MHI2_ER_AUG22_K3344.7z");
                 fs::rename(&path, &wrong).unwrap();
                 assert_eq!(
-                    inspect_firmware(&wrong, &record, &content, tmp.path())
-                        .unwrap_err()
-                        .code,
+                    inspect_firmware(
+                        &wrong,
+                        &record,
+                        &content,
+                        tmp.path(),
+                        &AtomicBool::new(false)
+                    )
+                    .unwrap_err()
+                    .code,
                     "firmware_conflict"
                 );
                 fs::rename(&wrong, &path).unwrap();
@@ -781,9 +900,15 @@ mod tests {
                 zip.write_all(b"unlisted").unwrap();
                 zip.finish().unwrap();
                 assert_eq!(
-                    inspect_firmware(&path, &record, &content, tmp.path())
-                        .unwrap_err()
-                        .code,
+                    inspect_firmware(
+                        &path,
+                        &record,
+                        &content,
+                        tmp.path(),
+                        &AtomicBool::new(false)
+                    )
+                    .unwrap_err()
+                    .code,
                     "firmware_unlisted"
                 );
             }
@@ -907,6 +1032,22 @@ mod tests {
     }
 
     #[test]
+    fn a_drive_with_extra_files_is_not_verified() {
+        use vagflash_media::{Unexpected, VerifyReport};
+        let mut report = vagflash_elevate::JobReport::default();
+        assert!(written_cleanly(&report));
+        report.verify = VerifyReport {
+            unexpected: vec![Unexpected {
+                path: "._metainfo2.txt".into(),
+                is_dir: false,
+                os_junk: true,
+            }],
+            ..VerifyReport::default()
+        };
+        assert!(!written_cleanly(&report));
+    }
+
+    #[test]
     fn os_junk_names() {
         for name in ["__MACOSX", ".DS_Store", "._metainfo2.txt"] {
             assert!(is_os_junk(name), "{name}");
@@ -914,6 +1055,31 @@ mod tests {
         for name in ["metainfo2.txt", "backup", "Toolbox", ".hidden"] {
             assert!(!is_os_junk(name), "{name}");
         }
+    }
+
+    #[test]
+    fn identity_text_tells_releases_apart() {
+        let dir = tempfile::tempdir().unwrap();
+        let mark = |contains: &str| ContentMark {
+            path: "VERSION".into(),
+            contains: contains.into(),
+        };
+        let root = dir.path().join("M.I.B._More-Incredible-Bash-3.5.0");
+        fs::create_dir_all(&root).unwrap();
+        // The right structure, the wrong release.
+        fs::write(root.join("VERSION"), "V3.5.0 \"Older Edition\"\n").unwrap();
+        for d in [dir.path(), root.as_path()] {
+            assert_eq!(
+                check_identity(d, &[mark("V3.6.0")]).unwrap_err().code,
+                "archive_wrong_release"
+            );
+        }
+        fs::write(root.join("VERSION"), "V3.6.01\n").unwrap();
+        assert!(check_identity(&root, &[mark("V3.6.0")]).is_err());
+        fs::write(root.join("VERSION"), "V3.6.0 \"QR Edition\"\n").unwrap();
+        check_identity(dir.path(), &[mark("V3.6.0")]).unwrap();
+        check_identity(&root, &[mark("V3.6.0")]).unwrap();
+        check_identity(&root, &[]).unwrap();
     }
 
     #[test]

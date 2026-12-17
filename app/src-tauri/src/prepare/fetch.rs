@@ -5,9 +5,11 @@
 
 use std::path::Path;
 use std::sync::Mutex;
+use std::sync::atomic::{AtomicBool, Ordering};
 
 use tokio::sync::watch;
 use vagflash_catalog::Content;
+use vagflash_catalog::types::ContentMark;
 use vagflash_fetch::{
     Cache, Control, DownloadError, Downloader, FailureLog, Progress, Request, SourceOrder,
     Verification, order_sources,
@@ -24,6 +26,8 @@ pub struct Missing {
     pub size: Option<u64>,
     pub sha256: Option<String>,
     pub order: SourceOrder,
+    pub expect: Vec<String>,
+    pub identity: Vec<ContentMark>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -51,10 +55,17 @@ pub fn check_cache(
     content: &Content,
     cache: &Cache,
     failures: &FailureLog,
+    cancel: &AtomicBool,
 ) -> CommandResult<(Vec<FileRecord>, Vec<Missing>)> {
     let mut present = Vec::new();
     let mut missing = Vec::new();
+    // A hash cut short by Cancel must not read as a bad file that needs
+    // downloading again.
+    let stopped = || cancel.load(Ordering::Relaxed);
     for (package_id, name) in record.wanted_files() {
+        if stopped() {
+            return Err(CommandError::new("download_cancelled"));
+        }
         let package = content
             .packages
             .iter()
@@ -76,18 +87,57 @@ pub fn check_cache(
         {
             expected = Some(digest.to_ascii_lowercase());
         }
-        let cached = cache
+        let mut cached = cache
             .get(package_id, &record.cache_name(package_id, name))
             .filter(|e| {
-                e.verification != Verification::Failed
-                    && expected.as_ref().is_none_or(|sha| *sha == e.sha256)
-                    && file.size.is_none_or(|size| size == e.size)
-                    // A corrupt blob can retain its size. Offer re-import on retry.
-                    && (package.kind != vagflash_catalog::types::PackageKind::Firmware
-                        || vagflash_verify::package::sha256_file(
-                            &cache.path_of(e), &std::sync::atomic::AtomicBool::new(false), &mut |_| {}
-                        ).is_ok_and(|hash| hash == e.sha256))
+                if e.verification == Verification::Failed
+                    || expected.as_ref().is_some_and(|sha| *sha != e.sha256)
+                    || file.size.is_some_and(|size| size != e.size)
+                {
+                    return false;
+                }
+                let path = cache.path_of(e);
+                let hash = vagflash_verify::package::sha256_file(&path, cancel, &mut |_| {});
+                hash.is_ok_and(|hash| hash == e.sha256)
+                    && (package.kind == vagflash_catalog::types::PackageKind::Firmware
+                        || inspect_archive(&path, name, &package.expect).is_ok())
             });
+        if stopped() {
+            return Err(CommandError::new("download_cancelled"));
+        }
+        if let Some(entry) = cached {
+            let path = cache.path_of(entry);
+            let checked = if package.kind == vagflash_catalog::types::PackageKind::Firmware {
+                if record
+                    .firmware_inspection
+                    .as_ref()
+                    .is_some_and(|(digest, _)| *digest == entry.sha256)
+                {
+                    Ok(())
+                } else {
+                    super::stage::inspect_firmware(&path, record, content, cache.root(), cancel)
+                        .map(|_| ())
+                }
+            } else {
+                preflight(
+                    cache.root(),
+                    &path,
+                    name,
+                    &entry.sha256,
+                    &package.identity,
+                    |_| stopped(),
+                )
+            };
+            if stopped() {
+                return Err(CommandError::new("download_cancelled"));
+            }
+            if let Err(error) = checked {
+                if error.code == "archive_no_space" {
+                    return Err(error);
+                }
+                cached = None;
+            }
+        }
         match cached {
             Some(entry) => present.push(FileRecord {
                 package: package_id.to_owned(),
@@ -101,11 +151,92 @@ pub fn check_cache(
                 file: name.to_owned(),
                 size: file.size,
                 sha256: expected,
+                expect: package.expect.clone(),
+                identity: package.identity.clone(),
                 order: order_sources(package, &content.sources, failures, now_secs()),
             }),
         }
     }
     Ok((present, missing))
+}
+
+pub(crate) fn inspect_archive(path: &Path, name: &str, expected: &[String]) -> CommandResult<()> {
+    use vagflash_verify::archive::{self, ArchiveSource};
+    let Some(src) = ArchiveSource::from_files(&[(name, path)]) else {
+        return Ok(());
+    };
+    if src.kind != archive::ArchiveKind::Tar
+        && archive::ArchiveKind::sniff_zip_or_7z(path).ok() != Some(src.kind)
+    {
+        return Err(CommandError::new("archive_corrupt"));
+    }
+    let members = archive::list(&src).map_err(|e| CommandError::new(e.code()))?;
+    if !members.iter().any(|m| !m.is_dir && m.size > 0)
+        || expected.iter().any(|item| {
+            !members.iter().any(|m| {
+                let member = m
+                    .path
+                    .to_string_lossy()
+                    .replace('\\', "/")
+                    .to_ascii_lowercase();
+                let part = item.to_ascii_lowercase();
+                member == part
+                    || member.starts_with(&format!("{part}/"))
+                    || member.ends_with(&format!("/{part}"))
+                    || member.contains(&format!("/{part}/"))
+            })
+        })
+    {
+        return Err(CommandError::new("archive_corrupt"));
+    }
+    Ok(())
+}
+
+/// Read every compressed stream before offering media. A digest receipt
+/// avoids repeating a large trial extraction after rehashing the same file.
+/// Staging still performs its own extraction and layout checks.
+pub(crate) fn preflight(
+    root: &Path,
+    path: &Path,
+    name: &str,
+    digest: &str,
+    identity: &[ContentMark],
+    mut cancelled: impl FnMut(vagflash_verify::archive::Progress) -> bool,
+) -> CommandResult<()> {
+    use vagflash_verify::archive::{self, ArchiveSource};
+    let Some(src) = ArchiveSource::from_files(&[(name, path)]) else {
+        return Ok(());
+    };
+    let receipt = root
+        .join("downloads")
+        .join(format!("extracted-v1-{:?}-{digest}", src.kind));
+    // The receipt only proves the archive unpacks; identity text is read
+    // from the unpacked files each time.
+    if receipt.is_file() && identity.is_empty() {
+        return Ok(());
+    }
+    let dir = tempfile::tempdir_in(root).map_err(|_| CommandError::new("archive_io"))?;
+    let stop = AtomicBool::new(false);
+    archive::extract(
+        &src,
+        dir.path(),
+        &mut |p| {
+            if cancelled(p) {
+                stop.store(true, Ordering::Relaxed);
+            }
+        },
+        &stop,
+    )
+    .map_err(|e| CommandError::new(e.code()))?;
+    if stop.load(Ordering::Relaxed) {
+        return Err(CommandError::new("cancelled"));
+    }
+    super::stage::check_identity(dir.path(), identity)?;
+    if let Some(parent) = receipt.parent() {
+        let _ = std::fs::create_dir_all(parent);
+    }
+    let _ = std::fs::write(receipt, []);
+    Ok(())
 }
 
 fn download_error(error: &DownloadError) -> CommandError {
@@ -129,7 +260,7 @@ pub async fn fetch(
     progress: &watch::Sender<Progress>,
 ) -> Fetched {
     let mut last = None;
-    for candidate in &item.order.fetch {
+    for (index, candidate) in item.order.fetch.iter().enumerate() {
         let dest = {
             let _guard = lock(cache_lock);
             let result = Cache::open(root).and_then(|(cache, _)| {
@@ -149,8 +280,49 @@ pub async fn fetch(
             expected_len: item.size,
             expected_sha256: item.sha256.clone(),
         };
-        match downloader.download(&request, control, progress).await {
+        match downloader
+            .download_from(&request, control, progress, index)
+            .await
+        {
             Ok(done) => {
+                let (path, name, expect, identity) = (
+                    done.path.clone(),
+                    item.file.clone(),
+                    item.expect.clone(),
+                    item.identity.clone(),
+                );
+                let (base, hash, ctl, tx) = (
+                    root.to_owned(),
+                    done.sha256.clone(),
+                    control.clone(),
+                    progress.clone(),
+                );
+                if let Err(error) = tokio::task::spawn_blocking(move || {
+                    inspect_archive(&path, &name, &expect)?;
+                    let mut last = std::time::Instant::now();
+                    preflight(&base, &path, &name, &hash, &identity, |p| {
+                        if p.done == 0 || p.done == p.total || last.elapsed().as_millis() >= 250 {
+                            last = std::time::Instant::now();
+                            tx.send_replace(Progress {
+                                source_index: index,
+                                phase: vagflash_fetch::Phase::Verifying,
+                                done: p.done,
+                                total: Some(p.total),
+                            });
+                        }
+                        ctl.cancelled()
+                    })
+                })
+                .await
+                .unwrap_or_else(|_| Err(CommandError::new("archive_corrupt")))
+                {
+                    let _ = tokio::fs::remove_file(&done.path).await;
+                    if control.cancelled() || error.code == "archive_no_space" {
+                        return Fetched::Failed(error);
+                    }
+                    last = Some(error);
+                    continue;
+                }
                 let _guard = lock(cache_lock);
                 let stored = Cache::open(root).and_then(|(mut cache, _)| {
                     cache.insert(&item.package, &item.file, &done.path, &done.sha256)?;
@@ -183,7 +355,7 @@ pub async fn fetch(
             }
         }
     }
-    if !item.order.browser.is_empty() {
+    if last.is_none() && !item.order.browser.is_empty() {
         return Fetched::NeedsBrowser;
     }
     Fetched::Failed(last.unwrap_or_else(|| {
@@ -191,4 +363,72 @@ pub async fn fetch(
             .with("package", &item.package)
             .with("file", &item.file)
     }))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn rejects_login_pages_and_unrelated_archives() {
+        use std::io::Write;
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("browser (1).zip");
+        std::fs::write(&path, b"<html>Login</html>").unwrap();
+        for name in ["x.zip", "x.7z"] {
+            assert!(inspect_archive(&path, name, &[]).is_err());
+        }
+        let mut z = zip::ZipWriter::new(std::fs::File::create(&path).unwrap());
+        z.start_file(
+            "wrapper/Data/file",
+            zip::write::SimpleFileOptions::default()
+                .compression_method(zip::CompressionMethod::Stored),
+        )
+        .unwrap();
+        z.write_all(b"example").unwrap();
+        z.finish().unwrap();
+        inspect_archive(&path, "x.zip", &["Data".into()]).unwrap();
+        assert!(inspect_archive(&path, "x.zip", &["Meta".into()]).is_err());
+        preflight(dir.path(), &path, "x.zip", "digest", &[], |_| false).unwrap();
+        assert!(
+            dir.path()
+                .join("downloads/extracted-v1-Zip-digest")
+                .is_file(),
+            "the receipt must be written"
+        );
+        // The receipt is reused: no extraction runs, so nothing can cancel it.
+        preflight(dir.path(), &path, "x.zip", "digest", &[], |_| true).unwrap();
+        let mark = |contains: &str| ContentMark {
+            path: "Data/file".into(),
+            contains: contains.into(),
+        };
+        preflight(
+            dir.path(),
+            &path,
+            "x.zip",
+            "digest",
+            &[mark("example")],
+            |_| false,
+        )
+        .unwrap();
+        assert_eq!(
+            preflight(
+                dir.path(),
+                &path,
+                "x.zip",
+                "digest",
+                &[mark("V3.6.0")],
+                |_| false
+            )
+            .unwrap_err()
+            .code,
+            "archive_wrong_release"
+        );
+        assert!(preflight(dir.path(), &path, "x.zip", "other", &[], |_| true).is_err());
+        let mut bytes = std::fs::read(&path).unwrap();
+        let offset = bytes.windows(7).position(|s| s == b"example").unwrap();
+        bytes[offset] ^= 1;
+        std::fs::write(&path, bytes).unwrap();
+        inspect_archive(&path, "x.zip", &[]).unwrap();
+        assert!(preflight(dir.path(), &path, "x.zip", "corrupt", &[], |_| false).is_err());
+    }
 }

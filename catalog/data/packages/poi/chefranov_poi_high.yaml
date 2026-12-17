@@ -6,6 +6,8 @@ name:
 version: "2026-10-29"
 files:
   - name: mib-high.zip
+    size: 2928268
+    sha256: 4c25bbc26b70646ef404044ab92ea873f4eb7204675f60e230860e44c4592eb7
 sources:
   - source: chefranov_poi
     url: https://chefranov.name/poi/mib-high.zip
@@ -19,5 +21,5 @@ procedure: poi/install
 citations:
   - source: chefranov_poi
     url: https://chefranov.name/poi/
-checked: 2026-12-06
-todo: "No size or SHA-256: the author replaces the file at this address every few months (build of 2026-10-29 seen, 2928268 bytes), so the package is checked against the hashes in its own metainfo2.txt. The version is the build date of that file; update it by hand when the author publishes a new one. Brand patterns keep this file apart from the Audi one (chefranov_poi_audi); the brand codes come from the MIB wiki train page."
+checked: 2026-12-16
+verified: false

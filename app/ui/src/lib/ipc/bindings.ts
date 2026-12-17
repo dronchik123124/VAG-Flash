@@ -35,12 +35,12 @@ export const commands = {
 	drivesList: (options?: InvokeOptions) => typedError<DriveView_Serialize[], CommandError>(__TAURI_INVOKE("drives_list", undefined, options)),
 	driveBackups: (options?: InvokeOptions) => typedError<BackupView_Serialize[], CommandError>(__TAURI_INVOKE("drive_backups", undefined, options)),
 	/**  Erases the drive and formats it as one FAT32 volume with no files. */
-	driveFormat: (driveId: string, request: FormatRequest, onProgress: Channel<JobProgress>, options?: InvokeOptions) => typedError<JobResult, CommandError>(__TAURI_INVOKE("drive_format", { driveId, request, onProgress }, options)),
+	driveFormat: (drive: ConfirmedDrive, request: FormatRequest, onProgress: Channel<JobProgress>, options?: InvokeOptions) => typedError<JobResult, CommandError>(__TAURI_INVOKE("drive_format", { drive, request, onProgress }, options)),
 	/**
 	 *  Copies the unit backup on the drive to `<app data>/backups`. A later
 	 *  format of the same drive in this session uses the copy.
 	 */
-	driveSaveBackup: (driveId: string, carId: string | null, onProgress: Channel<JobProgress>, options?: InvokeOptions) => typedError<BackupView_Serialize, CommandError>(__TAURI_INVOKE("drive_save_backup", { driveId, carId, onProgress }, options)),
+	driveSaveBackup: (drive: ConfirmedDrive, carId: string | null, onProgress: Channel<JobProgress>, options?: InvokeOptions) => typedError<BackupView_Serialize, CommandError>(__TAURI_INVOKE("drive_save_backup", { drive, carId, onProgress }, options)),
 	cacheInfo: (options?: InvokeOptions) => typedError<CacheInfo_Serialize, CommandError>(__TAURI_INVOKE("cache_info", undefined, options)),
 	/**
 	 *  Opens a folder picker; `None` when the user cancels. Files already in the
@@ -83,9 +83,9 @@ export const commands = {
 	 *  The recipe for a car and goals, for the Recipe step. Nothing is saved
 	 *  and nothing is downloaded.
 	 */
-	preparePlan: (carId: string, goals: Goal[], options?: InvokeOptions) => typedError<RecipeView_Serialize, CommandError>(__TAURI_INVOKE("prepare_plan", { carId, goals }, options)),
+	preparePlan: (carId: string, goals: Goal[], mapId: string | null, options?: InvokeOptions) => typedError<RecipeView_Serialize, CommandError>(__TAURI_INVOKE("prepare_plan", { carId, goals, mapId }, options)),
 	/**  Creates the job when the user presses Start. */
-	prepareStart: (carId: string, goals: Goal[], options?: InvokeOptions) => typedError<JobView_Serialize, CommandError>(__TAURI_INVOKE("prepare_start", { carId, goals }, options)),
+	prepareStart: (carId: string, goals: Goal[], mapId: string | null, seen: RecipeView_Deserialize, options?: InvokeOptions) => typedError<JobView_Serialize, CommandError>(__TAURI_INVOKE("prepare_start", { carId, goals, mapId, seen }, options)),
 	prepareGet: (jobId: string, options?: InvokeOptions) => typedError<JobView_Serialize, CommandError>(__TAURI_INVOKE("prepare_get", { jobId }, options)),
 	/**  Jobs newest first; all of them, or one car's history. */
 	prepareList: (carId: string | null, options?: InvokeOptions) => typedError<JobView_Serialize[], CommandError>(__TAURI_INVOKE("prepare_list", { carId }, options)),
@@ -96,6 +96,7 @@ export const commands = {
 	 *  and calls [`prepare_refresh_files`].
 	 */
 	prepareDownload: (jobId: string, onProgress: Channel<DownloadEvent_Deserialize>, options?: InvokeOptions) => typedError<DownloadSummary_Serialize, CommandError>(__TAURI_INVOKE("prepare_download", { jobId, onProgress }, options)),
+	preparePause: (paused: boolean, options?: InvokeOptions) => typedError<null, CommandError>(__TAURI_INVOKE("prepare_pause", { paused }, options)),
 	/**  Stops the running download or staging step. */
 	prepareCancel: (options?: InvokeOptions) => typedError<null, CommandError>(__TAURI_INVOKE("prepare_cancel", undefined, options)),
 	/**  Records files that reached the cache another way, such as a browser import. */
@@ -104,12 +105,12 @@ export const commands = {
 	 *  Reads the label and size of the volume on a drive that will be cleaned,
 	 *  for the user to confirm.
 	 */
-	prepareReadIdentity: (driveId: string, onProgress: Channel<JobProgress>, options?: InvokeOptions) => typedError<IdentityView, CommandError>(__TAURI_INVOKE("prepare_read_identity", { driveId, onProgress }, options)),
+	prepareReadIdentity: (drive: ConfirmedDrive, onProgress: Channel<JobProgress>, options?: InvokeOptions) => typedError<IdentityView, CommandError>(__TAURI_INVOKE("prepare_read_identity", { drive, onProgress }, options)),
 	/**
 	 *  Builds the drive's files, then formats or cleans the drive, writes and
 	 *  verifies them through the privileged writer.
 	 */
-	prepareWriteDrive: (jobId: string, index: number, driveId: string, request: WriteRequest_Deserialize, onStage: Channel<StageProgress>, onProgress: Channel<JobProgress>, options?: InvokeOptions) => typedError<WriteResult_Serialize, CommandError>(__TAURI_INVOKE("prepare_write_drive", { jobId, index, driveId, request, onStage, onProgress }, options)),
+	prepareWriteDrive: (jobId: string, index: number, drive: ConfirmedDrive, request: WriteRequest_Deserialize, onStage: Channel<StageProgress>, onProgress: Channel<JobProgress>, options?: InvokeOptions) => typedError<WriteResult_Serialize, CommandError>(__TAURI_INVOKE("prepare_write_drive", { jobId, index, drive, request, onStage, onProgress }, options)),
 	/**
 	 *  For drives VAG Flash cannot write itself (exFAT): builds the files in a
 	 *  folder and shows it, so the user copies them to a drive they formatted.
@@ -123,6 +124,8 @@ export const commands = {
 	 *  next buttons. Finishing goes through [`prepare_finish`].
 	 */
 	prepareSetStage: (jobId: string, stage: PrepareStage, options?: InvokeOptions) => typedError<JobView_Serialize, CommandError>(__TAURI_INVOKE("prepare_set_stage", { jobId, stage }, options)),
+	prepareRetry: (jobId: string, options?: InvokeOptions) => typedError<JobView_Serialize, CommandError>(__TAURI_INVOKE("prepare_retry", { jobId }, options)),
+	prepareInstall: (jobId: string, carId: string, train: string, mu: string, options?: InvokeOptions) => typedError<JobView_Serialize, CommandError>(__TAURI_INVOKE("prepare_install", { jobId, carId, train, mu }, options)),
 	prepareFinish: (jobId: string, outcome: PrepareOutcome, options?: InvokeOptions) => typedError<JobView_Serialize, CommandError>(__TAURI_INVOKE("prepare_finish", { jobId, outcome }, options)),
 	/**  The report text and issue URL; the UI shows the text before it opens the URL. */
 	prepareReport: (jobId: string, options?: InvokeOptions) => typedError<ReportView, CommandError>(__TAURI_INVOKE("prepare_report", { jobId }, options)),
@@ -287,6 +290,10 @@ export type CarInput_Deserialize = {
 	train: string,
 	mu_version?: string | null,
 	hardware_part_number?: string | null,
+	hardware_version?: string | null,
+	navigation?: boolean | null,
+	nav_button?: boolean | null,
+	component_versions?: { [key in string]: string },
 	notes: string,
 };
 
@@ -299,6 +306,10 @@ export type CarInput_Serialize = {
 	train: string,
 	mu_version: string | null,
 	hardware_part_number: string | null,
+	hardware_version: string | null,
+	navigation: boolean | null,
+	nav_button: boolean | null,
+	component_versions: { [key in string]: string },
 	notes: string,
 };
 
@@ -313,6 +324,10 @@ export type Car_Deserialize = {
 	train: string,
 	mu_version?: string | null,
 	hardware_part_number?: string | null,
+	hardware_version?: string | null,
+	navigation?: boolean | null,
+	nav_button?: boolean | null,
+	component_versions?: { [key in string]: string },
 	notes?: string,
 	/**  RFC 3339, UTC. */
 	created: string,
@@ -331,6 +346,10 @@ export type Car_Serialize = {
 	train: string,
 	mu_version: string | null,
 	hardware_part_number: string | null,
+	hardware_version: string | null,
+	navigation: boolean | null,
+	nav_button: boolean | null,
+	component_versions: { [key in string]: string },
 	notes: string,
 	/**  RFC 3339, UTC. */
 	created: string,
@@ -348,9 +367,9 @@ export type CatalogInfo = {
 
 export type CatalogOrigin = 
 /**  Shipped with the app and signed. */
-"embedded" | 
+"embedded" |
 /**  Compiled from catalog/data for a debug build; not signed. */
-"development" | 
+"development" |
 /**  A verified update from the catalog host. */
 "downloaded";
 
@@ -381,6 +400,17 @@ export type Citation_Serialize = {
 export type CommandError = {
 	code: string,
 	params: { [key in string]: string },
+};
+
+/**
+ *  The drive as the user saw it when confirming. macOS hands a freed
+ *  `diskN` to the next device plugged in, so the id alone does not say the
+ *  card is still the one the user picked.
+ */
+export type ConfirmedDrive = {
+	id: string,
+	model: string,
+	size: number,
 };
 
 export type DecodedTrain = DecodedTrain_Serialize | DecodedTrain_Deserialize;
@@ -420,6 +450,7 @@ export type DownloadEvent = DownloadEvent_Serialize | DownloadEvent_Deserialize;
 export type DownloadEvent_Deserialize = {
 	package: string,
 	file: string,
+	source: string,
 	phase: DownloadPhase,
 	done: number,
 	total?: number | null,
@@ -428,6 +459,7 @@ export type DownloadEvent_Deserialize = {
 export type DownloadEvent_Serialize = {
 	package: string,
 	file: string,
+	source: string,
 	phase: DownloadPhase,
 	done: number,
 	total: number | null,
@@ -521,6 +553,13 @@ export type DrivesChanged_Serialize = {
 	error: CommandError | null,
 };
 
+export type Evidence = {
+	url: string,
+	kind: EvidenceKind,
+};
+
+export type EvidenceKind = "manufacturer" | "third_party" | "owner_report" | "unclassified";
+
 export type Family = Family_Serialize | Family_Deserialize;
 
 export type Family_Deserialize = {
@@ -584,17 +623,38 @@ export type FormatRequest = {
 	capacity_check: boolean,
 };
 
-export type Goal = "firmware" | "toolbox" | "maps" | "poi" | "logos" | "gracenote" | 
+export type Goal = "firmware" | "toolbox" | "maps" | "poi" | "logos" | "station_database" | "gracenote" |
 /**  A function-activation package, expert mode only. */
-"activation" | 
+"activation" |
 /**  A procedure, not a package; expert mode only. */
 "region_conversion";
+
+export type GoalCard = GoalCard_Serialize | GoalCard_Deserialize;
+
+export type GoalCard_Deserialize = {
+	goal: Goal,
+	state: GoalState,
+	package?: RecipePackageView_Deserialize | null,
+};
+
+export type GoalCard_Serialize = {
+	goal: Goal,
+	state: GoalState,
+	package: RecipePackageView_Serialize | null,
+};
+
+export type GoalState = "available" | "update" | "current" | "need_mu" | "need_part" | "need_revision" | "need_navigation" |
+/**  The owner recorded that the unit has no factory navigation. */
+"no_navigation" | "need_build" | "prerequisite" | "no_package" | "incompatible" | "conflict" | "unknown_train" | "no_path" | "series" | "unconfirmed";
 
 /**  The goals the Goals step offers for a car. */
 export type GoalsView = GoalsView_Serialize | GoalsView_Deserialize;
 
 /**  The goals the Goals step offers for a car. */
 export type GoalsView_Deserialize = {
+	cards: GoalCard_Deserialize[],
+	candidates: ReleaseView_Deserialize[],
+	route: ReleaseView_Deserialize[],
 	/**  In install order. */
 	available: Goal[],
 	/**
@@ -603,10 +663,16 @@ export type GoalsView_Deserialize = {
 	 */
 	blocked?: CommandError | null,
 	alpine_firmware_unavailable: boolean,
+	maps: RecipePackageView_Deserialize[],
+	delphi: boolean,
+	notice?: Text | null,
 };
 
 /**  The goals the Goals step offers for a car. */
 export type GoalsView_Serialize = {
+	cards: GoalCard_Serialize[],
+	candidates: ReleaseView_Serialize[],
+	route: ReleaseView_Serialize[],
 	/**  In install order. */
 	available: Goal[],
 	/**
@@ -615,6 +681,9 @@ export type GoalsView_Serialize = {
 	 */
 	blocked: CommandError | null,
 	alpine_firmware_unavailable: boolean,
+	maps: RecipePackageView_Serialize[],
+	delphi: boolean,
+	notice: Text | null,
 };
 
 export type GuideLanguage = "en" | "uk";
@@ -671,6 +740,8 @@ export type JobStage = "prepare" | "capacity" | "format" | "write" | "verify" | 
 export type JobView = JobView_Serialize | JobView_Deserialize;
 
 export type JobView_Deserialize = {
+	unpacked?: number | null,
+	journey?: Journey_Deserialize | null,
 	id: string,
 	car_id: string,
 	train_before: string,
@@ -689,6 +760,8 @@ export type JobView_Deserialize = {
 };
 
 export type JobView_Serialize = {
+	unpacked: number | null,
+	journey: Journey_Serialize | null,
 	id: string,
 	car_id: string,
 	train_before: string,
@@ -704,6 +777,40 @@ export type JobView_Serialize = {
 	updated: string,
 	finished: string | null,
 	outcome: PrepareOutcome | null,
+};
+
+export type Journey = Journey_Serialize | Journey_Deserialize;
+
+export type Journey_Deserialize = {
+	initial_train: string,
+	initial_mu?: string | null,
+	route: ReleaseView_Deserialize[],
+	completed: string[],
+	next?: string | null,
+	confirmed: boolean,
+	review?: Goal[],
+	map_id?: string | null,
+	attempts?: ([string, PrepareOutcome])[],
+	failures?: string[],
+	part?: string | null,
+	revision?: string | null,
+	navigation?: boolean | null,
+};
+
+export type Journey_Serialize = {
+	initial_train: string,
+	initial_mu: string | null,
+	route: ReleaseView_Serialize[],
+	completed: string[],
+	next: string | null,
+	confirmed: boolean,
+	review: Goal[],
+	map_id: string | null,
+	attempts: ([string, PrepareOutcome])[],
+	failures: string[],
+	part: string | null,
+	revision: string | null,
+	navigation: boolean | null,
 };
 
 export type LibraryFile = {
@@ -805,7 +912,7 @@ export type OutcomeView_Serialize = { kind: "catalog" } | { kind: "metainfo"; re
 /**  The first few failing payload paths. */
 files: string[]; count: number };
 
-export type PackageKind = "firmware" | "toolbox" | "maps" | "poi" | "logos" | "gracenote" | "activation";
+export type PackageKind = "firmware" | "toolbox" | "maps" | "poi" | "logos" | "station_database" | "gracenote" | "activation";
 
 export type PendingFile = PendingFile_Serialize | PendingFile_Deserialize;
 
@@ -1068,6 +1175,44 @@ export type RecipeWarningView_Serialize = {
 
 export type RejectionView = { kind: "wrong_size"; expected: number; actual: number } | { kind: "wrong_hash" } | { kind: "empty" } | { kind: "declined" };
 
+export type ReleaseView = ReleaseView_Serialize | ReleaseView_Deserialize;
+
+export type ReleaseView_Deserialize = {
+	train: string,
+	mu?: string | null,
+	sources: string[],
+	checked?: string | null,
+	latest: boolean,
+	conflict: boolean,
+	size?: string | null,
+	transition?: TransitionStatus | null,
+	warnings?: Text[],
+	digest?: string | null,
+	checksum: boolean,
+	media?: string | null,
+	filesystem?: Filesystem | null,
+	/**  Who stands behind each source; jobs saved before this field read it as empty. */
+	evidence?: Evidence[],
+};
+
+export type ReleaseView_Serialize = {
+	train: string,
+	mu: string | null,
+	sources: string[],
+	checked: string | null,
+	latest: boolean,
+	conflict: boolean,
+	size: string | null,
+	transition: TransitionStatus | null,
+	warnings: Text[],
+	digest: string | null,
+	checksum: boolean,
+	media: string | null,
+	filesystem: Filesystem | null,
+	/**  Who stands behind each source; jobs saved before this field read it as empty. */
+	evidence: Evidence[],
+};
+
 export type ReportView = {
 	title: string,
 	body: string,
@@ -1202,6 +1347,8 @@ export type Text = {
 
 export type Theme = "system" | "light" | "dark";
 
+export type TransitionStatus = "documented" | "reported" | "blocked";
+
 export type UnexpectedView = {
 	path: string,
 	is_dir: boolean,
@@ -1236,12 +1383,22 @@ export type WriteRequest_Deserialize = {
 	capacity_check: boolean,
 	/**  For clean-mode drives: the volume the user confirmed. */
 	identity?: IdentityView | null,
+	/**
+	 *  For clean-mode drives: the user ticked that the card is backed up.
+	 *  Asked again on every write, so a resumed job cannot skip it.
+	 */
+	card_backup?: boolean,
 };
 
 export type WriteRequest_Serialize = {
 	capacity_check: boolean,
 	/**  For clean-mode drives: the volume the user confirmed. */
 	identity: IdentityView | null,
+	/**
+	 *  For clean-mode drives: the user ticked that the card is backed up.
+	 *  Asked again on every write, so a resumed job cannot skip it.
+	 */
+	card_backup: boolean,
 };
 
 export type WriteResult = WriteResult_Serialize | WriteResult_Deserialize;

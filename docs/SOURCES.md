@@ -13,12 +13,21 @@ Status values: **up** (reachable and working), **limited** (works with login, ra
 - Automated access (health checks, the knowledge pipeline) respects `robots.txt`, `Content-Signal` headers and published terms. Sites that disallow automated or AI access are link-only.
 - Text from forums is summarised and linked, never copied. Photos are linked, not embedded, unless the site owner gives permission.
 
+## 2026-12-15 source review
+
+- [Firmware routing and exact train evidence](research/firmware.md) records the requested MIB Solution priority, MIB Vault fallback and limits of build comparisons.
+- [Audi Q5 and 5F](research/audi.md) records the owner's successful procedures, missing public archives and the working local reference.
+- [MST2](research/mst2.md) supersedes the activation catalog match. The Technisat/Preh match is contradicted by the documentation. Do not use that package on T units.
+- [Gracenote and MH2p](research/gracenote-mh2p.md) records package and source checks.
+
+The owner confirms permission to use FM-DX data for this project. This does not establish an open license for third parties or rights to other providers' images. The [logo repository](https://github.com/dronchik123124/VAG-Flash-logos) already contains 351 images at local revision `3296973`. All passed `cargo xtask logos check` with provenance. A local checkout alone does not establish a downloadable release.
+
 ## Firmware archives
 
 | Source | Covers | Status | Notes |
 |---|---|---|---|
 | [mibsolution.one](https://mibsolution.one) | All families (FileRun archive, root `MQB_Solution/`) | down | Cloudflare error 1033 since 2026-10-22. Earlier outages in April and October 2025 ([M.I.B. #681](https://github.com/Mr-MIBonk/M.I.B._More-Incredible-Bash/issues/681), [#804](https://github.com/Mr-MIBonk/M.I.B._More-Incredible-Bash/issues/804), [#1027](https://github.com/Mr-MIBonk/M.I.B._More-Incredible-Bash/issues/1027)). Public guest login, no checksums, no API. Last good archive.org capture: 2026-09-20. |
-| [mibvault.com](https://mibvault.com) | MIB1 to MIB3, all suppliers, about 1.8 TB | limited | Positions itself as the MIB Solution replacement with the same folder layout. Unknown operator. 3 downloads a day anonymous, 25 with a free account. Vercel bot checkpoint. Per-train pages (`/firmware/<TRAIN>`), part-number pages (`/part/<PN>`), wiki mirror and an in-browser SD checker. `robots.txt` disallows `/api/` and `/search`. |
+| [mibvault.com](https://mibvault.com) | MIB1 to MIB3, all suppliers, about 1.8 TB | limited | Positions itself as the MIB Solution replacement with the same folder layout. Plain Team ([terms](https://mibvault.com/legal)). 3 downloads a day anonymous, 25 with a free account. Vercel bot checkpoint. Per-train pages (`/firmware/<TRAIN>`), part-number pages (`/part/<PN>`), wiki mirror and an in-browser SD checker. `robots.txt` disallows `/api/` and `/search`. |
 | [web.archive.org](https://web.archive.org/cdx/search/cdx?url=mibsolution.one*) | Fragments of the MIB Solution listings | up | Useful for reconstructing folder structure. Not a usable mirror. |
 | Ad-hoc MEGA / Google Drive links | Varies | link only | Posted in GitHub issues and Telegram. Unknown provenance; never used without a catalog checksum. |
 | Audi SD Creator / Mirror Server | Official Audi updates | link only | Dealer-only ([TSB MC-10254057](https://static.nhtsa.gov/odi/tsbs/2024/MC-10254057-0001.pdf)). |
@@ -51,9 +60,15 @@ No project publishes a machine-readable compatibility list. VAG Flash keeps its 
 
 Release assets as seen through the GitHub API on 2026-12-05: M.I.B. V3.6.0 has no release assets, so its download is the source archive GitHub builds for the tag; jilleb/mib2-toolbox v4.1 has one zip asset without a `digest`; olli991 v1.5.1 has one zip asset with a `sha256:` `digest`, which VAG Flash uses as the expected hash when the catalog has none.
 
+Because the M.I.B. V3.6.0 download is a source archive without a published hash, a file cached or picked by hand is also checked by content: its `VERSION` file reads `V3.6.0 "QR Edition"` ([raw file at the tag](https://raw.githubusercontent.com/Mr-MIBonk/M.I.B._More-Incredible-Bash/V3.6.0/VERSION), read 2026-12-17), so an archive of another tag is refused even when its folder layout matches. No such marker is known for the Gracenote packages, which therefore still rely on name and size only.
+
 Because of the non-commercial clauses on M.I.B. and the MH2p kits, VAG Flash downloads these from upstream at the user's request and never bundles them.
 
 ## Navigation maps
+
+[MIB Wiki map links](https://github.com/LateAlways/mibwiki-mirror/blob/main/docs/General%20information/Maps%20download%20links/index.md) identify a separate [Volkswagen P0780 EU archive](https://navigation-maps.volkswagen.com/vw-maps/Update_25_25/P0780_MIB2P_EU.7z) for MH2P. On 2026-12-15 HEAD returned HTTP 200, 30,408,258,810 bytes, last modified 2025-08-25, MIME text/plain. The first 32 bytes confirm the 7z signature. The older [P750 link](https://navigation-maps.volkswagen.com/vw-maps/P750_MIB2P_EU.7z) returned HTTP 404. No complete payload, checksum or Audi fit was verified.
+
+The [MH2P map folder](https://mibvault.com/files/Maps/MH2P) lists EU P630, P0690, P720 and P780 as Windows Internet shortcuts (64 to 162 bytes) on 2026-12-15. Do not import a shortcut as a map archive. The P600 archive is labelled VW. [Audi USA](https://www.audiusa.com/en/about-myaudi/vehicle-functions/) describes over-the-air updates for eligible vehicles in that market. This does not establish Audi Europe compatibility. [Audi MH2p EU firmware](https://mibvault.com/files/MH2P%20-%20ALPINE/AUDI/EU) is listed separately for AU, AUG33 and AUG35.
 
 ### Latest releases seen
 
@@ -134,7 +149,7 @@ Personal POI is supported on MIB2 Standard and MIB2 High (VW, Škoda, SEAT, Audi
 |---|---|---|---|---|
 | [phonostar VW logo database](https://www.phonostar.de/vw) | Official logo database for MIB2 (MQB2) and MIB3 (MQB3) | VW radio systems only | unverified | `MQB2_Europe_v1.10.70.zip`, 103 MB, 2026-10-15. MIB3: `MQB3_LGe_Europe_v1.31.70.zip` (194,669,416 bytes, 2026-10-15, LG units) and `MQB3_JND_Europe_v1.31.70.zip` (194,695,738 bytes, 2026-11-26, Preh/Joynext units) under `/download/vw/` (HEAD, 2026-12-11). The [guide](https://www.phonostar.de/download/vw/MQB3_Stationlogos_CustomerUpdate.pdf): FAT32 stick of at least 512 MB with `Data` and `Meta` at the root, unit started, insert, touch "Start". `robots.txt` only disallows a podcast path. |
 | [Škoda radio logo pack UKR](https://updateportal.skoda-auto.com/Download/RadioLogos/UKR_20200331.zip) | Image pack for manual import | Škoda terms | yes, 2020 data | Predates 2022 rebrands. Contents not checked. |
-| [FM-DX maps API](https://maps.fmdx.org/api/?qth=50.45,30.52) | Transmitters with PI, frequency and PS name | unstated | 1,937 active entries, 1,015 with a real PI | Only 226 distinct PI values, many reused. Includes Russian 7xxx PI codes in occupied territories, which must be filtered out. |
+| [FM-DX maps API](https://maps.fmdx.org/api/?qth=50.45,30.52) | Transmitters with PI, frequency and PS name | Project use permitted per owner, 2026-12-15 | 1,937 active entries, 1,015 with a real PI | Only 226 distinct PI values, many reused. Includes Russian 7xxx PI codes in occupied territories, which must be filtered out. |
 | [tef.noobish.eu/logos/UKR](https://tef.noobish.eu/logos/UKR/) | About 280 logos keyed by PI | unlicensed | yes | Includes occupation stations. Reference only. |
 | [radio-browser](https://api.radio-browser.info/) | Station names and logo URLs | data license unstated | 292 stations, 168 with logos | No PI or frequency, name matching only. |
 | [WorldDAB Ukraine](https://www.worlddab.org/countries/ukraine/multiplexes) | DAB+ multiplexes | - | Kyiv 11D, 14 services | DAB SId country nibble 6, ECC E4. |
@@ -175,9 +190,9 @@ Checked 2026-12-08 and again 2026-12-11, public pages only, nothing downloaded. 
 | Family | Package (name as written) | Host | Notes |
 |---|---|---|---|
 | MHI2, MHI2Q (MHS2 needs its own toolbox) | `GN2_gdb-EU-v24-0010-1.1.1.3119-20231019.zip` ("2023 database", EU only) | MEGA link on the wiki page, repeated in [M.I.B. issue 357](https://github.com/Mr-MIBonk/M.I.B._More-Incredible-Bash/issues/357) | In the catalog as `mhi2_gracenote2_eu_v24`. The wiki says the packages install like regular software updates; one forum user in issue 357 says through the unit's own software update function, not the red menu. Users there also report that an older version than the installed one is greyed out. |
-| same | `GN2_gdb-EU-v25-EU-0010-1.1.1.3392-20241019_V03959800GL.zip`, `GN2_gdb-EU-v26-EU-0010-1.1.1.3664-20251025_V03959800GM.zip` (names as in the [raw page](https://raw.githubusercontent.com/LateAlways/mibwiki-mirror/main/docs/General%20information/Parameterization%20Study/Gracenote%20DB/index.md), with `-EU-` repeated) | the wiki gives both the same MEGA link | Not in the catalog: one of the two names is wrong. Older wiki snapshots ([DrDray12/mibwiki-snapshot](https://github.com/DrDray12/mibwiki-snapshot), folder `31-12-2025`) list only V23, v24 and the AIO payload, so both entries were added later; no other host found (2026-12-11). |
+| same | `GN2_gdb-EU-v25-EU-0010-1.1.1.3392-20241019_V03959800GL.zip`, `GN2_gdb-EU-v26-EU-0010-1.1.1.3664-20251025_V03959800GM.zip` (names as in the [raw page](https://raw.githubusercontent.com/LateAlways/mibwiki-mirror/main/docs/General%20information/Parameterization%20Study/Gracenote%20DB/index.md), with `-EU-` repeated) | the wiki gives both the same MEGA link | Both names appear separately on MIB Vault. The duplicated MEGA link cannot identify both builds. Older wiki snapshots ([DrDray12/mibwiki-snapshot](https://github.com/DrDray12/mibwiki-snapshot), folder `31-12-2025`) list only V23, v24 and the AIO payload, so both entries were added later. |
 | same | `Gracenote2 EU V23-...-20230223.7z`, V22 (20220316), `Gracenote2_AIO_payload.7z` ("older version but for both EU & RW region") | MIB Solution (down); a V22 MEGA link was posted in [M.I.B. issue 357](https://github.com/Mr-MIBonk/M.I.B._More-Incredible-Bash/issues/357) on 2024-01-13 | Not in the catalog. The AIO firmware template says the payload is extracted to `/Gracenote2/` on the firmware card ([harman-f AIO installation](https://github.com/harman-f/MHI2_MIB2_AIO_FW_Update_Template/wiki/AIO-installation)). |
-| MH2p, MHI3, MPR3 | `mh2p_mhi3_mpr3_gdb-EU-0010-1.1.1.2679-20220316.7z` | MIB Solution folder, no link | Installed by a toolbox; the Q3Team MH2p GEM script `q3t_update_gracenotedb.sh` copies `gracenotedb/*` from the card (CC BY-NC-SA 4.0, only read). Not in the catalog. |
+| MH2p, MHI3, MPR3 | `mh2p_mhi3_mpr3_gdb-EU-0010-1.1.1.2679-20220316.7z` | [Vault MH2P Gracenote](https://mibvault.com/files/MH2P%20-%20ALPINE/Gracenote), listing verified 2026-12-15 | Installed by a toolbox; the Q3Team MH2p GEM script `q3t_update_gracenotedb.sh` copies `gracenotedb/*` from the card (CC BY-NC-SA 4.0, only read). Not in the catalog. |
 | MIB2 Standard (MST2) | none found | n/a | One forum moderator says MIB2 Standard has no Gracenote; no package or page found. Nothing is offered. |
 
 Recheck on 2026-12-11 (mibvault.com answered 429 and briskoda 403; neither was retried):
@@ -189,7 +204,7 @@ Recheck on 2026-12-11 (mibvault.com answered 429 and briskoda 403; neither was r
 - Regions: no VAG package outside EU was found. The NA, China, Korea and Japan names on the wiki page are BMW MGU builds. European trains use `ER` (for example `MHI2_ER_AUG22_K3346_MU1438`, `MHI2Q_ER_AUG22_P5092_MU1329`, `MHI2_ER_SEG11_P4709_1_MU1447`), North American ones `US` (`MHI2Q_US_AUG22_P4246`, [M.I.B. issue 246](https://github.com/Mr-MIBonk/M.I.B._More-Incredible-Bash/issues/246)).
 - MIB2 Standard: a forum moderator writes "Mib2 standard didn't have Gracenotes" ([seatcupra.net, 2021-03-22](https://www.seatcupra.net/forums/threads/media-issues-or-user-error.464539/page-2)); nothing official.
 
-MIB Vault has Gracenote folder pages (`/files/MHI2%20-%20HARMAN/Gracenote`) but every request returned the Vercel challenge, so sizes there are unread. MEGA's `robots.txt` disallows generic agents, so the app never fetches a MEGA link itself: the user opens it in the browser and the app picks the file up from Downloads (source `mega`, `access: browser`). jilleb's `import_gracenote.sh` copies a `Gracenote` folder from the card to `/net/mmx/mnt/gracenotedb` (toolbox route, not used).
+The [MIB Vault Gracenote listing](https://mibvault.com/files/MHI2%20-%20HARMAN/Gracenote) checked on 2026-12-15 shows separate EU v24 (906 MB), v25 (892 MB) and v26 (905 MB) archives. These rounded sizes are unsuitable for exact byte verification. MEGA's `robots.txt` disallows generic agents, so the app never fetches a MEGA link itself: the user opens it in the browser and the app picks the file up from Downloads (source `mega`, `access: browser`). jilleb's `import_gracenote.sh` copies a `Gracenote` folder from the card to `/net/mmx/mnt/gracenotedb` (toolbox route, not used).
 
 ## Knowledge sources for instructions
 

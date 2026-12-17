@@ -272,6 +272,7 @@ mod tests {
                 .enumerate()
                 .map(|(i, &size)| PackageFile {
                     name: format!("{id}_{i}.zip"),
+                    sha256: None,
                     size,
                 })
                 .collect(),

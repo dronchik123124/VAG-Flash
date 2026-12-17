@@ -6,7 +6,8 @@ use serde::{Deserialize, Serialize};
 use vagflash_catalog::Content;
 use vagflash_catalog::engine::{self, engine_catalog};
 use vagflash_catalog::types::{
-    AppliesTo, Filesystem, MediumMode, MediumRole, PackageKind, ProcedureGoal, Severity, Text,
+    AppliesTo, Citation, Filesystem, MediumMode, MediumRole, PackageKind, ProcedureGoal, Severity,
+    SourceKind, Text, TransitionStatus,
 };
 use vagflash_core::compat::{self, Reason, Recipe, Unit};
 use vagflash_core::media_plan::{MediaPlan, PlannedDrive, media_plan_with_roots};
@@ -23,6 +24,7 @@ pub enum Goal {
     Maps,
     Poi,
     Logos,
+    StationDatabase,
     Gracenote,
     /// A function-activation package, expert mode only.
     Activation,
@@ -38,6 +40,7 @@ impl Goal {
             Goal::Maps => compat::PackageKind::Maps,
             Goal::Poi => compat::PackageKind::Poi,
             Goal::Logos => compat::PackageKind::Logos,
+            Goal::StationDatabase => compat::PackageKind::StationDatabase,
             Goal::Gracenote => compat::PackageKind::Gracenote,
             Goal::Activation => compat::PackageKind::Activation,
             Goal::RegionConversion => return None,
@@ -74,6 +77,8 @@ pub fn unit_of(car: &Car) -> CommandResult<Unit> {
         train,
         mu,
         hardware,
+        hardware_version: car.hardware_version.clone(),
+        navigation: car.navigation,
         brand: car.brand.map(engine::brand),
     })
 }
@@ -118,20 +123,44 @@ pub fn plan_for(
     goals: &[Goal],
     expert: bool,
 ) -> CommandResult<Planned> {
+    plan_selected(content, car, goals, expert, None)
+}
+pub fn plan_selected(
+    content: &Content,
+    car: &Car,
+    goals: &[Goal],
+    expert: bool,
+    map: Option<&str>,
+) -> CommandResult<Planned> {
     if goals.is_empty() {
         return Err(CommandError::new("recipe_no_goals"));
     }
     let unit = unit_of(car)?;
     if unit.train.supplier() == Supplier::Delphi
-        && !(expert && goals == [Goal::Activation] && unit.train.prefix().as_str() == "MST2")
+        && vagflash_core::status::check_unit(&unit.train, unit.brand).is_err()
     {
         return Err(CommandError::new("recipe_supplier_not_supported").with("train", &car.train));
     }
     if goals.contains(&Goal::Activation) && unit.train.supplier() != Supplier::Delphi {
         return Err(CommandError::new("recipe_no_package").with("kind", "activation"));
     }
-    let catalog = engine_catalog(content)
+    if unit.train.supplier() == Supplier::Delphi
+        && goals.iter().any(|g| {
+            !matches!(
+                g,
+                Goal::Activation | Goal::Maps | Goal::Poi | Goal::Logos | Goal::StationDatabase
+            )
+        })
+    {
+        return Err(CommandError::new("recipe_no_package").with("kind", "firmware"));
+    }
+    let mut catalog = engine_catalog(content)
         .map_err(|e| CommandError::new("catalog_invalid").with("reason", e))?;
+    if let Some(id) = map {
+        catalog
+            .packages
+            .retain(|p| p.kind != compat::PackageKind::Maps || p.id == id);
+    }
     let kinds: Vec<compat::PackageKind> = goals.iter().filter_map(|g| g.package_kind()).collect();
     let recipe = compat::plan(&unit, &kinds, &catalog, compat::Options { expert })
         .map_err(|e| unsupported(&e))?;
@@ -176,69 +205,466 @@ pub fn plan_for(
 /// The goals the Goals step offers for a car.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, specta::Type)]
 pub struct GoalsView {
+    pub cards: Vec<GoalCard>,
+    pub candidates: Vec<ReleaseView>,
+    pub route: Vec<ReleaseView>,
     /// In install order.
     pub available: Vec<Goal>,
     /// Why nothing can be offered for this unit at all, for example an
     /// unsupported supplier.
     pub blocked: Option<CommandError>,
     pub alpine_firmware_unavailable: bool,
+    pub maps: Vec<RecipePackageView>,
+    pub delphi: bool,
+    pub notice: Option<Text>,
 }
 
-const ALL_GOALS: [Goal; 8] = [
+const ALL_GOALS: [Goal; 9] = [
     Goal::Firmware,
     Goal::Toolbox,
     Goal::Maps,
     Goal::Poi,
     Goal::Logos,
+    Goal::StationDatabase,
     Goal::Gracenote,
     Goal::Activation,
     Goal::RegionConversion,
 ];
 
-/// Plans each goal on its own and keeps those the catalog has something
-/// for, so a unit without a toolbox (Delphi, MIB3) is never offered one.
-/// A goal that only needs more details from the user or a firmware update
-/// first still counts: the Recipe step explains what is missing.
-pub fn goals_for(content: &Content, car: &Car, expert: bool) -> GoalsView {
-    if expert
-        && unit_of(car).is_ok_and(|u| u.train.supplier() == Supplier::Delphi)
-        && plan_for(content, car, &[Goal::Activation], true).is_ok()
-    {
-        return GoalsView {
-            available: vec![Goal::Activation],
-            blocked: None,
-            alpine_firmware_unavailable: false,
-        };
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
+#[serde(rename_all = "snake_case")]
+pub enum GoalState {
+    Available,
+    Update,
+    Current,
+    NeedMu,
+    NeedPart,
+    NeedRevision,
+    NeedNavigation,
+    /// The owner recorded that the unit has no factory navigation.
+    NoNavigation,
+    NeedBuild,
+    Prerequisite,
+    NoPackage,
+    Incompatible,
+    Conflict,
+    UnknownTrain,
+    NoPath,
+    Series,
+    Unconfirmed,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, specta::Type)]
+pub struct GoalCard {
+    pub goal: Goal,
+    pub state: GoalState,
+    pub package: Option<RecipePackageView>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
+pub struct ReleaseView {
+    pub train: String,
+    pub mu: Option<String>,
+    pub sources: Vec<String>,
+    pub checked: Option<String>,
+    pub latest: bool,
+    pub conflict: bool,
+    pub size: Option<String>,
+    pub transition: Option<TransitionStatus>,
+    #[serde(default)]
+    pub warnings: Vec<Text>,
+    pub digest: Option<String>,
+    pub checksum: bool,
+    pub media: Option<String>,
+    pub filesystem: Option<Filesystem>,
+    /// Who stands behind each source; jobs saved before this field read it as empty.
+    #[serde(default)]
+    pub evidence: Vec<Evidence>,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
+#[serde(rename_all = "snake_case")]
+pub enum EvidenceKind {
+    Manufacturer,
+    ThirdParty,
+    OwnerReport,
+    Unclassified,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
+pub struct Evidence {
+    pub url: String,
+    pub kind: EvidenceKind,
+}
+
+fn page(url: &str) -> String {
+    let rest = url.split_once("://").map_or(url, |(_, r)| r);
+    let rest = rest.split(['?', '#']).next().unwrap_or(rest);
+    let rest = rest.strip_prefix("www.").unwrap_or(rest);
+    rest.trim_end_matches('/').to_ascii_lowercase()
+}
+
+/// Classifies a page by the catalog source it was cited from, or else by the
+/// most specific source whose address it sits under: mibvault.com is an
+/// archive, while mibvault.com/wiki is community writing. A page under no
+/// known source stays unclassified rather than being promoted to anything.
+pub fn evidence_kind(content: &Content, citation: &Citation) -> EvidenceKind {
+    let source = match &citation.source {
+        Some(id) => content.sources.iter().find(|s| &s.id == id),
+        None => {
+            let cited = page(&citation.url);
+            content
+                .sources
+                .iter()
+                .filter(|s| {
+                    let base = page(&s.url);
+                    cited == base
+                        || cited
+                            .strip_prefix(&base)
+                            .is_some_and(|rest| rest.starts_with('/'))
+                })
+                .max_by_key(|s| page(&s.url).len())
+        }
+    };
+    match source.map(|s| s.kind) {
+        Some(SourceKind::Official) => EvidenceKind::Manufacturer,
+        Some(SourceKind::Archive | SourceKind::Dataset | SourceKind::Toolbox) => {
+            EvidenceKind::ThirdParty
+        }
+        Some(SourceKind::Community) => EvidenceKind::OwnerReport,
+        None => EvidenceKind::Unclassified,
     }
-    let mut available = Vec::new();
+}
+
+fn releases(content: &Content, unit: &Unit) -> Vec<ReleaseView> {
+    let graph = engine::firmware(content);
+    let base = unit.train.base();
+    let installed = unit.train.to_string();
+    let origin = content
+        .builds
+        .iter()
+        .find(|b| format!("{}_{}", b.train, b.code()).eq_ignore_ascii_case(&installed));
+    content
+        .builds
+        .iter()
+        .filter(|b| b.train.eq_ignore_ascii_case(&base))
+        .filter_map(|b| {
+            let train = format!("{}_{}", b.train, b.code());
+            let parsed = Train::parse(&train).ok()?;
+            if parsed.supplier() != unit.train.supplier() {
+                return None;
+            }
+            let node = graph.get(&parsed)?;
+            let edge = origin
+                .and_then(|o| o.firmware.as_ref())
+                .and_then(|f| f.transitions.iter().find(|e| e.to == b.code()));
+            let mut cited: Vec<&Citation> = b.sources.iter().collect();
+            if let Some(edge) = edge {
+                cited.extend(edge.sources.iter());
+                cited.sort_by(|a, b| a.url.cmp(&b.url));
+                cited.dedup_by(|a, b| a.url == b.url);
+            }
+            let sources: Vec<_> = cited.iter().map(|c| c.url.clone()).collect();
+            let evidence = cited
+                .iter()
+                .map(|c| Evidence {
+                    url: c.url.clone(),
+                    kind: evidence_kind(content, c),
+                })
+                .collect();
+            Some(ReleaseView {
+                train,
+                mu: b.mu_version.clone(),
+                sources,
+                checked: Some(b.checked.to_string()),
+                latest: node.latest
+                    && !node.conflict
+                    && node.next.is_empty()
+                    && node.mu.is_some()
+                    && parsed.build().and_then(vagflash_core::status::series)
+                        == unit.train.build().and_then(vagflash_core::status::series),
+                conflict: node.conflict,
+                size: b.firmware.as_ref().and_then(|i| i.archive_size.clone()),
+                transition: edge.map(|e| e.status),
+                warnings: vec![],
+                digest: b.firmware.as_ref().and_then(|f| f.sha256.clone()),
+                checksum: b.firmware.as_ref().is_some_and(|i| i.sha256.is_some()),
+                media: None,
+                filesystem: None,
+                evidence,
+            })
+        })
+        .collect()
+}
+
+/// Each release must itself be plannable from the preceding observed state.
+pub fn route_for(content: &Content, car: &Car) -> Vec<ReleaseView> {
+    let Ok(unit) = unit_of(car) else {
+        return vec![];
+    };
+    let mut from = car.clone();
+    let mut route = vec![];
+    let Ok(first) = plan_for(content, car, &[Goal::Firmware], false) else {
+        return vec![];
+    };
+    let path = &first.recipe.firmware_path;
+    for (i, build) in path.iter().enumerate() {
+        let Ok(plan) = plan_for(content, &from, &[Goal::Firmware], false) else {
+            return vec![];
+        };
+        if plan.recipe.firmware_path != path[i..] {
+            return vec![];
+        }
+        let Some(package) = plan
+            .recipe
+            .packages
+            .iter()
+            .find(|p| p.kind == compat::PackageKind::Firmware)
+        else {
+            return vec![];
+        };
+        let Ok(previous) = unit_of(&from) else {
+            return vec![];
+        };
+        let full = format!("{}_{build}", unit.train.base());
+        let Some(mut target) = releases(content, &previous).into_iter().find(|r| {
+            r.train.eq_ignore_ascii_case(&full)
+                && r.transition == Some(TransitionStatus::Documented)
+                && !r.conflict
+                && r.mu.is_some()
+        }) else {
+            return vec![];
+        };
+        target.warnings = plan
+            .recipe
+            .warnings
+            .iter()
+            .filter_map(|w| {
+                content
+                    .known_issues
+                    .iter()
+                    .find(|issue| issue.id == w.id)
+                    .map(|issue| issue.fix.clone())
+            })
+            .collect();
+        target.filesystem = Some(catalog_filesystem(package.medium.filesystem));
+        target.media = package
+            .medium
+            .min_size
+            .map(|n| format!("≥ {} GB", n.div_ceil(1_000_000_000)));
+        from.train.clone_from(&target.train);
+        from.mu_version.clone_from(&target.mu);
+        route.push(target);
+    }
+    route
+}
+
+fn firmware_state(content: &Content, unit: &Unit, candidates: &[ReleaseView]) -> GoalState {
+    use vagflash_core::{TrainStatus, status::series};
+    if unit.train.build().is_none() {
+        return GoalState::NeedBuild;
+    }
+    let graph = engine::firmware(content);
+    if graph.get(&unit.train).is_none() {
+        return GoalState::UnknownTrain;
+    }
+    match graph.status(&unit.train, unit.mu, unit.brand) {
+        TrainStatus::UpToDate => GoalState::Current,
+        TrainStatus::Conflict => GoalState::Conflict,
+        TrainStatus::NoData => GoalState::UnknownTrain,
+        TrainStatus::Update(_) => {
+            unavailable(content, unit, Goal::Firmware, "").unwrap_or(GoalState::NoPackage)
+        }
+        TrainStatus::Unconfirmed => {
+            let Some(current) = graph.get(&unit.train).and_then(|r| r.mu) else {
+                return GoalState::NoPath;
+            };
+            let mut other_series = false;
+            for r in candidates.iter().filter(|r| !r.conflict) {
+                let Ok(parsed) = Train::parse(&r.train) else {
+                    continue;
+                };
+                if graph
+                    .get(&parsed)
+                    .and_then(|b| b.mu)
+                    .is_some_and(|mu| mu > current)
+                {
+                    if parsed.build().and_then(series) == unit.train.build().and_then(series) {
+                        return GoalState::Unconfirmed;
+                    }
+                    other_series = true;
+                }
+            }
+            if other_series {
+                GoalState::Series
+            } else {
+                GoalState::NoPath
+            }
+        }
+    }
+}
+
+fn unavailable(content: &Content, unit: &Unit, goal: Goal, error: &str) -> Option<GoalState> {
+    let kind = catalog_kind(goal.package_kind()?);
+    let matches = |p: &String| {
+        pattern::matches(p, &unit.train.base()) || pattern::matches(p, &unit.train.to_string())
+    };
+    let entries: Vec<_> = content
+        .packages
+        .iter()
+        .filter(|p| p.kind == kind && p.compatible.trains.iter().any(matches))
+        .collect();
+    if entries.is_empty()
+        && !matches!(goal, Goal::Maps | Goal::Logos | Goal::Poi)
+        && !(goal == Goal::StationDatabase && unit.train.supplier() == Supplier::Delphi)
+    {
+        return None;
+    }
+    Some(match error {
+        "recipe_needs_mu_version" => GoalState::NeedMu,
+        "recipe_needs_hardware_part_number" => GoalState::NeedPart,
+        "recipe_needs_build" => GoalState::Prerequisite,
+        "recipe_build_unknown" => GoalState::NeedBuild,
+        "recipe_needs_expert_mode" => return None,
+        _ if entries.is_empty() => GoalState::NoPackage,
+        // Known absent is an answer, not missing data: asking the owner to
+        // check the equipment again would not change it.
+        _ if matches!(goal, Goal::Maps | Goal::Poi) && unit.navigation == Some(false) => {
+            GoalState::NoNavigation
+        }
+        _ if matches!(goal, Goal::Maps | Goal::Poi) && unit.navigation.is_none() => {
+            GoalState::NeedNavigation
+        }
+        _ if unit.mu.is_none() && entries.iter().all(|p| !p.compatible.mu.is_empty()) => {
+            GoalState::NeedMu
+        }
+        _ if unit.hardware.is_none()
+            && entries.iter().all(|p| !p.compatible.hardware.is_empty()) =>
+        {
+            GoalState::NeedPart
+        }
+        _ if unit.hardware_version.is_none()
+            && entries.iter().any(|p| {
+                !p.compatible.hardware_versions.is_empty()
+                    && (p.compatible.hardware.is_empty()
+                        || unit.hardware.as_ref().is_some_and(|hw| {
+                            p.compatible
+                                .hardware
+                                .iter()
+                                .any(|pat| pattern::matches(pat, hw.as_str()))
+                        }))
+            }) =>
+        {
+            GoalState::NeedRevision
+        }
+        _ => GoalState::Incompatible,
+    })
+}
+
+pub fn goals_for(content: &Content, car: &Car, expert: bool) -> GoalsView {
+    let blocked = |error| GoalsView {
+        available: vec![],
+        maps: vec![],
+        delphi: false,
+        notice: None,
+        blocked: Some(error),
+        alpine_firmware_unavailable: false,
+        cards: vec![],
+        candidates: vec![],
+        route: vec![],
+    };
+    let unit = match unit_of(car) {
+        Ok(u) => u,
+        Err(e) => return blocked(e),
+    };
+    let candidates = releases(content, &unit);
+    let route = route_for(content, car);
+    let mut cards = vec![];
+    let mut available = vec![];
     for goal in ALL_GOALS {
         if matches!(goal, Goal::RegionConversion | Goal::Activation) && !expert {
             continue;
         }
-        match plan_for(content, car, &[goal], expert) {
-            Ok(plan) if goal == Goal::Firmware && plan.recipe.packages.is_empty() => {}
-            Ok(_) => available.push(goal),
+        let mut package = None;
+        let state = match plan_for(content, car, &[goal], expert) {
+            Ok(plan) => {
+                package = recipe_view(&plan, content, &car.train)
+                    .packages
+                    .into_iter()
+                    .find(|p| Some(p.kind) == goal.package_kind().map(catalog_kind));
+                if goal == Goal::Firmware {
+                    if route.is_empty() {
+                        firmware_state(content, &unit, &candidates)
+                    } else {
+                        GoalState::Update
+                    }
+                } else {
+                    GoalState::Available
+                }
+            }
             Err(error) => match error.code.as_str() {
-                "recipe_needs_mu_version"
-                | "recipe_needs_hardware_part_number"
-                | "recipe_needs_build"
-                | "recipe_build_unknown" => available.push(goal),
                 "recipe_supplier_not_supported"
                 | "recipe_family_not_supported"
                 | "garage_invalid_train"
-                | "catalog_invalid" => {
-                    return GoalsView {
-                        available: Vec::new(),
-                        blocked: Some(error),
-                        alpine_firmware_unavailable: false,
-                    };
-                }
-                _ => {}
+                | "catalog_invalid" => return blocked(error),
+                _ if goal == Goal::Firmware => firmware_state(content, &unit, &candidates),
+                _ => match unavailable(content, &unit, goal, &error.code) {
+                    Some(s) => s,
+                    None => continue,
+                },
             },
+        };
+        if matches!(state, GoalState::Available | GoalState::Update) {
+            available.push(goal);
+        }
+        cards.push(GoalCard {
+            goal,
+            state,
+            package,
+        });
+    }
+    let mut maps = vec![];
+    if available.contains(&Goal::Maps) {
+        for entry in content
+            .packages
+            .iter()
+            .filter(|p| p.kind == PackageKind::Maps)
+        {
+            if let Ok(plan) = plan_selected(content, car, &[Goal::Maps], expert, Some(&entry.id)) {
+                maps.extend(
+                    recipe_view(&plan, content, &car.train)
+                        .packages
+                        .into_iter()
+                        .filter(|p| p.id == entry.id),
+                );
+            }
+        }
+        maps.sort_by(|a, b| compat::compare_versions(&b.version, &a.version).then(a.id.cmp(&b.id)));
+        if let Some(first) = maps.first() {
+            let version = first.version.clone();
+            maps.retain(|m| m.version == version);
         }
     }
+    let delphi = unit_of(car).is_ok_and(|u| u.train.supplier() == Supplier::Delphi);
+    let notice = content
+        .builds
+        .iter()
+        .find(|b| {
+            format!("{}_{}", b.train, b.code()).eq_ignore_ascii_case(&car.train)
+                && car
+                    .mu_version
+                    .as_ref()
+                    .is_none_or(|mu| b.mu_version.as_ref() == Some(mu))
+        })
+        .and_then(|b| b.firmware.as_ref()?.notice.clone());
     GoalsView {
+        cards,
+        candidates,
+        route,
         available,
+        maps,
+        delphi,
+        notice,
         blocked: None,
         alpine_firmware_unavailable: unit_of(car)
             .is_ok_and(|u| u.train.supplier() == Supplier::Alpine),
@@ -323,6 +749,7 @@ fn catalog_kind(kind: compat::PackageKind) -> PackageKind {
         compat::PackageKind::Maps => PackageKind::Maps,
         compat::PackageKind::Poi => PackageKind::Poi,
         compat::PackageKind::Logos => PackageKind::Logos,
+        compat::PackageKind::StationDatabase => PackageKind::StationDatabase,
         compat::PackageKind::Gracenote => PackageKind::Gracenote,
         compat::PackageKind::Activation => PackageKind::Activation,
     }

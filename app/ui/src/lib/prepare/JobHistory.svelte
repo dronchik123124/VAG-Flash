@@ -14,6 +14,7 @@
   import Send from '@lucide/svelte/icons/send';
   import Trash from '@lucide/svelte/icons/trash';
   import { goalLabel, outcomeLabel, stageLabel } from './labels.ts';
+  import { hasDeferred } from './wizard.ts';
   import { asIpcError, deleteJob, listJobs, prepare, type JobView } from './prepare.svelte.ts';
   import ReportDialog from './ReportDialog.svelte';
 
@@ -37,8 +38,13 @@
     void load();
   });
 
-  async function open(jobId: string) {
-    await prepare.resume(jobId);
+  async function open(jobId: string, retry = false) {
+    await prepare.resume(jobId, retry);
+    await goto(resolve('/(app)/prepare'));
+  }
+
+  async function review(job: JobView) {
+    prepare.reviewDeferred(job);
     await goto(resolve('/(app)/prepare'));
   }
 
@@ -78,6 +84,16 @@
             <span class="muted">
               {formatDateTime(job.created, i18n.current)} ·
               <span class="mono">{job.train_before}</span>
+              {#if job.journey}
+                {@const j = job.journey}
+                <span class="mono">
+                  → {j.route[j.completed.length]?.train} · {j.completed.length + 1}/{j.route.length}
+                  {j.confirmed ? m['journey.confirmed']() : ''}
+                </span>
+                {#each j.attempts as attempt, i (i)}<span>
+                    {formatDateTime(attempt[0], i18n.current)} · {outcomeLabel(attempt[1])}
+                  </span>{/each}
+              {/if}
             </span>
           </div>
           <Badge tone={tone(job)}>
@@ -89,6 +105,15 @@
                 {m['history.continue']()}
               </Button>
             {:else}
+              {#if job.journey && job.outcome !== 'success'}
+                <Button size="sm" onclick={() => void open(job.id, true)}>
+                  {m['journey.retry']()}
+                </Button>
+              {:else if hasDeferred(job)}
+                <Button size="sm" onclick={() => void review(job)}>
+                  {m['journey.review']()}
+                </Button>
+              {/if}
               <Button size="sm" icon={Send} onclick={() => (reporting = job.id)}>
                 {m['history.report']()}
               </Button>
@@ -184,6 +209,7 @@
   }
 
   .mono {
+    overflow-wrap: anywhere;
     font-family: var(--font-mono);
   }
 </style>

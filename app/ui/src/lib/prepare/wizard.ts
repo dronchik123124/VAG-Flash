@@ -10,7 +10,15 @@ export const WIZARD_STEPS = ['unit', 'goals', 'recipe', 'download', 'drives', 's
 export type WizardStep = (typeof WIZARD_STEPS)[number];
 
 /** Package goals in the order the engine installs them. */
-export const PACKAGE_GOALS: Goal[] = ['firmware', 'toolbox', 'maps', 'poi', 'logos', 'gracenote'];
+export const PACKAGE_GOALS: Goal[] = [
+  'firmware',
+  'toolbox',
+  'maps',
+  'poi',
+  'logos',
+  'station_database',
+  'gracenote'
+];
 
 export function visibleGoals(expert: boolean): Goal[] {
   return expert ? [...PACKAGE_GOALS, 'activation', 'region_conversion'] : PACKAGE_GOALS;
@@ -78,6 +86,14 @@ export function unfinished(job: JobView): boolean {
 }
 
 /** Arrow keys move one step; the index stays inside the list. */
+/** The last confirmed firmware stage of a journey still holds goals put aside for later. */
+export function hasDeferred(job: JobView): boolean {
+  const journey = job.journey;
+  return (
+    job.outcome === 'success' && !!journey?.confirmed && !journey.next && journey.review.length > 0
+  );
+}
+
 export function moveStep(index: number, count: number, key: string): number {
   if (count === 0) return 0;
   const delta =

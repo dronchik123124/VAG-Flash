@@ -71,6 +71,12 @@ pub fn check_unit(train: &Train, brand: Option<Brand>) -> Result<(), Refusal> {
         {
             series(build).ok_or(Refusal::Series)?;
         }
+        Prefix::Mst2
+            if train.supplier() == Supplier::Delphi
+                && train.platform().is_none()
+                && train.brand().is_some()
+                && train.region().is_some()
+                && build.digits().len() == 4 => {}
         Prefix::Mh2p if train.brand().is_some() && build.suffix().is_none() => {}
         Prefix::Mhi2 | Prefix::Mhi2q if build.suffix().is_none() => {}
         _ => return Err(Refusal::Branch),
@@ -91,6 +97,9 @@ pub fn check_pair(from: &Train, to: &Train) -> Result<(), Refusal> {
     let a = from.build().ok_or(Refusal::Unknown)?;
     let b = to.build().ok_or(Refusal::Unknown)?;
     // https://mibvault.com/guides/mib-update-refused-version-jump-intermediate-path
+    if from.supplier() == Supplier::Delphi {
+        return Err(Refusal::Unconfirmed);
+    }
     if series(a) != series(b) {
         return Err(Refusal::Series);
     }

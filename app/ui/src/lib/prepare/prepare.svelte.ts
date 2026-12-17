@@ -1,3 +1,4 @@
+import { SvelteMap } from 'svelte/reactivity';
 import { Channel } from '@tauri-apps/api/core';
 import {
   commands,
@@ -6,6 +7,7 @@ import {
   unwrap,
   type DownloadEvent_Deserialize as DownloadEvent,
   type Goal,
+  type GoalsView_Serialize as Capabilities,
   type GuideLanguage,
   type IdentityView,
   type JobProgress,
@@ -19,7 +21,7 @@ import {
   type ReportView,
   type StepView_Serialize as StepView
 } from '#lib/ipc/index.ts';
-import type { Drive } from '#lib/drives/drives.svelte.ts';
+import { confirmed, type Drive } from '#lib/drives/drives.svelte.ts';
 import { keepGoals, stepOfStage, toggleGoal, type WizardStep } from './wizard.ts';
 
 export type { DownloadEvent, JobView, PendingFile, RecipeView, StepView };
@@ -74,6 +76,8 @@ class PrepareState {
   /** Goals the catalog has something for on this car's unit; null while loading. */
   goalOptions = $state<Goal[] | null>(null);
   /** Why no goal can be offered for this unit at all. */
+  capabilities = $state<Capabilities | null>(null);
+  mapId = $state<string | null>(null);
   alpineFirmwareUnavailable = $state(false);
   goalsBlocked = $state<IpcError | null>(null);
   recipe = $state<RecipeView | null>(null);
@@ -83,7 +87,49 @@ class PrepareState {
   job = $state<JobView | null>(null);
   unfinishedJobs = $state<JobView[]>([]);
 
+  private outages = new SvelteMap<string, string>();
+
+  deliveryResult(job: JobView, packageId: string, error?: string): void {
+    const key = JSON.stringify([
+      job.car_id,
+      job.train_before,
+      packageId,
+      job.recipe.firmware_target
+    ]);
+    if (!error) this.outages.delete(key);
+    else if (
+      [
+        'firmware_sources_unavailable',
+        'download_http_status',
+        'download_rate_limited',
+        'download_unstable',
+        'download_failed',
+        'prepare_no_source'
+      ].includes(error)
+    )
+      this.outages.set(key, job.id);
+  }
+
+  clearDelivery(jobId: string): void {
+    for (const [key, id] of this.outages) if (id === jobId) this.outages.delete(key);
+  }
+
+  interruptedJob(train: string, packageId: string, target: string | null): string | undefined {
+    return this.outages.get(JSON.stringify([this.carId, train, packageId, target]));
+  }
+
   downloading = $state(false);
+  paused = $state(false);
+  rates = $state<Record<string, number>>({});
+  async togglePause(): Promise<void> {
+    try {
+      const next = !this.paused;
+      unwrap(await commands.preparePause(next));
+      this.paused = next;
+    } catch (error) {
+      this.error = asIpcError(error);
+    }
+  }
   progress = $state<Record<string, DownloadEvent>>({});
   pending = $state<PendingFile[]>([]);
   downloaded = $state(false);
@@ -106,12 +152,17 @@ class PrepareState {
     }
   }
 
+  private goalsRequest = 0;
+
   reset(): void {
+    this.goalsRequest++;
+    this.mapId = null;
     this.step = 'unit';
     this.carId = null;
     this.goals = [];
     this.goalOptions = null;
     this.goalsBlocked = null;
+    this.capabilities = null;
     this.alpineFirmwareUnavailable = false;
     this.recipe = null;
     this.error = null;
@@ -126,19 +177,24 @@ class PrepareState {
 
   /** Asks the backend which goals fit the chosen car and drops the others. */
   async loadGoals(): Promise<void> {
+    const request = ++this.goalsRequest;
     const carId = this.carId;
+    this.capabilities = null;
     this.alpineFirmwareUnavailable = false;
     this.goalOptions = null;
     this.goalsBlocked = null;
     if (!inTauri || carId === null) return;
     try {
       const view = unwrap(await commands.prepareGoals(carId));
-      if (this.carId !== carId) return;
+      if (this.carId !== carId || request !== this.goalsRequest) return;
+      this.capabilities = view;
+      if (!view.maps.some((p) => p.id === this.mapId)) this.mapId = view.maps[0]?.id ?? null;
       this.goalOptions = view.available;
       this.alpineFirmwareUnavailable = view.alpine_firmware_unavailable;
       this.goalsBlocked = view.blocked ? new IpcError(view.blocked) : null;
       this.goals = this.goals.filter((g) => view.available.includes(g));
     } catch (error) {
+      if (this.carId !== carId || request !== this.goalsRequest) return;
       this.goalOptions = [];
       this.goalsBlocked = asIpcError(error);
     }
@@ -151,8 +207,20 @@ class PrepareState {
     this.step = 'goals';
   }
 
+  /**
+   * Goals put aside while firmware went first. They live in the final job, so
+   * they stay reachable from the history after a restart.
+   */
+  reviewDeferred(job: JobView): void {
+    const journey = job.journey;
+    if (!journey) return;
+    this.forCar(job.car_id);
+    this.goals = journey.review;
+    this.mapId = journey.map_id;
+  }
+
   chooseCar(id: string): void {
-    if (this.carId !== id) this.recipe = null;
+    if (this.carId !== id) this.reset();
     this.carId = id;
   }
 
@@ -163,38 +231,71 @@ class PrepareState {
 
   async plan(): Promise<boolean> {
     if (!inTauri || this.carId === null) return false;
+    const request = this.goalsRequest;
     this.planning = true;
     this.error = null;
     this.recipe = null;
     try {
-      this.recipe = unwrap(await commands.preparePlan(this.carId, this.goals));
+      const result = unwrap(
+        await commands.preparePlan(
+          this.carId,
+          this.goals,
+          this.goals.includes('maps') ? this.mapId : null
+        )
+      );
+      if (request !== this.goalsRequest || this.step !== 'goals') return false;
+      this.recipe = result;
       return true;
     } catch (error) {
-      this.error = asIpcError(error);
+      if (request === this.goalsRequest && this.step === 'goals') this.error = asIpcError(error);
       return false;
     } finally {
       this.planning = false;
     }
   }
 
+  starting = $state(false);
+
   /** Creates the job; nothing is downloaded before this. */
   async start(): Promise<void> {
-    if (!inTauri || this.carId === null || this.job) return;
+    if (!inTauri || this.carId === null || this.job || this.starting || !this.recipe) return;
+    const request = this.goalsRequest;
+    this.starting = true;
     this.error = null;
     try {
-      this.adopt(unwrap(await commands.prepareStart(this.carId, this.goals)));
+      const job = unwrap(
+        await commands.prepareStart(
+          this.carId,
+          this.goals,
+          this.goals.includes('maps') ? this.mapId : null,
+          this.recipe
+        )
+      );
+      if (request === this.goalsRequest && this.step === 'recipe') this.adopt(job);
     } catch (error) {
+      if (request !== this.goalsRequest) return;
       this.error = asIpcError(error);
+      // The car changed since the recipe was shown; plan again from Goals.
+      if (this.error.code === 'recipe_changed') {
+        this.recipe = null;
+        this.step = 'goals';
+      }
+    } finally {
+      this.starting = false;
     }
   }
 
-  async resume(jobId: string): Promise<void> {
+  async resume(jobId: string, retry = false): Promise<void> {
     if (!inTauri) return;
     this.reset();
+    const request = this.goalsRequest;
     try {
-      this.adopt(unwrap(await commands.prepareGet(jobId)));
+      const job = unwrap(
+        retry ? await commands.prepareRetry(jobId) : await commands.prepareGet(jobId)
+      );
+      if (request === this.goalsRequest) this.adopt(job);
     } catch (error) {
-      this.error = asIpcError(error);
+      if (request === this.goalsRequest) this.error = asIpcError(error);
     }
   }
 
@@ -208,6 +309,7 @@ class PrepareState {
 
   /** Follows the job to its next stage once the backend has moved it. */
   private update(job: JobView): void {
+    if (this.currentJobId() !== job.id) return;
     const before = this.job?.stage;
     this.job = job;
     this.recipe = job.recipe;
@@ -215,35 +317,65 @@ class PrepareState {
   }
 
   async goTo(stage: PrepareStage): Promise<void> {
-    if (!this.job) return;
+    if (!this.job || this.writing) return;
     this.error = null;
     try {
-      this.job = unwrap(await commands.prepareSetStage(this.job.id, stage));
+      const job = unwrap(await commands.prepareSetStage(this.job.id, stage));
+      if (job.id !== this.currentJobId()) return;
+      this.job = job;
       this.step = stepOfStage(stage);
     } catch (error) {
       this.error = asIpcError(error);
     }
   }
 
+  private currentJobId() {
+    return this.job?.id;
+  }
+
   async download(): Promise<void> {
     if (!this.job || this.downloading) return;
+    const id = this.job.id;
     this.downloading = true;
     this.error = null;
     this.pending = [];
+    this.progress = {};
+    this.rates = {};
+    const samples = new SvelteMap<string, { bytes: number; time: number }>();
     const channel = new Channel<DownloadEvent>();
     channel.onmessage = (event) => {
-      this.progress = { ...this.progress, [fileKey(event.package, event.file)]: event };
+      if (this.currentJobId() !== id) return;
+      const key = fileKey(event.package, event.file);
+      const now = performance.now();
+      const prev = samples.get(key);
+      if (event.phase !== 'downloading' || !prev || event.done < prev.bytes) {
+        this.rates[key] = 0;
+        if (event.phase === 'downloading') samples.set(key, { bytes: event.done, time: now });
+        else samples.delete(key);
+      } else if (now - prev.time >= 1000) {
+        this.rates[key] = ((event.done - prev.bytes) * 1000) / (now - prev.time);
+        samples.set(key, { bytes: event.done, time: now });
+      }
+      this.progress = { ...this.progress, [key]: event };
     };
     try {
       const summary = unwrap(await commands.prepareDownload(this.job.id, channel));
+      if (this.currentJobId() !== id) return;
+      for (const pkg of summary.job.recipe.packages) {
+        const pending = summary.pending.filter((item) => item.package === pkg.id);
+        if (!pending.length) this.deliveryResult(summary.job, pkg.id);
+        for (const item of pending)
+          if (item.error) this.deliveryResult(summary.job, pkg.id, item.error.code);
+      }
       this.pending = summary.pending;
       this.downloaded = true;
       this.update(summary.job);
     } catch (error) {
       const e = asIpcError(error);
-      if (e.code !== 'download_cancelled') this.error = e;
+      if (this.currentJobId() === id && e.code !== 'download_cancelled') this.error = e;
     } finally {
       this.downloading = false;
+      this.paused = false;
     }
   }
 
@@ -257,6 +389,7 @@ class PrepareState {
     if (!this.job) return;
     try {
       const job = unwrap(await commands.prepareRefreshFiles(this.job.id));
+      if (this.currentJobId() !== job.id) return;
       this.pending = this.pending.filter(
         (p) => !job.files.some((f) => f.package === p.package && f.name === p.file)
       );
@@ -285,7 +418,7 @@ class PrepareState {
     this.drives = { ...this.drives, [index]: w };
     try {
       const identity = unwrap(
-        await commands.prepareReadIdentity(drive.id, this.progressChannel(index))
+        await commands.prepareReadIdentity(confirmed(drive), this.progressChannel(index))
       );
       const current = this.drives[index];
       if (current) {
@@ -304,7 +437,17 @@ class PrepareState {
     }
   }
 
-  async write(index: number, drive: Drive, capacityCheck: boolean): Promise<void> {
+  /** A drive is being read, staged or written; the stage must not change under it. */
+  get writing(): boolean {
+    return Object.values(this.drives).some((w) => w.running);
+  }
+
+  async write(
+    index: number,
+    drive: Drive,
+    capacityCheck: boolean,
+    cardBackup = false
+  ): Promise<void> {
     if (!this.job) return;
     const identity = this.drives[index]?.identity ?? null;
     this.drives = { ...this.drives, [index]: { ...work(index), drive, identity } };
@@ -320,8 +463,8 @@ class PrepareState {
         await commands.prepareWriteDrive(
           this.job.id,
           index,
-          drive.id,
-          { capacity_check: capacityCheck, identity },
+          confirmed(drive),
+          { capacity_check: capacityCheck, identity, card_backup: cardBackup },
           onStage,
           this.progressChannel(index)
         )
@@ -373,17 +516,17 @@ class PrepareState {
   }
 
   async chooseRadio(index: number, title: string | null): Promise<void> {
-    const id = this.job?.id;
+    const id = this.currentJobId();
     if (!id) return;
     this.error = null;
     try {
       const next = unwrap(await commands.prepareAudiDatabase(id, title));
-      if (this.job?.id !== id) return;
+      if (this.currentJobId() !== id) return;
       this.forgetDrive(index);
       this.update(next);
     } catch (error) {
       const e = asIpcError(error);
-      if (this.job?.id === id && e.code !== 'cancelled') this.error = e;
+      if (this.currentJobId() === id && e.code !== 'cancelled') this.error = e;
     }
   }
 
@@ -406,7 +549,10 @@ class PrepareState {
     if (!this.job || this.stepsLanguage === language) return;
     this.error = null;
     try {
-      this.steps = unwrap(await commands.prepareSteps(this.job.id, language));
+      const id = this.job.id;
+      const steps = unwrap(await commands.prepareSteps(id, language));
+      if (this.currentJobId() !== id) return;
+      this.steps = steps;
       this.stepsLanguage = language;
     } catch (error) {
       this.error = asIpcError(error);
@@ -422,17 +568,38 @@ class PrepareState {
       ? [...before.filter((k) => k !== key), key]
       : before.filter((k) => k !== key);
     try {
-      this.job = unwrap(await commands.prepareSetStep(job.id, key, done));
+      const changed = unwrap(await commands.prepareSetStep(job.id, key, done));
+      if (this.currentJobId() === job.id && !this.job?.outcome) this.job = changed;
     } catch (error) {
       job.steps_done = before;
       this.error = asIpcError(error);
     }
   }
 
+  installing = $state(false);
+
+  async install(train: string, mu: string): Promise<void> {
+    const job = this.job;
+    if (!job || this.installing || this.carId !== job.car_id) return;
+    this.installing = true;
+    this.error = null;
+    try {
+      const next = unwrap(await commands.prepareInstall(job.id, job.car_id, train, mu));
+      if (this.currentJobId() !== job.id) return;
+      if (next.id !== job.id) this.reset();
+      this.adopt(next);
+    } catch (error) {
+      if (this.currentJobId() === job.id) this.error = asIpcError(error);
+    } finally {
+      this.installing = false;
+    }
+  }
+
   async finish(outcome: PrepareOutcome): Promise<void> {
     if (!this.job) return;
     try {
-      this.job = unwrap(await commands.prepareFinish(this.job.id, outcome));
+      const job = unwrap(await commands.prepareFinish(this.job.id, outcome));
+      if (job.id === this.currentJobId()) this.adopt(job);
     } catch (error) {
       this.error = asIpcError(error);
     }
@@ -453,6 +620,7 @@ export async function listJobs(carId: string): Promise<JobView[]> {
 
 export async function deleteJob(jobId: string): Promise<void> {
   unwrap(await commands.prepareDelete(jobId));
+  prepare.clearDelivery(jobId);
 }
 
 export { asIpcError };

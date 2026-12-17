@@ -3,6 +3,7 @@
 
 pub mod commands;
 pub mod fetch;
+pub mod journey;
 pub mod plan;
 pub mod radio;
 pub mod record;

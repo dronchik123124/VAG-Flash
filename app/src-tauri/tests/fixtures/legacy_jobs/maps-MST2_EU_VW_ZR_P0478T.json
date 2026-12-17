@@ -1,0 +1,86 @@
+{
+  "schema_version": 1,
+  "id": "11111111-1111-4111-8111-111111111144",
+  "car_id": "00000000-0000-4000-8000-000000000004",
+  "train_before": "MST2_EU_VW_ZR_P0478T",
+  "mu_before": null,
+  "firmware_inspection": null,
+  "goals": [
+    "maps"
+  ],
+  "expert": false,
+  "stage": "download",
+  "plan": {
+    "recipe": {
+      "packages": [
+        {
+          "id": "mst2_maps_eu_as_2710",
+          "kind": "maps",
+          "version": "2710",
+          "reason": "goal",
+          "files": [
+            {
+              "name": "DiscoverMedia2_EU-AS_2710_V24.7z",
+              "size": 17893328354
+            }
+          ],
+          "medium": {
+            "role": "maps",
+            "filesystem": "fat32",
+            "min_size": 18511712462,
+            "cluster_size": 4096,
+            "mode": "clean"
+          },
+          "procedure": "maps/mst2-install"
+        }
+      ],
+      "procedures": [
+        "maps/mst2-install"
+      ],
+      "warnings": [
+        {
+          "id": "mst2_map_card_approved_only",
+          "severity": "warning"
+        }
+      ]
+    },
+    "media": {
+      "drives": [
+        {
+          "roles": [
+            "maps"
+          ],
+          "label": null,
+          "filesystem": "fat32",
+          "mode": "clean",
+          "cluster_size": 4096,
+          "packages": [
+            "mst2_maps_eu_as_2710"
+          ],
+          "files": [
+            {
+              "package": "mst2_maps_eu_as_2710",
+              "name": "DiscoverMedia2_EU-AS_2710_V24.7z",
+              "size": 17893328354
+            }
+          ],
+          "content_size": 17893328354,
+          "required_size": 19682661190,
+          "sizes_complete": true
+        }
+      ]
+    },
+    "procedures": [
+      "maps/mst2-install"
+    ]
+  },
+  "logo_files": null,
+  "files": [],
+  "drives": [],
+  "steps_done": [],
+  "app_version": "0.1.0",
+  "created": "2026-12-10T00:00:00Z",
+  "updated": "2026-12-10T00:00:00Z",
+  "finished": null,
+  "outcome": null
+}

@@ -1,0 +1,33 @@
+id: logos/delphi-rsdb
+title:
+  en: Update the European station database
+  uk: Оновлення європейської бази радіостанцій
+applies_to:
+  trains: ["MST2_EU_VW_?0???D"]
+steps:
+  - id: install
+    type: car_action
+    text:
+      en: Use a separate FAT32 SD card of at least 256 MB in a free slot. Open MENU, Settings, System information, Update software. Confirm only StationLogo 1.10.70 and press Next. Leave the unit and ignition untouched until completion.
+      uk: Вставте окрему SD-картку FAT32 від 256 МБ у вільний слот. Відкрийте MENU, Налаштування, Системна інформація, Оновлення ПЗ. Підтвердьте лише StationLogo 1.10.70 і натисніть Далі. До завершення не керуйте магнітолою та не перемикайте запалювання.
+    sources: [https://www.phonostar.de/download/vw/MQB2_Stationlogos_CustomerUpdate.pdf]
+if_it_fails:
+  steps:
+    - id: missing
+      type: decision
+      text:
+        en: Stop if the release differs. Check the part and hardware revision on Phonostar. Database rollback is unconfirmed.
+        uk: Якщо версія інша, зупиніться. Звірте номер і ревізію обладнання на Phonostar. Відновлення попередньої бази не підтверджено.
+      sources: [https://www.phonostar.de/vw/de/download]
+after_update:
+  steps:
+    - id: done
+      type: check
+      text:
+        en: Press OK and remove the SD card. Check your presets. The database includes Ukrainian stations.
+        uk: Натисніть OK і вийміть SD-картку. Перевірте збережені станції. База містить українські станції.
+      sources: [https://www.phonostar.de/download/vw/MQB2_Stationlogos_CustomerUpdate.pdf]
+sources:
+  - source: phonostar_vw_logos
+    url: https://www.phonostar.de/download/vw/MQB2_Stationlogos_CustomerUpdate.pdf
+checked: 2026-12-16

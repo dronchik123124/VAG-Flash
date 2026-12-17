@@ -13,7 +13,7 @@ sources:
   - source: ua_radio_logos
     url: https://codeload.github.com/dronchik123124/VAG-Flash-logos/zip/3296973914078e0dd06352c3388cfa07422d5020
 compatible:
-  trains: ["MST2_*_VW_*T", "MST2_*_SK_*T", "MST2_*_SE_*T", "MHI2_*_VW*", "MHI2_*_SK*", "MHI2_*_SE*", "MHI2Q_*_VW*", "MHI2Q_*_SK*", "MHI2Q_*_SE*"]
+  trains: ["MST2_EU_VW_?0???D", "MST2_*_VW_*T", "MST2_*_SK_*T", "MST2_*_SE_*T", "MHI2_*_VW*", "MHI2_*_SK*", "MHI2_*_SE*", "MHI2Q_*_VW*", "MHI2Q_*_SK*", "MHI2Q_*_SE*"]
 medium:
   role: extras
   filesystem: fat32
@@ -23,5 +23,5 @@ procedure: logos/manual
 citations:
   - source: ua_radio_logos
     url: https://github.com/dronchik123124/VAG-Flash-logos/tree/3296973914078e0dd06352c3388cfa07422d5020
-checked: 2026-12-15
+checked: 2026-12-16
 verified: false

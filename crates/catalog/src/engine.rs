@@ -117,6 +117,7 @@ fn package(p: &Package) -> Result<compat::Package, EngineError> {
             .files
             .iter()
             .map(|f| compat::PackageFile {
+                sha256: f.sha256.clone(),
                 name: f.name.clone(),
                 size: f.size,
             })
@@ -136,6 +137,7 @@ fn package(p: &Package) -> Result<compat::Package, EngineError> {
                 .collect::<Result<_, _>>()?,
             hardware: p.compatible.hardware.clone(),
             exclude_trains: p.compatible.exclude_trains.clone(),
+            hardware_versions: p.compatible.hardware_versions.clone(),
             exclude_hardware: p.compatible.exclude_hardware.clone(),
         },
         requires,
@@ -172,6 +174,7 @@ pub fn kind(k: PackageKind) -> compat::PackageKind {
         PackageKind::Maps => compat::PackageKind::Maps,
         PackageKind::Poi => compat::PackageKind::Poi,
         PackageKind::Logos => compat::PackageKind::Logos,
+        PackageKind::StationDatabase => compat::PackageKind::StationDatabase,
         PackageKind::Gracenote => compat::PackageKind::Gracenote,
         PackageKind::Activation => compat::PackageKind::Activation,
     }
@@ -262,6 +265,7 @@ mod tests {
                     hardware: vec![],
                     exclude_trains: vec![],
                     exclude_hardware: vec![],
+                    hardware_versions: vec![],
                 },
                 requires: vec![
                     Requirement::Package("toolbox".into()),
@@ -274,11 +278,13 @@ mod tests {
                     max_size: None,
                     cluster_size: Some(4096),
                     mode: MediumMode::Clean,
+                    replace: vec!["maps".into()],
                 },
                 procedure: Some("maps/install".into()),
                 expert_only: true,
                 warnings: vec!["issue".into()],
                 expect: vec![],
+                identity: vec![],
                 logo_pack: None,
                 verified: false,
                 citations: vec![],

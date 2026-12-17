@@ -1,0 +1,35 @@
+id: mst2_maps_eu_ece2_2710
+kind: maps
+name:
+  en: Discover Media ECE 2 (East) · Ukraine included · 2710 V24 · 16 GB SD-CDA
+  uk: Discover Media ECE 2 (Схід) · Україна включена · 2710 V24 · SD-CDA 16 ГБ
+version: "2710"
+files:
+  - name: DiscoverMedia2_EU2_2710_V24.7z
+    size: 7272501851
+sources:
+  - source: vw_maps_files
+    url: https://navigation-maps.volkswagen.com/vw-maps/Update_25_26/DiscoverMedia2_EU2_2710_V24.7z
+compatible:
+  trains: ["MST2_EU_*T", "MST2_EU_VW_?0???D"]
+medium:
+  role: maps
+  filesystem: fat32
+  cluster_size: 4096
+  # Only VW-approved SD-CDA cards are accepted, so the card is cleaned, never reformatted.
+  mode: clean
+  # The 7z index has only maps/ at its root; the card's other folders stay.
+  replace: [maps]
+  # Lower bound from the 7z index, before filesystem overhead.
+  min_size: 7545224551
+expect: [maps/00/nds, maps/00/cfg/Delphi/V1/VW, maps/EEC/EEC_WLD/OVERALL.NDS]
+procedure: maps/mst2-install
+citations:
+  - source: seatcupra
+    url: https://www.seatcupra.net/forums/threads/updating-the-inbuilt-mib2-satnav-mib2-tricks-and-mib1.388586/page-165#post-5103710
+  - source: vw_maps_files
+    url: https://navigation-maps.volkswagen.com/vw-maps/Update_25_26/DiscoverMedia2_EU2_2710_V24.7z
+  - source: vw_guide_discover_media_gen2
+    url: https://app-connect.volkswagen.com/mapupdates/manuals/Discover_Media_Gen.2_November_2020.pdf
+checked: 2026-12-16
+verified: false

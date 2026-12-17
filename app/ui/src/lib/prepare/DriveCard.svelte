@@ -33,6 +33,8 @@
   const NONE = '';
   let driveId = $state<string>(NONE);
   let capacityCheck = $state(false);
+  /** Never saved: after a restart or a new card the user confirms again. */
+  let cardBackup = $state(false);
   let armed = $state(false);
   let backupSaved = $state(false);
   const confirm = new ArmedConfirm(() => now());
@@ -58,6 +60,7 @@
     }
   }
   const needsIdentity = $derived(planned.mode === 'clean' && !work?.identity);
+  const needsBackup = $derived(planned.mode === 'clean' && !cardBackup);
   const size = (bytes: number) => formatBytes(bytes, i18n.current);
 
   const driveOptions = $derived([
@@ -75,13 +78,16 @@
   }
 
   $effect(() => {
-    const watched = [driveId, capacityCheck, work?.identity?.label];
+    const watched = [driveId, capacityCheck, cardBackup, work?.identity?.label];
     if (watched.length > 0) disarm();
   });
 
-  // A different drive needs its own identity check.
+  // A different drive needs its own identity check and its own backup.
   $effect(() => {
-    if (driveId && work?.drive && work.drive.id !== driveId) prepare.forgetDrive(planned.index);
+    if (driveId && work?.drive && work.drive.id !== driveId) {
+      prepare.forgetDrive(planned.index);
+      cardBackup = false;
+    }
   });
 
   onDestroy(() => {
@@ -89,11 +95,11 @@
   });
 
   function activate() {
-    if (!drive || tooSmall) return;
+    if (!drive || tooSmall || needsBackup) return;
     if (confirm.activate()) {
       disarm();
       backupSaved = false;
-      void prepare.write(planned.index, drive, capacityCheck);
+      void prepare.write(planned.index, drive, capacityCheck, cardBackup);
       return;
     }
     armed = confirm.armed;
@@ -228,6 +234,13 @@
           </p>
         </Alert>
       {/if}
+      {#if planned.mode === 'clean'}
+        <Checkbox
+          label={m['prepare.card_backup_confirm']()}
+          disabled={busy}
+          bind:checked={cardBackup}
+        />
+      {/if}
     {/if}
 
     {#if work && busy}
@@ -297,7 +310,7 @@
       <Button
         variant="danger"
         icon={Eraser}
-        disabled={!drive || tooSmall || busy || needsIdentity}
+        disabled={!drive || tooSmall || busy || needsIdentity || needsBackup}
         onclick={activate}
       >
         {armed

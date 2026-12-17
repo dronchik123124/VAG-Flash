@@ -19,6 +19,10 @@ export interface CarForm {
   train: string;
   muVersion: string;
   hardwarePartNumber: string;
+  hardwareVersion: string;
+  navigation: string;
+  navButton: string;
+  versions: Record<string, string>;
   notes: string;
 }
 
@@ -45,6 +49,10 @@ export function emptyForm(): CarForm {
     train: '',
     muVersion: '',
     hardwarePartNumber: '',
+    hardwareVersion: '',
+    navigation: '',
+    navButton: '',
+    versions: {},
     notes: ''
   };
 }
@@ -58,6 +66,10 @@ export function fromCar(car: Car): CarForm {
     train: car.train,
     muVersion: car.mu_version ?? '',
     hardwarePartNumber: car.hardware_part_number ?? '',
+    hardwareVersion: car.hardware_version ?? '',
+    navigation: String(car.navigation ?? ''),
+    navButton: String(car.nav_button ?? ''),
+    versions: { ...car.component_versions },
     notes: car.notes
   };
 }
@@ -88,6 +100,10 @@ export function toInput(form: CarForm): CarInput {
     train: form.train.trim(),
     mu_version: blankToNull(form.muVersion),
     hardware_part_number: blankToNull(form.hardwarePartNumber),
+    hardware_version: blankToNull(form.hardwareVersion),
+    navigation: form.navigation === '' ? null : form.navigation === 'true',
+    nav_button: form.navButton === '' ? null : form.navButton === 'true',
+    component_versions: { ...form.versions },
     notes: form.notes.trim()
   };
 }

@@ -5,7 +5,7 @@
 use std::path::Path;
 
 use vagflash_app::garage::Car;
-use vagflash_app::prepare::plan::{Goal, goals_for, plan_for};
+use vagflash_app::prepare::plan::{Goal, GoalState, goals_for, plan_for};
 use vagflash_app::prepare::record::{JobRecord, now};
 use vagflash_app::prepare::steps::{GuideLanguage, steps};
 use vagflash_catalog::Content;
@@ -28,6 +28,10 @@ fn car(train: &str, brand: Brand) -> Car {
         train: train.into(),
         mu_version: None,
         hardware_part_number: None,
+        hardware_version: None,
+        navigation: None,
+        nav_button: None,
+        component_versions: Default::default(),
         notes: String::new(),
         created: now(),
         updated: now(),
@@ -241,7 +245,7 @@ fn activation_is_offered_for_delphi_in_expert_mode_only() {
     );
 
     let on = goals_for(&content, &delphi, true);
-    assert_eq!(on.available, [Goal::Activation]);
+    assert_eq!(on.available, [Goal::Logos, Goal::Activation]);
     assert!(
         on.available.contains(&Goal::Activation),
         "{:?}",
@@ -451,6 +455,20 @@ fn browser_plan_binds_only_the_first_step_of_a_documented_path() {
             .collect::<Vec<_>>(),
         ["P2104", "K3343"]
     );
+    let route = goals_for(&fixture, &car, false).route;
+    assert_eq!(route.len(), 2);
+    let mut next = car.clone();
+    next.train.clone_from(&route[0].train);
+    next.mu_version.clone_from(&route[0].mu);
+    assert_eq!(goals_for(&fixture, &next, false).route, route[1..]);
+    fixture
+        .builds
+        .iter_mut()
+        .find(|b| format!("{}_{}", b.train, b.code()) == next.train)
+        .unwrap()
+        .mu_version = None;
+    assert!(goals_for(&fixture, &car, false).route.is_empty());
+    assert!(plan_for(&fixture, &car, &[Goal::Firmware], false).is_err());
 }
 
 #[test]
@@ -792,4 +810,278 @@ fn garage_to_pinned_firmware_plan_and_resumed_media_estimate() {
         resumed.view(c).recipe.drives[0].required_size,
         before.drives[0].required_size
     );
+}
+
+#[test]
+fn touran_delphi_goals_are_independent() {
+    use vagflash_app::prepare::plan::plan_selected;
+    let content = content();
+    let mut unit = car("MST2_EU_VW_E0220D", Brand::Volkswagen);
+    unit.mu_version = Some("MU0624".into());
+    unit.hardware_part_number = Some("3Q0035846".into());
+    unit.nav_button = Some(true);
+    for (nav, why) in [
+        (None, GoalState::NeedNavigation),
+        (Some(false), GoalState::NoNavigation),
+    ] {
+        unit.navigation = nav;
+        let view = goals_for(&content, &unit, false);
+        assert_eq!(view.available, [Goal::Logos]);
+        for goal in [Goal::Maps, Goal::Poi] {
+            let card = view.cards.iter().find(|c| c.goal == goal).unwrap();
+            assert_eq!(card.state, why, "{goal:?} with navigation {nav:?}");
+        }
+    }
+    unit.navigation = Some(true);
+    let view = goals_for(&content, &unit, false);
+    assert!(view.delphi && view.notice.is_some());
+    assert_eq!(view.available, [Goal::Maps, Goal::Poi, Goal::Logos]);
+    assert_eq!(view.maps.len(), 3);
+    for map in view.maps {
+        let planned = plan_selected(&content, &unit, &[Goal::Maps], false, Some(&map.id)).unwrap();
+        assert_eq!(planned.recipe.packages[0].id, map.id);
+    }
+    assert!(
+        plan_selected(
+            &content,
+            &unit,
+            &[Goal::Maps],
+            false,
+            Some("ua_radio_logos")
+        )
+        .is_err()
+    );
+    for goal in [Goal::Maps, Goal::Poi, Goal::Logos] {
+        render(&content, &unit, &[goal], false);
+    }
+    for hw in ["H22", "820"] {
+        unit.hardware_version = Some(hw.into());
+        render(&content, &unit, &[Goal::StationDatabase], false);
+    }
+    unit.hardware_part_number = Some("3Q0035846A".into());
+    assert!(plan_for(&content, &unit, &[Goal::StationDatabase], false).is_err());
+    unit.hardware_part_number = Some("3Q0035846".into());
+    unit.hardware_version = Some("H99".into());
+    assert!(plan_for(&content, &unit, &[Goal::StationDatabase], false).is_err());
+    unit.mu_version = Some("MU0633".into());
+    assert!(plan_for(&content, &unit, &[Goal::Firmware], true).is_err());
+    unit.train = "MST2_US_VW_P0635D".into();
+    assert!(goals_for(&content, &unit, false).available.is_empty());
+}
+
+#[test]
+fn release_evidence_is_not_an_install_action() {
+    use vagflash_catalog::types::TransitionStatus;
+    let c = content();
+    let mut unit = car("MST2_EU_VW_E0220D", Brand::Volkswagen);
+    unit.navigation = Some(true);
+    unit.hardware_part_number = Some("3Q0035846".into());
+    unit.mu_version = Some("MU0624".into());
+    let view = goals_for(&c, &unit, false);
+    assert_eq!(view.cards.len(), 5);
+    assert_eq!(goals_for(&c, &unit, true).cards.len(), 6);
+    assert_eq!(view.cards[0].state, GoalState::Unconfirmed);
+    assert_eq!(
+        view.cards
+            .iter()
+            .find(|card| card.goal == Goal::StationDatabase)
+            .unwrap()
+            .state,
+        GoalState::NeedRevision
+    );
+    assert!(view.route.is_empty());
+    for (suffix, status) in [
+        ("P0231D", TransitionStatus::Reported),
+        ("P0883D", TransitionStatus::Blocked),
+    ] {
+        let r = view
+            .candidates
+            .iter()
+            .find(|r| r.train.ends_with(suffix))
+            .unwrap();
+        assert_eq!(r.transition, Some(status));
+        assert!(!r.latest && !r.sources.is_empty());
+    }
+    unit.mu_version = Some("MU0633".into());
+    assert_eq!(
+        goals_for(&c, &unit, false).cards[0].state,
+        GoalState::Conflict
+    );
+    for (train, brand, state) in [
+        (
+            "MST2_EU_VW_ZR_P0480T",
+            Brand::Volkswagen,
+            GoalState::Current,
+        ),
+        (
+            "MST2_EU_VW_ZR_P9999T",
+            Brand::Volkswagen,
+            GoalState::UnknownTrain,
+        ),
+        ("MHI2_ER_AUG22_S2116", Brand::Audi, GoalState::Update),
+    ] {
+        assert_eq!(
+            goals_for(&c, &car(train, brand), false).cards[0].state,
+            state,
+            "{train}"
+        );
+    }
+}
+
+#[test]
+fn every_recommendation_has_a_matching_first_step() {
+    use std::collections::BTreeSet;
+    use vagflash_app::prepare::plan::route_for;
+    let c = content();
+    let mut targets = BTreeSet::new();
+    let mut count = 0;
+    for b in &c.builds {
+        let mut unit = car(&format!("{}_{}", b.train, b.code()), Brand::Audi);
+        unit.brand = None;
+        unit.mu_version = b.mu_version.clone();
+        let route = route_for(&c, &unit);
+        let plan = plan_for(&c, &unit, &[Goal::Firmware], false);
+        assert_eq!(
+            !route.is_empty(),
+            plan.as_ref()
+                .is_ok_and(|p| !p.recipe.firmware_path.is_empty()),
+            "{}",
+            unit.train
+        );
+        if let Some(first) = route.first() {
+            let recipe = plan.unwrap().recipe;
+            assert!(
+                first
+                    .train
+                    .ends_with(&recipe.target_build.unwrap().to_string())
+            );
+            assert!(first.mu.is_some() && first.filesystem.is_some());
+            targets.insert(first.train.clone());
+            count += 1;
+        }
+    }
+    assert!(count > 0);
+    eprintln!(
+        "{count} installed builds reach {} distinct next targets {targets:?}",
+        targets.len()
+    );
+}
+
+#[test]
+fn start_refuses_a_recipe_the_user_did_not_see() {
+    use vagflash_app::prepare::commands::start_record;
+    use vagflash_app::prepare::plan::{plan_selected, recipe_view};
+    let content = content();
+    let mut before = car("MHI2_ER_AUG22_S2116", Brand::Audi);
+    before.mu_version = Some("MU0333".into());
+    let shown = recipe_view(
+        &plan_selected(&content, &before, &[Goal::Firmware], false, None).unwrap(),
+        &content,
+        &before.train,
+    );
+    assert_eq!(shown.target_build.as_deref(), Some("K2161"));
+    // The UI sends back what prepare_plan gave it, through JSON.
+    let shown: vagflash_app::prepare::plan::RecipeView =
+        serde_json::from_value(serde_json::to_value(&shown).unwrap()).unwrap();
+    let job = start_record(&content, &before, vec![Goal::Firmware], false, None, &shown).unwrap();
+    assert_eq!(job.plan.recipe.target_build.unwrap().to_string(), "K2161");
+
+    // The user corrected the train and MU in Garage and came back to Recipe
+    // through the sidebar without planning again.
+    let mut edited = before.clone();
+    edited.train = "MHI2_ER_AU57X_P3634".into();
+    edited.mu_version = Some("MU0910".into());
+    let fresh = plan_selected(&content, &edited, &[Goal::Firmware], false, None).unwrap();
+    assert_eq!(fresh.recipe.target_build.unwrap().to_string(), "K3663");
+    let err =
+        start_record(&content, &edited, vec![Goal::Firmware], false, None, &shown).unwrap_err();
+    assert_eq!(err.code, "recipe_changed");
+}
+
+#[test]
+fn every_recipe_survives_the_round_trip_through_the_ui() {
+    use vagflash_app::prepare::plan::{RecipeView, plan_selected, recipe_view};
+    let content = content();
+    let mut checked = 0;
+    for train in [
+        "MHI2_ER_AUG22_S2116",
+        "MHI2_ER_VWG11_K4526",
+        "MHI2Q_ER_AUG22_P5092",
+        "MST2_EU_VW_ZR_P0478T",
+        "MST2_EU_VW_E0220D",
+        "MH2P_ER_AUG35_P2718",
+    ] {
+        for goal in [
+            Goal::Firmware,
+            Goal::Toolbox,
+            Goal::Maps,
+            Goal::Poi,
+            Goal::Logos,
+            Goal::Gracenote,
+        ] {
+            let car = car(train, Brand::Volkswagen);
+            let Ok(planned) = plan_selected(&content, &car, &[goal], false, None) else {
+                continue;
+            };
+            let view = recipe_view(&planned, &content, train);
+            let back: RecipeView =
+                serde_json::from_value(serde_json::to_value(&view).unwrap()).unwrap();
+            assert_eq!(back, view, "{train} {goal:?}");
+            checked += 1;
+        }
+    }
+    assert!(checked >= 10, "{checked}");
+}
+
+#[test]
+fn release_evidence_says_who_vouches_for_it() {
+    use vagflash_app::prepare::plan::{EvidenceKind, evidence_kind};
+    use vagflash_catalog::types::Citation;
+    let content = content();
+    let kind = |url: &str| {
+        evidence_kind(
+            &content,
+            &Citation {
+                source: None,
+                url: url.into(),
+            },
+        )
+    };
+    assert_eq!(
+        kind("https://mibvault.com/firmware/MST2_EU_SE_PQ_P0252T"),
+        EvidenceKind::ThirdParty
+    );
+    assert_eq!(
+        kind("https://www.mibvault.com/wiki/MIB2"),
+        EvidenceKind::OwnerReport
+    );
+    assert_eq!(
+        kind("https://mibvault.com.example.org/firmware"),
+        EvidenceKind::Unclassified
+    );
+    assert_eq!(kind("https://example.org/mib"), EvidenceKind::Unclassified);
+    let official = content
+        .sources
+        .iter()
+        .find(|s| s.kind == vagflash_catalog::types::SourceKind::Official)
+        .unwrap();
+    assert_eq!(
+        evidence_kind(
+            &content,
+            &Citation {
+                source: Some(official.id.clone()),
+                url: "https://example.org/".into(),
+            }
+        ),
+        EvidenceKind::Manufacturer
+    );
+
+    let mut unit = car("MST2_EU_SE_PQ_P0252T", Brand::Seat);
+    unit.mu_version = Some("MU0252".into());
+    let view = goals_for(&content, &unit, false);
+    assert!(!view.candidates.is_empty());
+    for release in &view.candidates {
+        let urls: Vec<_> = release.evidence.iter().map(|e| e.url.clone()).collect();
+        assert_eq!(urls, release.sources, "{}", release.train);
+    }
 }

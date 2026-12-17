@@ -68,6 +68,8 @@ pub struct JobRecord {
     pub car_id: String,
     pub train_before: String,
     #[serde(default)]
+    pub journey: Option<super::journey::Journey>,
+    #[serde(default)]
     pub mu_before: Option<String>,
     /// Archive digest and extracted bytes, separate from the original catalog plan.
     #[serde(default)]
@@ -97,6 +99,9 @@ pub struct JobRecord {
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, specta::Type)]
 pub struct JobView {
+    #[specta(type = Option<specta_typescript::Number>)]
+    pub unpacked: Option<u64>,
+    pub journey: Option<super::journey::Journey>,
     pub id: String,
     pub car_id: String,
     pub train_before: String,
@@ -114,6 +119,50 @@ pub struct JobView {
     pub outcome: Option<PrepareOutcome>,
 }
 
+/// Jobs saved before the catalog pinned a checksum or a size lack them. A
+/// missing value takes the catalog's; a different one is a real change.
+/// Recorded files are checked against the new checksums separately, and
+/// staging measures the real bytes, so an older size estimate is harmless.
+fn same_plan(saved: &Planned, fresh: &Planned) -> bool {
+    let mut old = saved.clone();
+    if old.recipe.packages.len() == fresh.recipe.packages.len() {
+        for (package, current) in old.recipe.packages.iter_mut().zip(&fresh.recipe.packages) {
+            if package.files.len() != current.files.len() {
+                continue;
+            }
+            for (file, now) in package.files.iter_mut().zip(&current.files) {
+                if file.name == now.name {
+                    if file.sha256.is_none() {
+                        file.sha256.clone_from(&now.sha256);
+                    }
+                    file.size = file.size.or(now.size);
+                }
+            }
+        }
+    }
+    if old.media.drives.len() == fresh.media.drives.len() {
+        for (drive, current) in old.media.drives.iter_mut().zip(&fresh.media.drives) {
+            if drive.files.len() != current.files.len() {
+                continue;
+            }
+            for (file, now) in drive.files.iter_mut().zip(&current.files) {
+                if file.package == now.package && file.name == now.name {
+                    file.size = file.size.or(now.size);
+                }
+            }
+            if !drive.sizes_complete {
+                drive.content_size = current.content_size;
+                drive.required_size = current.required_size;
+                drive.sizes_complete = current.sizes_complete;
+            }
+        }
+    }
+    old.recipe.target_build == fresh.recipe.target_build
+        && old.recipe.firmware_path == fresh.recipe.firmware_path
+        && old.recipe.packages == fresh.recipe.packages
+        && old.media == fresh.media
+}
+
 pub(super) fn firmware_space(bytes: u64) -> u64 {
     bytes.saturating_add(bytes.div_ceil(10))
 }
@@ -129,7 +178,7 @@ impl JobRecord {
                 .any(|p| p.kind == vagflash_core::compat::PackageKind::Firmware)
     }
 
-    pub fn validate_firmware(
+    pub fn validate_recipe(
         &self,
         content: &Content,
         car: &crate::garage::Car,
@@ -141,15 +190,50 @@ impl JobRecord {
         {
             return Err(stale());
         }
-        let fresh = super::plan::plan_for(content, car, &self.goals, self.expert)?;
-        if fresh.recipe.target_build != self.plan.recipe.target_build
-            || fresh.recipe.firmware_path != self.plan.recipe.firmware_path
-            || fresh.recipe.packages != self.plan.recipe.packages
-            || fresh.media != self.plan.media
-        {
+        if let Some(journey) = &self.journey {
+            journey.validate(content, car)?;
+        }
+        let map = self
+            .plan
+            .recipe
+            .packages
+            .iter()
+            .find(|p| p.kind == vagflash_core::compat::PackageKind::Maps)
+            .map(|p| p.id.as_str());
+        if self.files.iter().any(|f| {
+            self.catalog_digest(content, &f.package, &f.name)
+                .is_some_and(|digest| !digest.eq_ignore_ascii_case(&f.sha256))
+        }) {
+            // The file this job holds, and may already have written, is no
+            // longer the one the catalog vouches for.
+            return Err(stale());
+        }
+        let fresh = super::plan::plan_selected(content, car, &self.goals, self.expert, map)?;
+        if !same_plan(&self.plan, &fresh) {
             return Err(stale());
         }
         Ok(())
+    }
+
+    /// The SHA-256 the catalog now states for a file of this job, if any.
+    fn catalog_digest<'a>(
+        &self,
+        content: &'a Content,
+        package: &str,
+        name: &str,
+    ) -> Option<&'a str> {
+        let entry = content.packages.iter().find(|p| p.id == package)?;
+        if entry.kind == vagflash_catalog::types::PackageKind::Firmware
+            && entry.version == vagflash_core::compat::IMPORT_VERSION
+        {
+            return super::stage::firmware_digest(content, &self.firmware_target().ok()?);
+        }
+        entry
+            .files
+            .iter()
+            .find(|f| f.name == name)?
+            .sha256
+            .as_deref()
     }
 
     pub fn firmware_target(&self) -> CommandResult<String> {
@@ -194,6 +278,7 @@ impl JobRecord {
             id,
             car_id,
             train_before: train,
+            journey: None,
             mu_before: None,
             firmware_inspection: None,
             goals,
@@ -230,6 +315,12 @@ impl JobRecord {
             }
         }
         JobView {
+            unpacked: self
+                .firmware_inspection
+                .as_ref()
+                .filter(|(digest, _)| self.files.iter().any(|f| f.sha256 == *digest))
+                .map(|(_, bytes)| *bytes),
+            journey: self.journey.clone(),
             id: self.id.clone(),
             car_id: self.car_id.clone(),
             train_before: self.train_before.clone(),
@@ -293,6 +384,21 @@ impl JobRecord {
                     .is_some_and(|drive| !drive.packages.iter().any(is_manual))
             });
             self.logo_files = Some(files);
+        }
+        Ok(())
+    }
+
+    /// Records a drive the writer finished. The job is read again after the
+    /// write, so a stage change or a new plan saved meanwhile wins and the
+    /// drive is not counted for a job it was not written for.
+    pub fn accept_drive(&mut self, written_for: &Planned, drive: DriveRecord) -> CommandResult<()> {
+        if self.stage != PrepareStage::Drives || self.outcome.is_some() || self.plan != *written_for
+        {
+            return Err(CommandError::new("prepare_stage_changed"));
+        }
+        self.record_drive(drive);
+        if self.all_drives_done() {
+            self.stage = PrepareStage::Steps;
         }
         Ok(())
     }
@@ -378,6 +484,20 @@ impl JobStore {
     pub fn get(&self, id: &str) -> CommandResult<JobRecord> {
         let _guard = self.lock.lock().unwrap_or_else(|e| e.into_inner());
         Self::read(&self.path(id)?)
+    }
+
+    pub(super) fn create_once(&self, mut job: JobRecord) -> CommandResult<JobRecord> {
+        let _guard = self.lock.lock().unwrap_or_else(|e| e.into_inner());
+        let path = self.path(&job.id)?;
+        if path.exists() {
+            let existing = Self::read(&path)?;
+            if !super::journey::same_child(&existing, &job) {
+                return Err(CommandError::new("firmware_job_changed"));
+            }
+            return Ok(existing);
+        }
+        self.save_locked(&mut job)?;
+        Ok(job)
     }
 
     pub fn save(&self, record: &mut JobRecord) -> CommandResult<()> {

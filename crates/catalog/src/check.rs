@@ -289,7 +289,8 @@ impl<'a> Checker<'a> {
                             ) | (
                                 Some(Supplier::HarmanAisin),
                                 vagflash_core::Supplier::HarmanAisin
-                            ) | (Some(Supplier::Alpine), vagflash_core::Supplier::Alpine)
+                            ) | (Some(Supplier::Delphi), vagflash_core::Supplier::Delphi)
+                                | (Some(Supplier::Alpine), vagflash_core::Supplier::Alpine)
                         )
                 }) {
                     self.report(&at, "missing or inconsistent firmware branch");
@@ -358,6 +359,25 @@ impl<'a> Checker<'a> {
                 if let Requirement::Package(id) = requirement {
                     self.reference(&at, "package", id, self.packages.contains(id.as_str()));
                 }
+            }
+            if package.kind == PackageKind::Toolbox
+                && package.version != "builder"
+                && package.files.iter().any(|f| f.sha256.is_none())
+                && package.identity.is_empty()
+            {
+                self.report(
+                    &at,
+                    "a toolbox without a checksum needs identity text that names its version",
+                );
+            }
+            match (package.medium.mode, package.medium.replace.is_empty()) {
+                (MediumMode::Clean, true) => {
+                    self.report(&at, "clean mode needs the root entries it replaces")
+                }
+                (MediumMode::Format, false) => {
+                    self.report(&at, "replace only applies to clean mode")
+                }
+                _ => {}
             }
             if package.kind == PackageKind::Firmware
                 && package.version != vagflash_core::compat::IMPORT_VERSION
@@ -876,6 +896,7 @@ mod tests {
                 hardware: vec![],
                 exclude_trains: vec![],
                 exclude_hardware: vec![],
+                hardware_versions: vec![],
             },
             requires: vec![],
             medium: Medium {
@@ -885,11 +906,13 @@ mod tests {
                 max_size: None,
                 cluster_size: None,
                 mode: MediumMode::Format,
+                replace: vec![],
             },
             procedure: procedure.map(str::to_owned),
             expert_only: false,
             warnings: vec![],
             expect: vec![],
+            identity: vec![],
             logo_pack: None,
             verified: false,
             citations: cite(None),

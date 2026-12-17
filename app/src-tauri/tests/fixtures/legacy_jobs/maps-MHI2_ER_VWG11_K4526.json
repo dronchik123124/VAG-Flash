@@ -1,0 +1,89 @@
+{
+  "schema_version": 1,
+  "id": "11111111-1111-4111-8111-111111111114",
+  "car_id": "00000000-0000-4000-8000-000000000001",
+  "train_before": "MHI2_ER_VWG11_K4526",
+  "mu_before": "MU1468",
+  "firmware_inspection": null,
+  "goals": [
+    "maps"
+  ],
+  "expert": false,
+  "stage": "download",
+  "plan": {
+    "recipe": {
+      "packages": [
+        {
+          "id": "mhi2_maps_eu_p470",
+          "kind": "maps",
+          "version": "P470",
+          "reason": "goal",
+          "files": [
+            {
+              "name": "P470_N60S5MIBH3_EU.7z",
+              "size": 15343840520
+            }
+          ],
+          "medium": {
+            "role": "maps",
+            "filesystem": "exfat",
+            "min_size": 18268468537,
+            "mode": "format"
+          },
+          "procedure": "maps/mhi2-install"
+        }
+      ],
+      "procedures": [
+        "maps/mhi2-install"
+      ],
+      "warnings": [
+        {
+          "id": "maps_need_navigation_fec",
+          "severity": "warning"
+        },
+        {
+          "id": "maps_refused_ukrainian_language",
+          "severity": "warning"
+        }
+      ]
+    },
+    "media": {
+      "drives": [
+        {
+          "roles": [
+            "maps"
+          ],
+          "label": "VAGFIX_MAP",
+          "filesystem": "exfat",
+          "mode": "format",
+          "cluster_size": null,
+          "packages": [
+            "mhi2_maps_eu_p470"
+          ],
+          "files": [
+            {
+              "package": "mhi2_maps_eu_p470",
+              "name": "P470_N60S5MIBH3_EU.7z",
+              "size": 15343840520
+            }
+          ],
+          "content_size": 15343840520,
+          "required_size": 18268468537,
+          "sizes_complete": true
+        }
+      ]
+    },
+    "procedures": [
+      "maps/mhi2-install"
+    ]
+  },
+  "logo_files": null,
+  "files": [],
+  "drives": [],
+  "steps_done": [],
+  "app_version": "0.1.0",
+  "created": "2026-12-10T00:00:00Z",
+  "updated": "2026-12-10T00:00:00Z",
+  "finished": null,
+  "outcome": null
+}

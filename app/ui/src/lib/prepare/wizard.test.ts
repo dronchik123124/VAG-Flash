@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { JobView_Serialize as JobView } from '#lib/ipc/index.ts';
 import {
   firstOpenStep,
+  hasDeferred,
   keepGoals,
   localized,
   missingFiles,
@@ -18,6 +19,8 @@ import {
 
 function job(overrides: Partial<JobView> = {}): JobView {
   return {
+    unpacked: null,
+    journey: null,
     id: 'job',
     logo_files: null,
     car_id: 'car',
@@ -172,6 +175,33 @@ describe('helpers', () => {
     expect(safeLink('https://example.org/a')).toBe(true);
     expect(safeLink('javascript:alert(1)')).toBe(false);
     expect(safeLink('file:///etc/passwd')).toBe(false);
+  });
+
+  it('keep goals put aside behind the last firmware stage, also after a restart', () => {
+    const journey = {
+      initial_train: 'MST2_EU_VW_ZR_P0478T',
+      initial_mu: null,
+      route: [],
+      completed: ['first'],
+      next: null,
+      confirmed: true,
+      review: ['maps' as const],
+      map_id: 'mst2_maps_eu_as_2710',
+      attempts: [],
+      failures: [],
+      part: null,
+      revision: null,
+      navigation: null
+    };
+    expect(hasDeferred(job({ outcome: 'success', journey }))).toBe(true);
+    expect(hasDeferred(job({ outcome: 'success', journey: { ...journey, next: 'child' } }))).toBe(
+      false
+    );
+    expect(hasDeferred(job({ outcome: 'success', journey: { ...journey, review: [] } }))).toBe(
+      false
+    );
+    expect(hasDeferred(job({ outcome: 'failed', journey }))).toBe(false);
+    expect(hasDeferred(job({ outcome: 'success' }))).toBe(false);
   });
 
   it('add sizes and note missing ones', () => {
