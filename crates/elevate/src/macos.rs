@@ -15,7 +15,7 @@ use vagflash_media::{RawDevice, list_drives};
 
 use crate::diskutil::Diskutil;
 use crate::exfat;
-use crate::job::{Job, JobError, JobReport, Stage, run_on_device, validate};
+use crate::job::{Job, JobError, JobReport, Stage, check_mounted_backups, run_on_device, validate};
 use crate::mount_guard::MountGuard;
 
 /// authopen shows the system password dialog itself and passes the opened
@@ -93,7 +93,8 @@ pub(crate) fn run_privileged(
     progress: &mut dyn FnMut(Stage, u64, u64),
 ) -> Result<JobReport, JobError> {
     progress(Stage::Prepare, 0, 1);
-    validate(job, &list_drives()?)?;
+    let drives = list_drives()?;
+    check_mounted_backups(job, validate(job, &drives)?)?;
     // Registered before the unmount and kept past the eject, so macOS never
     // gets a window to mount the card and write its own files to it.
     let guard = MountGuard::register(&job.target.id)?;
@@ -105,6 +106,14 @@ pub(crate) fn run_privileged(
     // run_on_device closes the descriptor before returning; eject fails while
     // it is open.
     let mut report = run_on_device(job, RawDevice::from_file(file)?, progress)?;
+    if !job.operation.writes() {
+        drop(guard);
+        // Nothing was written, so the volume can be mounted again as it was.
+        let _ = std::process::Command::new("/usr/sbin/diskutil")
+            .args(["mountDisk", &job.target.id])
+            .output();
+        return Ok(report);
+    }
     progress(Stage::Eject, 0, 1);
     // The data is written and verified by now, so a failed eject is reported
     // rather than turned into a failed job.

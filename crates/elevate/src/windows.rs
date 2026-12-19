@@ -27,7 +27,9 @@ use windows::Win32::UI::WindowsAndMessaging::SW_HIDE;
 use windows::core::{PCWSTR, w};
 
 use crate::exfat::{ExfatHost, run_exfat};
-use crate::job::{Job, JobError, JobReport, Operation, Stage, run_on_device, validate};
+use crate::job::{
+    Job, JobError, JobReport, Operation, Stage, check_mounted_backups, run_on_device, validate,
+};
 use crate::protocol::{receive, send_job, serve_with};
 
 const PIPE_PREFIX: &str = "vagflash-writer-";
@@ -176,6 +178,8 @@ pub fn writer_main(pipe_name: &str) -> io::Result<()> {
             let mut host = Diskpart::new(&job.target.os_path)?;
             return run_exfat(job, drive, &mut host, progress);
         }
+        // RawDevice::open dismounts the volumes, so they are read first.
+        check_mounted_backups(job, drive)?;
         run_on_device(job, RawDevice::open(&job.target.os_path)?, progress)
     })
 }
@@ -220,6 +224,19 @@ fn diskpart_script(disk: u32, label: &str, letter: char) -> String {
 }
 
 impl ExfatHost for Diskpart {
+    // A volume without a drive letter cannot be read as files, but the
+    // writer runs elevated and reads FAT32, what the units write, from the
+    // disk itself.
+    fn check_unmounted_backup(
+        &mut self,
+        markers: &[String],
+        saved: Option<&Path>,
+    ) -> Result<(), JobError> {
+        let device = RawDevice::open(&format!(r"\\.\PhysicalDrive{}", self.disk))?;
+        vagflash_media::check_backup_saved(device, markers, saved)?;
+        Ok(())
+    }
+
     fn erase(&mut self, label: &str) -> Result<std::path::PathBuf, JobError> {
         let letter =
             free_letter().ok_or_else(|| JobError::OsFormat("no free drive letter".into()))?;
@@ -248,9 +265,12 @@ impl ExfatHost for Diskpart {
         Ok(root)
     }
 
-    // Windows adds nothing to a volume after the sweep except System Volume
-    // Information, which verification reports as OS junk.
+    // Windows has no read-only remount, but dismounting drops its file
+    // cache, so the read-back that follows reads the drive itself. The
+    // volume comes back under the same letter on the next access, with
+    // System Volume Information, which the job tolerates.
     fn remount_read_only(&mut self, root: &Path) -> Result<std::path::PathBuf, JobError> {
+        vagflash_media::flush_and_dismount(&root.to_string_lossy())?;
         Ok(root.to_owned())
     }
 
@@ -272,10 +292,10 @@ mod tests {
 
     #[test]
     fn the_script_formats_before_assigning_a_letter() {
-        let script = diskpart_script(2, "VAGFIX_MAP", 'Z');
+        let script = diskpart_script(2, "VFLASH_MAP", 'Z');
         let format = script.find("format fs=exfat").unwrap();
         assert!(script.starts_with("select disk 2\r\nclean"));
         assert!(format < script.find("assign letter=Z").unwrap());
-        assert!(script.contains("label=\"VAGFIX_MAP\""));
+        assert!(script.contains("label=\"VFLASH_MAP\""));
     }
 }

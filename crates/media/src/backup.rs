@@ -13,9 +13,9 @@ use sha2::{Digest, Sha256};
 
 use crate::block::BlockDevice;
 use crate::error::MediaError;
-use crate::fat::{Volume, VolumeDir, VolumeEntry, open_volume};
+use crate::fat::{Volume, VolumeDir, VolumeEntry, open_volume_for_reading};
 use crate::manifest::{EntryKind, Manifest, ManifestEntry};
-use crate::mbr::read_partition;
+use crate::mbr::{Partition, read_partition};
 use crate::writer::check_name;
 
 /// Written last, so a backup folder without it is an unfinished copy.
@@ -37,37 +37,156 @@ pub struct SavedBackup {
     pub files: usize,
 }
 
+/// The FAT32 volume a unit could have written its backup to: the first MBR
+/// partition, or the whole card when it has no partition table. `None` when
+/// sector 0 holds neither, as on a blank card or one with exFAT, NTFS or
+/// GPT, or when the partition holds FAT12/16, which no unit writes a backup
+/// to; mounted volumes of those kinds are checked before the drive is
+/// unmounted. The volume is only read.
+fn backup_volume<D: BlockDevice>(
+    device: &mut D,
+) -> Result<Option<Volume<ReadOnly<&mut D>>>, MediaError> {
+    let partition = match read_partition(device) {
+        Ok(partition) => partition,
+        Err(MediaError::NoPartition) => match superfloppy(device)? {
+            Some(partition) => partition,
+            None => return Ok(None),
+        },
+        Err(e) => return Err(e),
+    };
+    let fs_info = fs_info_range(device, &partition)?;
+    match open_volume_for_reading(ReadOnly { device, fs_info }, &partition) {
+        Ok(volume) => Ok(Some(volume)),
+        Err(MediaError::NotFat32) => Ok(None),
+        Err(e) => Err(e),
+    }
+}
+
+/// Byte range of the FSInfo structure of a FAT32 boot sector, if it has one.
+fn fs_info_range<D: BlockDevice>(
+    device: &mut D,
+    partition: &Partition,
+) -> Result<Option<(u64, u64)>, MediaError> {
+    let mut boot = vec![0u8; partition.sector_size.max(512) as usize];
+    device.read_at(partition.offset(), &mut boot)?;
+    if &boot[82..90] != b"FAT32   " {
+        return Ok(None);
+    }
+    let bytes_per_sector = u64::from(u16::from_le_bytes([boot[11], boot[12]]));
+    let sector = u64::from(u16::from_le_bytes([boot[48], boot[49]]));
+    if bytes_per_sector < 512 || sector == 0 || sector == 0xFFFF {
+        return Ok(None);
+    }
+    let start = partition.offset() + sector * bytes_per_sector;
+    Ok(Some((start, start + FS_INFO.len() as u64)))
+}
+
+/// FSInfo with valid signatures and the free count and next free cluster
+/// marked unknown.
+const FS_INFO: [u8; 512] = {
+    let mut sector = [0u8; 512];
+    let lead = 0x4161_5252u32.to_le_bytes();
+    let structure = 0x6141_7272u32.to_le_bytes();
+    let trail = 0xAA55_0000u32.to_le_bytes();
+    let mut i = 0;
+    while i < 4 {
+        sector[i] = lead[i];
+        sector[484 + i] = structure[i];
+        sector[488 + i] = 0xFF;
+        sector[492 + i] = 0xFF;
+        sector[508 + i] = trail[i];
+        i += 1;
+    }
+    sector
+};
+
+/// The device as the backup checks see it: writes are refused, and the
+/// FSInfo sector reads as a valid one. Some formatters (dashcams among them)
+/// leave it without the signatures the FAT parser insists on, although the
+/// volume itself reads fine; nothing here uses the free-space hints it holds.
+struct ReadOnly<D> {
+    device: D,
+    fs_info: Option<(u64, u64)>,
+}
+
+impl<D: BlockDevice> BlockDevice for ReadOnly<D> {
+    fn sector_size(&self) -> u32 {
+        self.device.sector_size()
+    }
+    fn len(&self) -> u64 {
+        self.device.len()
+    }
+    fn read_at(&mut self, offset: u64, buf: &mut [u8]) -> io::Result<()> {
+        self.device.read_at(offset, buf)?;
+        if let Some((start, end)) = self.fs_info {
+            let from = start.max(offset);
+            let to = end.min(offset + buf.len() as u64);
+            for at in from..to {
+                buf[(at - offset) as usize] = FS_INFO[(at - start) as usize];
+            }
+        }
+        Ok(())
+    }
+    fn write_at(&mut self, _: u64, _: &[u8]) -> io::Result<()> {
+        Err(io::Error::new(
+            io::ErrorKind::PermissionDenied,
+            "the backup check only reads",
+        ))
+    }
+    fn flush(&mut self) -> io::Result<()> {
+        Ok(())
+    }
+}
+
+/// Some cameras and formatters put FAT32 on the whole card, boot sector in
+/// sector 0, with no partition table.
+fn superfloppy<D: BlockDevice>(device: &mut D) -> Result<Option<Partition>, MediaError> {
+    let sector_size = device.sector_size();
+    let mut sector0 = vec![0u8; sector_size as usize];
+    device.read_at(0, &mut sector0)?;
+    let fat32 = sector0.len() >= 512
+        && sector0[510..512] == [0x55, 0xAA]
+        && &sector0[82..90] == b"FAT32   ";
+    if !fat32 {
+        return Ok(None);
+    }
+    let sectors = device.len() / u64::from(sector_size);
+    Ok(Some(Partition {
+        first_lba: 0,
+        sectors: u32::try_from(sectors).unwrap_or(u32::MAX),
+        sector_size,
+    }))
+}
+
 /// The markers present on the device, spelled as on the volume. A device
-/// without a readable FAT32 volume has no backup this app could save, so it
-/// yields an empty list rather than an error.
+/// without a FAT32 volume has no backup this app could save, so it yields an
+/// empty list; a FAT32 volume that cannot be read is an error.
 pub fn find_backups<D: BlockDevice>(
     mut device: D,
     markers: &[String],
 ) -> Result<Vec<String>, MediaError> {
     let markers = normalize(markers)?;
-    let Ok(partition) = read_partition(&mut device) else {
-        return Ok(Vec::new());
-    };
-    let Ok(volume) = open_volume(&mut device, &partition) else {
-        return Ok(Vec::new());
-    };
-    found(&volume, &markers)
+    match backup_volume(&mut device)? {
+        Some(volume) => found(&volume, &markers),
+        None => Ok(Vec::new()),
+    }
 }
 
 /// Refuses a format while the device holds a backup that `saved` (a folder
 /// made by [`save_backup`]) does not hold byte for byte. The saved copy is
 /// hashed again here, so a copy damaged or edited since does not count.
+/// A FAT32 volume that cannot be read is refused too, so a damaged toolbox
+/// card is never taken for one without a backup.
 pub fn check_backup_saved<D: BlockDevice>(
     mut device: D,
     markers: &[String],
     saved: Option<&Path>,
 ) -> Result<(), MediaError> {
     let markers = normalize(markers)?;
-    let Ok(partition) = read_partition(&mut device) else {
-        return Ok(());
-    };
-    let Ok(volume) = open_volume(&mut device, &partition) else {
-        return Ok(());
+    let volume = match backup_volume(&mut device) {
+        Ok(Some(volume)) => volume,
+        Ok(None) => return Ok(()),
+        Err(e) => return Err(MediaError::BackupUnchecked(e.to_string())),
     };
     let found = found(&volume, &markers)?;
     if found.is_empty() {
@@ -100,8 +219,7 @@ pub fn save_backup<D: BlockDevice>(
     destination: &Path,
 ) -> Result<Manifest, MediaError> {
     let markers = normalize(markers)?;
-    let partition = read_partition(&mut device)?;
-    let volume = open_volume(&mut device, &partition)?;
+    let volume = backup_volume(&mut device)?.ok_or(MediaError::NoPartition)?;
     let found = found(&volume, &markers)?;
     if found.is_empty() {
         return Ok(Manifest::default());
@@ -301,7 +419,37 @@ fn found<D: BlockDevice>(
             out.push(path);
         }
     }
-    Ok(drop_nested(out))
+    let mut kept = Vec::new();
+    for path in drop_nested(out) {
+        let mut bytes = 0;
+        walk_found(volume, std::slice::from_ref(&path), &mut |_, entry| {
+            if !entry.is_dir() {
+                bytes += entry.len();
+            }
+            Ok(())
+        })?;
+        if bytes > 0 {
+            kept.push(path);
+        }
+    }
+    Ok(kept)
+}
+
+/// A fresh M.I.B. card ships `backup/` with two empty placeholder files and
+/// no unit data, so a marker holding no bytes has nothing to save.
+fn holds_data(path: &Path) -> Result<bool, MediaError> {
+    let meta = fs::symlink_metadata(path)?;
+    if meta.is_file() {
+        return Ok(meta.len() > 0);
+    }
+    if meta.is_dir() {
+        for entry in fs::read_dir(path)? {
+            if holds_data(&entry?.path())? {
+                return Ok(true);
+            }
+        }
+    }
+    Ok(false)
 }
 
 fn drop_nested(mut out: Vec<String>) -> Vec<String> {
@@ -376,8 +524,7 @@ fn found_mounted(root: &Path, markers: &[String]) -> Result<Vec<String>, MediaEr
             dir = dir.join(&name);
             spelled.push(name);
         }
-        let meta = fs::symlink_metadata(&dir)?;
-        if meta.is_dir() || meta.is_file() {
+        if holds_data(&dir)? {
             out.push(spelled.join("/"));
         }
     }
@@ -622,7 +769,7 @@ fn stream(
 mod tests {
     use super::*;
     use crate::block::MemoryDevice;
-    use crate::fat::{FormatOptions, VolumeLabel, format_fat32};
+    use crate::fat::{FormatOptions, VolumeLabel, format_fat32, open_volume};
     use crate::mbr::write_partition_table;
     use std::time::Duration;
 
@@ -678,12 +825,159 @@ mod tests {
     }
 
     #[test]
+    fn a_fresh_toolbox_placeholder_is_not_a_backup() {
+        let markers = vec!["backup".to_owned()];
+        let placeholder: [(&str, &[u8]); 2] = [
+            ("backup/Backups are stored here", b""),
+            ("backup/logs/Logs are stored here", b""),
+        ];
+        let fresh = || card(&placeholder, &["backup", "backup/logs"]);
+        assert!(find_backups(fresh(), &markers).unwrap().is_empty());
+        check_backup_saved(fresh(), &markers, None).unwrap();
+        let dir = tempfile::tempdir().unwrap();
+        assert!(
+            save_backup(fresh(), &markers, &dir.path().join("copy"))
+                .unwrap()
+                .entries
+                .is_empty()
+        );
+        assert!(!dir.path().join("copy").exists());
+
+        let mut used = placeholder.to_vec();
+        used.push(("backup/logs/mib.log", b"log"));
+        let used = card(&used, &["backup", "backup/logs"]);
+        assert_eq!(find_backups(used, &markers).unwrap(), ["backup"]);
+
+        let mounted = tempfile::tempdir().unwrap();
+        let root = mounted.path();
+        fs::create_dir_all(root.join("backup/logs")).unwrap();
+        for (path, _) in placeholder {
+            File::create(root.join(path)).unwrap();
+        }
+        assert!(find_backups_mounted(root, &markers).unwrap().is_empty());
+        check_backup_saved_mounted(root, &markers, None).unwrap();
+        fs::write(root.join("backup/logs/mib.log"), "log").unwrap();
+        assert_eq!(find_backups_mounted(root, &markers).unwrap(), ["backup"]);
+    }
+
+    #[test]
     fn cards_without_markers_or_fat32_have_no_backup() {
         let plain = card(&[("toolbox.sh", b"x")], &["Dumps"]);
         assert!(find_backups(plain, &markers()).unwrap().is_empty());
         let blank = MemoryDevice::new(64 * MIB, 512).unwrap();
         assert!(find_backups(blank, &markers()).unwrap().is_empty());
         check_backup_saved(MemoryDevice::new(64 * MIB, 512).unwrap(), &markers(), None).unwrap();
+    }
+
+    #[test]
+    fn a_backup_on_a_card_without_a_partition_table_is_found() {
+        let mut device = MemoryDevice::new(128 * MIB, 512).unwrap();
+        let whole = Partition {
+            first_lba: 0,
+            sectors: (128 * MIB / 512) as u32,
+            sector_size: 512,
+        };
+        let mut options = FormatOptions::new(VolumeLabel::new("TOOLBOX").unwrap(), 7);
+        options.cluster_size = 512;
+        format_fat32(&mut device, &whole, &options).unwrap();
+        {
+            let volume = open_volume(&mut device, &whole).unwrap();
+            let root = volume.root_dir();
+            root.create_dir("Dumps").unwrap();
+            root.create_file("Dumps/eeprom.bin")
+                .unwrap()
+                .write_all(&[0xEE; 4096])
+                .unwrap();
+            drop(root);
+            volume.unmount().unwrap();
+        }
+        assert_eq!(
+            find_backups(&mut device, &markers()).unwrap(),
+            ["Dumps/eeprom.bin"]
+        );
+        let err = check_backup_saved(&mut device, &markers(), None).unwrap_err();
+        assert_eq!(err.code(), "backup_not_saved");
+    }
+
+    struct Unreadable;
+
+    impl BlockDevice for Unreadable {
+        fn sector_size(&self) -> u32 {
+            512
+        }
+        fn len(&self) -> u64 {
+            64 * MIB
+        }
+        fn read_at(&mut self, _: u64, _: &mut [u8]) -> io::Result<()> {
+            Err(io::Error::other("the card was pulled"))
+        }
+        fn write_at(&mut self, _: u64, _: &[u8]) -> io::Result<()> {
+            Err(io::Error::other("the card was pulled"))
+        }
+        fn flush(&mut self) -> io::Result<()> {
+            Ok(())
+        }
+    }
+
+    #[test]
+    fn a_card_that_cannot_be_read_is_not_formatted() {
+        let err = check_backup_saved(Unreadable, &markers(), None).unwrap_err();
+        assert_eq!(err.code(), "backup_unchecked");
+
+        // The partition table promises FAT32, but the volume is damaged.
+        let mut damaged = MemoryDevice::new(64 * MIB, 512).unwrap();
+        write_partition_table(&mut damaged, [1, 2, 3, 4]).unwrap();
+        let err = check_backup_saved(&mut damaged, &markers(), None).unwrap_err();
+        assert_eq!(err.code(), "backup_unchecked");
+        assert!(find_backups(&mut damaged, &markers()).is_err());
+    }
+
+    #[test]
+    fn a_backup_behind_a_bad_fs_info_sector_is_still_checked() {
+        let mut device = backup_card();
+        let partition = read_partition(&mut device).unwrap();
+        let (start, _) = fs_info_range(&mut device, &partition).unwrap().unwrap();
+        device.write_at(start, &[0u8; 512]).unwrap();
+        assert!(open_volume(&mut device, &partition).is_err());
+        assert_eq!(
+            find_backups(&mut device, &markers()).unwrap(),
+            ["Dumps/eeprom.bin", "unitbackup"]
+        );
+        let err = check_backup_saved(&mut device, &markers(), None).unwrap_err();
+        assert_eq!(err.code(), "backup_not_saved");
+
+        // Nothing is written back to the card.
+        let mut sector = [0xA5u8; 512];
+        device.read_at(start, &mut sector).unwrap();
+        assert_eq!(sector, [0u8; 512]);
+
+        let mut plain = card(&[("toolbox.sh", b"x")], &["Dumps"]);
+        let partition = read_partition(&mut plain).unwrap();
+        let (start, _) = fs_info_range(&mut plain, &partition).unwrap().unwrap();
+        plain.write_at(start, &[0u8; 512]).unwrap();
+        check_backup_saved(&mut plain, &markers(), None).unwrap();
+    }
+
+    #[test]
+    fn fat16_in_a_fat32_partition_holds_no_backup() {
+        use crate::aligned::{Aligned, DeviceRange};
+        use fatfs::{FatType, FormatVolumeOptions, StdIoWrapper};
+
+        let mut device = MemoryDevice::new(64 * MIB, 512).unwrap();
+        let partition = write_partition_table(&mut device, [1, 2, 3, 4]).unwrap();
+        let range = DeviceRange::new(
+            Aligned::new(&mut device),
+            partition.offset(),
+            partition.len(),
+        )
+        .unwrap();
+        fatfs::format_volume(
+            &mut StdIoWrapper::new(range),
+            FormatVolumeOptions::new().fat_type(FatType::Fat16),
+        )
+        .unwrap();
+        check_backup_saved(&mut device, &markers(), None).unwrap();
+        assert!(find_backups(&mut device, &markers()).unwrap().is_empty());
     }
 
     #[test]

@@ -7,14 +7,25 @@
 use std::path::{Path, PathBuf};
 
 use vagflash_media::{
-    DriveInfo, TreeTarget, VolumeLabel, check_backup_saved_mounted, copy_tree, hash_tree,
-    plan_tree_for, sweep_junk, verify_tree,
+    DriveInfo, TreeTarget, VolumeLabel, copy_tree, hash_tree, plan_tree_for, sweep_junk,
+    verify_tree,
 };
 
-use crate::job::{Job, JobError, JobReport, Operation, Stage, check_manifest};
+use crate::job::{
+    Job, JobError, JobReport, Operation, Stage, check_manifest, check_mounted_backups,
+};
 
 /// The OS side of an exFAT job.
 pub trait ExfatHost {
+    /// Checks a drive with no mounted volume for a toolbox backup before
+    /// [`erase`](Self::erase), refusing what it cannot read. Without it an
+    /// unmounted toolbox card would be erased unchecked.
+    fn check_unmounted_backup(
+        &mut self,
+        markers: &[String],
+        saved: Option<&Path>,
+    ) -> Result<(), JobError>;
+
     /// Replaces everything on the drive with one exFAT partition labelled
     /// `label` and returns where it is mounted.
     fn erase(&mut self, label: &str) -> Result<PathBuf, JobError>;
@@ -51,8 +62,10 @@ pub fn run_exfat(
     VolumeLabel::new(label)?;
     let plan = plan_tree_for(&job.staging, TreeTarget::Exfat)?;
     check_manifest(&hash_tree(&plan)?, job)?;
-    for mount in &drive.mount_points {
-        check_backup_saved_mounted(Path::new(mount), backup_markers, saved_backup.as_deref())?;
+    if drive.mount_points.is_empty() {
+        host.check_unmounted_backup(backup_markers, saved_backup.as_deref())?;
+    } else {
+        check_mounted_backups(job, drive)?;
     }
     progress(Stage::Prepare, 1, 1);
 
@@ -113,6 +126,17 @@ mod tests {
     }
 
     impl ExfatHost for FolderHost {
+        // The folder stands in for the raw device.
+        fn check_unmounted_backup(
+            &mut self,
+            markers: &[String],
+            saved: Option<&Path>,
+        ) -> Result<(), JobError> {
+            self.log.push("check_unmounted");
+            vagflash_media::check_backup_saved_mounted(&self.root, markers, saved)?;
+            Ok(())
+        }
+
         fn erase(&mut self, label: &str) -> Result<PathBuf, JobError> {
             self.log.push("erase");
             fs::remove_dir_all(&self.root)?;
@@ -153,7 +177,7 @@ mod tests {
         Job {
             target: Target::of(&stick()),
             operation: Operation::FormatExfat {
-                label: "VAGFIX_MAP".into(),
+                label: "VFLASH_MAP".into(),
                 backup_markers: markers.iter().map(|m| (*m).to_owned()).collect(),
                 saved_backup: saved,
             },
@@ -185,7 +209,7 @@ mod tests {
         .unwrap();
         assert!(report.verify.is_clean(), "{:?}", report.verify);
         assert!(report.ejected);
-        assert_eq!(host.erased.as_deref(), Some("VAGFIX_MAP"));
+        assert_eq!(host.erased.as_deref(), Some("VFLASH_MAP"));
         assert_eq!(host.log, ["erase", "quiet", "remount", "eject"]);
         assert!(!volume.path().join("old.txt").exists());
         assert!(!volume.path().join(".fseventsd").exists());
@@ -252,6 +276,28 @@ mod tests {
         .unwrap_err();
         assert_eq!(err.code(), "backup_not_saved");
         assert!(host.log.is_empty());
+        assert!(card.path().join("backup/MU1234/ifs.bin").exists());
+    }
+
+    #[test]
+    fn a_card_with_no_mounted_volume_is_read_before_the_erase() {
+        let staging = staging();
+        let card = tempfile::tempdir().unwrap();
+        put(card.path(), "backup/MU1234/ifs.bin", b"unit");
+        let drive = DriveInfo {
+            mount_points: Vec::new(),
+            ..stick()
+        };
+        let mut host = FolderHost::new(card.path());
+        let err = run_exfat(
+            &job(staging.path(), &["backup"], None),
+            &drive,
+            &mut host,
+            &mut |_, _, _| {},
+        )
+        .unwrap_err();
+        assert_eq!(err.code(), "backup_not_saved");
+        assert_eq!(host.log, ["check_unmounted"]);
         assert!(card.path().join("backup/MU1234/ifs.bin").exists());
     }
 

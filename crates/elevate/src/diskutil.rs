@@ -5,6 +5,7 @@ use std::path::{Path, PathBuf};
 use std::process::Command;
 
 use serde::Deserialize;
+use vagflash_media::{MediaError, check_backup_saved_mounted};
 
 use crate::exfat::ExfatHost;
 use crate::job::JobError;
@@ -28,6 +29,10 @@ struct Entry {
 struct Info {
     #[serde(default)]
     mount_point: Option<String>,
+    #[serde(default)]
+    content: Option<String>,
+    #[serde(default)]
+    filesystem_type: Option<String>,
 }
 
 fn run(args: &[&str]) -> Result<Vec<u8>, JobError> {
@@ -75,6 +80,83 @@ fn mount_point(info: &Info) -> Option<PathBuf> {
         .map(PathBuf::from)
 }
 
+/// The partitions of `disk`, or the disk itself when it has no partition
+/// table.
+fn volume_ids(list: &List, disk: &str) -> Result<Vec<String>, JobError> {
+    let entry = list
+        .all_disks_and_partitions
+        .iter()
+        .find(|e| e.device_identifier == disk)
+        .ok_or_else(|| JobError::OsFormat(format!("{disk} is not listed")))?;
+    if entry.partitions.is_empty() {
+        return Ok(vec![disk.to_owned()]);
+    }
+    Ok(entry
+        .partitions
+        .iter()
+        .map(|p| p.device_identifier.clone())
+        .collect())
+}
+
+/// Partitions that never carry a volume a unit could write to: EFI and
+/// Microsoft Reserved on GPT disks, Apple boot and recovery helpers, and the
+/// APFS container, whose volumes live on a separate synthesized disk. The
+/// units read FAT32 and exFAT only.
+const NO_UNIT_VOLUME: &[&str] = &[
+    "EFI",
+    "Microsoft Reserved",
+    "Apple_APFS",
+    "Apple_APFS_ISC",
+    "Apple_APFS_Recovery",
+    "Apple_Boot",
+    "Apple_KernelCoreDump",
+];
+
+/// What `Content` says for a whole disk that holds only a partition table,
+/// or nothing at all.
+const NO_FILESYSTEM: &[&str] = &[
+    "",
+    "FDisk_partition_scheme",
+    "GUID_partition_scheme",
+    "Apple_partition_scheme",
+];
+
+/// Checks the mounted volumes for a toolbox backup. A volume macOS cannot
+/// mount cannot be read, so the erase is refused, unless it is a helper
+/// partition no unit writes to, or a whole disk diskutil finds no filesystem
+/// on. A card without a partition table that holds a FAT volume too damaged
+/// to mount still shows its content type here, so it is refused.
+fn check_volumes(
+    volumes: &[(String, Info)],
+    disk: &str,
+    markers: &[String],
+    saved: Option<&Path>,
+) -> Result<(), JobError> {
+    let mut unreadable = Vec::new();
+    for (id, info) in volumes {
+        let content = info.content.as_deref().unwrap_or_default();
+        let blank = || {
+            NO_FILESYSTEM.contains(&content)
+                && info
+                    .filesystem_type
+                    .as_deref()
+                    .unwrap_or_default()
+                    .is_empty()
+        };
+        match mount_point(info) {
+            Some(root) => check_backup_saved_mounted(&root, markers, saved)?,
+            None if NO_UNIT_VOLUME.contains(&content) => {}
+            None if id == disk && blank() => {}
+            None => unreadable.push(id.as_str()),
+        }
+    }
+    if unreadable.is_empty() {
+        Ok(())
+    } else {
+        Err(MediaError::BackupUnchecked(format!("{} did not mount", unreadable.join(", "))).into())
+    }
+}
+
 pub(crate) struct Diskutil {
     disk: String,
     partition: Option<String>,
@@ -101,6 +183,23 @@ impl Diskutil {
 }
 
 impl ExfatHost for Diskutil {
+    fn check_unmounted_backup(
+        &mut self,
+        markers: &[String],
+        saved: Option<&Path>,
+    ) -> Result<(), JobError> {
+        // Volumes the user unmounted come back so they can be read. This
+        // fails on a disk with nothing to mount, which the listing then shows.
+        let _ = run(&["mountDisk", &self.disk]);
+        let list: List = parse(&run(&["list", "-plist", &self.disk])?)?;
+        let mut volumes = Vec::new();
+        for id in volume_ids(&list, &self.disk)? {
+            let info: Info = parse(&run(&["info", "-plist", &id])?)?;
+            volumes.push((id, info));
+        }
+        check_volumes(&volumes, &self.disk, markers, saved)
+    }
+
     fn erase(&mut self, label: &str) -> Result<PathBuf, JobError> {
         // MBR, not GPT: car units read the first MBR partition.
         run(&["eraseDisk", "ExFAT", label, "MBR", &self.disk])?;
@@ -151,7 +250,7 @@ mod tests {
   <key>Partitions</key><array><dict>
     <key>Content</key><string>Windows_NT</string>
     <key>DeviceIdentifier</key><string>disk4s1</string>
-    <key>VolumeName</key><string>VAGFIX_MAP</string>
+    <key>VolumeName</key><string>VFLASH_MAP</string>
   </dict></array>
 </dict></array>
 </dict></plist>"#;
@@ -167,13 +266,89 @@ mod tests {
     fn an_empty_mount_point_means_not_mounted() {
         let info = |m: &str| Info {
             mount_point: Some(m.into()),
+            content: None,
+            filesystem_type: None,
         };
         assert_eq!(
-            mount_point(&info("/Volumes/VAGFIX_MAP")),
-            Some(PathBuf::from("/Volumes/VAGFIX_MAP"))
+            mount_point(&info("/Volumes/VFLASH_MAP")),
+            Some(PathBuf::from("/Volumes/VFLASH_MAP"))
         );
         assert_eq!(mount_point(&info("")), None);
-        assert_eq!(mount_point(&Info { mount_point: None }), None);
+        let unmounted = Info {
+            mount_point: None,
+            content: None,
+            filesystem_type: None,
+        };
+        assert_eq!(mount_point(&unmounted), None);
+    }
+
+    #[test]
+    fn volumes_are_the_partitions_or_the_whole_disk() {
+        let list: List = parse(LIST.as_bytes()).unwrap();
+        assert_eq!(volume_ids(&list, "disk4").unwrap(), ["disk4s1"]);
+        let bare = List {
+            all_disks_and_partitions: vec![Entry {
+                device_identifier: "disk5".into(),
+                partitions: Vec::new(),
+            }],
+        };
+        assert_eq!(volume_ids(&bare, "disk5").unwrap(), ["disk5"]);
+        assert!(volume_ids(&bare, "disk6").is_err());
+    }
+
+    #[test]
+    fn an_unmounted_card_is_erased_only_after_its_volumes_are_read() {
+        let card = tempfile::tempdir().unwrap();
+        std::fs::create_dir_all(card.path().join("backup/MU1234")).unwrap();
+        std::fs::write(card.path().join("backup/MU1234/ifs.bin"), b"unit").unwrap();
+        let markers = vec!["backup".to_owned()];
+        let volume = |id: &str, mount: Option<&Path>, content: &str| {
+            (
+                id.to_owned(),
+                Info {
+                    mount_point: mount.map(|m| m.to_string_lossy().into_owned()),
+                    content: Some(content.to_owned()),
+                    filesystem_type: None,
+                },
+            )
+        };
+
+        let toolbox = [volume("disk4s1", Some(card.path()), "DOS_FAT_32")];
+        let err = check_volumes(&toolbox, "disk4", &markers, None).unwrap_err();
+        assert_eq!(err.code(), "backup_not_saved");
+
+        let empty = tempfile::tempdir().unwrap();
+        let gpt = [
+            volume("disk4s1", None, "EFI"),
+            volume("disk4s2", Some(empty.path()), "Microsoft Basic Data"),
+        ];
+        check_volumes(&gpt, "disk4", &markers, None).unwrap();
+
+        let unreadable = [volume("disk4s1", None, "Linux")];
+        let err = check_volumes(&unreadable, "disk4", &markers, None).unwrap_err();
+        assert_eq!(err.code(), "backup_unchecked");
+
+        let blank = [volume("disk4", None, "")];
+        check_volumes(&blank, "disk4", &markers, None).unwrap();
+        let empty_table = [volume("disk4", None, "FDisk_partition_scheme")];
+        check_volumes(&empty_table, "disk4", &markers, None).unwrap();
+
+        // A FAT32 card without a partition table that macOS failed to mount.
+        let dirty = [volume("disk4", None, "DOS_FAT_32")];
+        let err = check_volumes(&dirty, "disk4", &markers, None).unwrap_err();
+        assert_eq!(err.code(), "backup_unchecked");
+        let mut detected = volume("disk4", None, "");
+        detected.1.filesystem_type = Some("msdos".into());
+        let err = check_volumes(&[detected], "disk4", &markers, None).unwrap_err();
+        assert_eq!(err.code(), "backup_unchecked");
+
+        let helpers = [
+            volume("disk4s1", None, "EFI"),
+            volume("disk4s2", None, "Microsoft Reserved"),
+            volume("disk4s3", None, "Apple_APFS"),
+            volume("disk4s4", Some(empty.path()), "Microsoft Basic Data"),
+        ];
+        check_volumes(&helpers, "disk4", &markers, None).unwrap();
     }
 
     /// The whole exFAT path through the real diskutil on a disk image: erase,
@@ -243,7 +418,7 @@ mod tests {
             let job = Job {
                 target: Target::of(&drive),
                 operation: Operation::FormatExfat {
-                    label: "VAGFIX_MAP".into(),
+                    label: "VFLASH_MAP".into(),
                     backup_markers: Vec::new(),
                     saved_backup: None,
                 },

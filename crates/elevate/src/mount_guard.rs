@@ -251,10 +251,26 @@ impl MountGuard {
 
     /// Ejects the disk. Close every descriptor to it first.
     pub(crate) fn eject(&self) -> Result<(), String> {
-        self.call(|disk, callback, context| {
+        let first = self.call(|disk, callback, context| {
             // SAFETY: as in `unmount`.
             unsafe { DADiskEject(disk, DA_DISK_EJECT_OPTION_DEFAULT, callback, context) }
-        })
+        });
+        let Err(first) = first else { return Ok(()) };
+        // The same FSKit refusal as in `unmount`. A card left attached is
+        // mounted by macOS once the guard is dropped, and gets .fseventsd and
+        // .Spotlight-V100 written onto it.
+        let whole = self.whole.to_string_lossy();
+        match std::process::Command::new("/usr/sbin/diskutil")
+            .args(["eject", &whole])
+            .output()
+        {
+            Ok(out) if out.status.success() => Ok(()),
+            Ok(out) => Err(format!(
+                "{first}; diskutil: {}",
+                String::from_utf8_lossy(&out.stderr).trim()
+            )),
+            Err(e) => Err(format!("{first}; diskutil: {e}")),
+        }
     }
 
     fn call(&self, start: impl FnOnce(DADiskRef, DiskCallback, *mut c_void)) -> Result<(), String> {

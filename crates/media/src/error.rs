@@ -58,6 +58,8 @@ pub enum MediaError {
     BackupNotSaved { found: Vec<String> },
     #[error("the saved backup does not match what was read from the drive")]
     BackupCopyMismatch,
+    #[error("the drive could not be checked for a unit backup: {0}")]
+    BackupUnchecked(String),
     #[error("backup marker {marker:?}: {reason}")]
     InvalidMarker { marker: String, reason: NameError },
     #[error("{0:?} is not a valid car id")]
@@ -125,6 +127,7 @@ impl MediaError {
             MediaError::Occupied { .. } => "volume_occupied",
             MediaError::BackupNotSaved { .. } => "backup_not_saved",
             MediaError::BackupCopyMismatch => "backup_copy_mismatch",
+            MediaError::BackupUnchecked(_) => "backup_unchecked",
             MediaError::InvalidMarker { .. } => "invalid_backup_marker",
             MediaError::InvalidCarId(_) => "invalid_car_id",
             MediaError::FakeCapacity { .. } => "fake_capacity",

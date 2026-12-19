@@ -1,12 +1,12 @@
 use std::collections::BTreeMap;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 use serde::{Deserialize, Serialize};
 use vagflash_media::{
     BlockDevice, CapacityReport, DriveInfo, FormatOptions, Manifest, MediaError, VerifyReport,
-    VolumeIdentity, VolumeLabel, check_backup_saved, check_capacity, check_format, clean_volume,
-    format_fat32, hash_tree, is_target, open_volume, plan_partition, plan_tree, read_identity,
-    save_backup, verify_volume, write_partition_table, write_tree,
+    VolumeIdentity, VolumeLabel, check_backup_saved, check_backup_saved_mounted, check_capacity,
+    check_format, clean_volume, format_fat32, hash_tree, is_target, open_volume, plan_partition,
+    plan_tree, read_identity, save_backup, verify_volume, write_partition_table, write_tree,
 };
 
 /// Everything the writer needs, sent from the app to the privileged side.
@@ -85,6 +85,15 @@ pub enum Operation {
         #[serde(default)]
         saved_backup: Option<PathBuf>,
     },
+}
+
+impl Operation {
+    /// Whether the job changes the drive. Read-only jobs come right before a
+    /// write, so the drive must stay attached: a card ejected from a built-in
+    /// reader comes back only when it is pulled out and inserted again.
+    pub fn writes(&self) -> bool {
+        !matches!(self, Self::SaveBackup { .. } | Self::ReadIdentity)
+    }
 }
 
 /// [`VolumeIdentity`] as it crosses the process boundary.
@@ -207,6 +216,29 @@ pub fn validate<'a>(job: &Job, drives: &'a [DriveInfo]) -> Result<&'a DriveInfo,
         return Err(JobError::DriveChanged { field });
     }
     Ok(drive)
+}
+
+/// Checks every volume the OS has mounted from `drive` for a toolbox backup
+/// before a format unmounts or erases it. The raw check in [`run_on_device`]
+/// reads only FAT32; this one also covers exFAT, NTFS and GPT cards.
+pub(crate) fn check_mounted_backups(job: &Job, drive: &DriveInfo) -> Result<(), JobError> {
+    let (Operation::Format {
+        backup_markers,
+        saved_backup,
+        ..
+    }
+    | Operation::FormatExfat {
+        backup_markers,
+        saved_backup,
+        ..
+    }) = &job.operation
+    else {
+        return Ok(());
+    };
+    for mount in &drive.mount_points {
+        check_backup_saved_mounted(Path::new(mount), backup_markers, saved_backup.as_deref())?;
+    }
+    Ok(())
 }
 
 /// Per-job salt for the capacity patterns, so blocks left on a card by an
@@ -468,6 +500,27 @@ pub(crate) mod tests {
                 "{drive:?}"
             );
         }
+    }
+
+    #[test]
+    fn only_writing_jobs_eject() {
+        let save = Operation::SaveBackup {
+            markers: vec!["backup".into()],
+            destination: PathBuf::from("copy"),
+        };
+        assert!(!save.writes());
+        assert!(!Operation::ReadIdentity.writes());
+        let clean = Operation::Clean {
+            label: "VFLASH".into(),
+            volume_size: 1,
+            remove: Vec::new(),
+        };
+        let exfat = Operation::FormatExfat {
+            label: "VFLASH".into(),
+            backup_markers: Vec::new(),
+            saved_backup: None,
+        };
+        assert!(clean.writes() && exfat.writes());
     }
 
     #[test]

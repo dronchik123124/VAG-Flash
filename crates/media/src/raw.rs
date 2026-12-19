@@ -117,6 +117,14 @@ impl BlockDevice for RawDevice {
     }
 }
 
+/// Writes out what Windows has cached for the volume mounted at `root`
+/// (such as `E:\`) and dismounts it, so the next read comes from the drive
+/// rather than from memory. Windows mounts it again on the next access.
+#[cfg(windows)]
+pub fn flush_and_dismount(root: &str) -> io::Result<()> {
+    win::flush_and_dismount(&format!(r"\\.\{}", root.trim_end_matches('\\')))
+}
+
 #[cfg(windows)]
 mod win {
     use std::ffi::c_void;
@@ -146,6 +154,25 @@ mod win {
     }
 
     pub(super) fn lock_and_dismount(volume: &str) -> io::Result<File> {
+        let file = open_volume(volume)?;
+        let handle = HANDLE(file.as_raw_handle());
+        control(handle, FSCTL_LOCK_VOLUME, None)?;
+        control(handle, FSCTL_DISMOUNT_VOLUME, None)?;
+        Ok(file)
+    }
+
+    pub(super) fn flush_and_dismount(volume: &str) -> io::Result<()> {
+        let file = open_volume(volume)?;
+        // FlushFileBuffers on a volume handle writes out the whole volume.
+        file.sync_all()?;
+        let handle = HANDLE(file.as_raw_handle());
+        // Explorer or the indexer holding a file open makes the lock fail;
+        // the dismount goes ahead anyway and invalidates their handles.
+        let _ = control(handle, FSCTL_LOCK_VOLUME, None);
+        control(handle, FSCTL_DISMOUNT_VOLUME, None)
+    }
+
+    fn open_volume(volume: &str) -> io::Result<File> {
         let path = crate::drives::win::ffi::volume_device(volume);
         // SAFETY: `path` is NUL-terminated and outlives the call.
         let handle = unsafe {
@@ -161,11 +188,7 @@ mod win {
         }
         .map_err(io::Error::other)?;
         // SAFETY: the handle was just opened and is owned by nothing else.
-        let file = unsafe { File::from_raw_handle(handle.0) };
-        let handle = HANDLE(file.as_raw_handle());
-        control(handle, FSCTL_LOCK_VOLUME, None)?;
-        control(handle, FSCTL_DISMOUNT_VOLUME, None)?;
-        Ok(file)
+        Ok(unsafe { File::from_raw_handle(handle.0) })
     }
 
     pub(super) fn size(file: &File) -> io::Result<(u32, u64)> {
