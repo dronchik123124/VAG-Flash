@@ -1,0 +1,56 @@
+name: Verify desktop update
+on:
+  workflow_dispatch:
+    inputs:
+      previous:
+        description: Installed version without the v prefix
+        required: true
+      next:
+        description: Update version without the v prefix
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    env:
+      VAGFLASH_FROM: ${{ inputs.previous }}
+      VAGFLASH_TO: ${{ inputs.next }}
+      VAGFLASH_UPDATER_PUBLIC_KEY: ${{ vars.VAGFLASH_UPDATER_PUBLIC_KEY }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - run: rustup toolchain install
+      - uses: Swatinem/rust-cache@v2
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+      - run: cargo test --locked -p vagflash-app --lib updates::tests::development_build_starts_with_updates_disabled
+      - name: Fetch installers and signed artifacts
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          for version in "$VAGFLASH_FROM" "$VAGFLASH_TO"; do
+            [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || exit 1
+          done
+          gh release download "v$VAGFLASH_FROM" --dir "$RUNNER_TEMP/previous"
+          gh release download "v$VAGFLASH_TO" --dir "$RUNNER_TEMP/next"
+      - name: Install and update macOS app
+        if: runner.os == 'macOS'
+        env:
+          RUNNER_ENVIRONMENT: ${{ runner.environment }}
+        run: bash .github/test-macos.sh
+      - name: Install and update Windows app
+        if: runner.os == 'Windows'
+        env:
+          RUNNER_ENVIRONMENT: ${{ runner.environment }}
+        run: ./.github/test-windows.ps1

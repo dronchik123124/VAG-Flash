@@ -1,11 +1,12 @@
 {
   "$schema": "../ui/node_modules/@tauri-apps/cli/config.schema.json",
   "productName": "VAG Flash",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "identifier": "io.github.dronchik123124.vagflash",
   "plugins": {
     "updater": {
-      "pubkey": ""
+      "pubkey": "",
+      "requireSignedVersion": true
     }
   },
   "build": {

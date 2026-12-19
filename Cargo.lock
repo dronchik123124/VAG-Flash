@@ -6105,7 +6105,7 @@ dependencies = [
 
 [[package]]
 name = "vagflash-ai"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "eventsource-stream",
  "futures-util",
@@ -6118,7 +6118,7 @@ dependencies = [
 
 [[package]]
 name = "vagflash-app"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "apple-native-keyring-store",
  "base64 0.21.7",
@@ -6163,7 +6163,7 @@ dependencies = [
 
 [[package]]
 name = "vagflash-catalog"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "jsonschema",
  "minisign",
@@ -6182,7 +6182,7 @@ dependencies = [
 
 [[package]]
 name = "vagflash-content"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "calamine",
  "csv",
@@ -6201,7 +6201,7 @@ dependencies = [
 
 [[package]]
 name = "vagflash-core"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "insta",
  "proptest",
@@ -6213,7 +6213,7 @@ dependencies = [
 
 [[package]]
 name = "vagflash-elevate"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "libc",
  "plist",
@@ -6228,7 +6228,7 @@ dependencies = [
 
 [[package]]
 name = "vagflash-fetch"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "fs4",
  "httpdate",
@@ -6246,7 +6246,7 @@ dependencies = [
 
 [[package]]
 name = "vagflash-guide"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "serde",
  "thiserror 2.0.21",
@@ -6256,7 +6256,7 @@ dependencies = [
 
 [[package]]
 name = "vagflash-media"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "fatfs",
  "libc",
@@ -6273,7 +6273,7 @@ dependencies = [
 
 [[package]]
 name = "vagflash-verify"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "fs4",
  "sevenz-rust2",
@@ -7019,7 +7019,7 @@ dependencies = [
 
 [[package]]
 name = "xtask"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "anyhow",
  "clap",

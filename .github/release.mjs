@@ -3,6 +3,9 @@ import { readFileSync, writeFileSync, statSync } from 'node:fs';
 const { GITHUB_REF_NAME: tag, GITHUB_REPOSITORY: repo, VAGFLASH_UPDATER_PUBLIC_KEY: key } = process.env;
 const config = JSON.parse(readFileSync('app/src-tauri/tauri.conf.json', 'utf8'));
 if (tag !== 'v' + config.version) throw Error('Tag must match tauri.conf.json');
+const ui = JSON.parse(readFileSync('app/ui/package.json', 'utf8'));
+const rust = readFileSync('Cargo.toml', 'utf8').match(/^version = "([^"]+)"/m)?.[1];
+if (config.version !== ui.version || config.version !== rust) throw Error('Inconsistent desktop versions');
 if (process.argv[2] === 'configure') {
   const platform = process.platform === 'win32'
     ? JSON.parse(readFileSync('app/src-tauri/tauri.writer.conf.json', 'utf8')).bundle

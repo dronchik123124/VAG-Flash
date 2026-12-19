@@ -1,27 +1,38 @@
 use crate::{CommandError, CommandResult, drives::Exclusive};
 use std::time::Duration;
 use tauri::{AppHandle, Runtime};
-use tauri_plugin_updater::{Update, UpdaterExt};
+use tauri_plugin_updater::{Update, UpdaterBuilder, UpdaterExt};
+
+#[cfg(test)]
+mod tests;
 
 fn failed<T>(_: T) -> CommandError {
     CommandError::new("update_failed")
 }
 
-async fn latest<R: Runtime>(app: &AppHandle<R>) -> CommandResult<Option<Update>> {
-    let key = option_env!("VAGFLASH_UPDATER_PUBLIC_KEY")
+fn configured<R: Runtime>(
+    app: &AppHandle<R>,
+    key: Option<&str>,
+    endpoint: &str,
+) -> CommandResult<UpdaterBuilder> {
+    let key = key
         .map(str::trim)
         .filter(|key| !key.is_empty())
         .ok_or_else(|| CommandError::new("update_disabled"))?;
-    let endpoint = format!(
-        "{}/releases/latest/download/latest.json",
-        env!("CARGO_PKG_REPOSITORY")
-    );
-    let updater = app
+    Ok(app
         .updater_builder()
         .pubkey(key)
         .endpoints(vec![endpoint.parse().map_err(failed)?])
         .map_err(failed)?
-        .timeout(Duration::from_secs(30))
+        .timeout(Duration::from_secs(30)))
+}
+
+async fn latest<R: Runtime>(app: &AppHandle<R>) -> CommandResult<Option<Update>> {
+    let endpoint = format!(
+        "{}/releases/latest/download/latest.json",
+        env!("CARGO_PKG_REPOSITORY")
+    );
+    let updater = configured(app, option_env!("VAGFLASH_UPDATER_PUBLIC_KEY"), &endpoint)?
         .build()
         .map_err(failed)?;
     updater.check().await.map_err(failed)

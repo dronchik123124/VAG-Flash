@@ -33,3 +33,23 @@ it('clears stale offers if the feed becomes unavailable', async () => {
   expect(state.error).toBe('update_disabled');
   expect(state.version).toBeNull();
 });
+
+it('allows a fresh check after the signed update fails', async () => {
+  const state = new Updates();
+  vi.spyOn(commands, 'checkUpdate')
+    .mockResolvedValueOnce({ status: 'ok', data: '1.2.3' })
+    .mockResolvedValueOnce({ status: 'ok', data: '1.2.4' });
+  const install = vi.spyOn(commands, 'installUpdate').mockResolvedValue({
+    status: 'error',
+    error: { code: 'update_failed', params: {} }
+  });
+  await state.check();
+  await state.install();
+  expect(state.installed).toBe(false);
+  expect(state.busy).toBe(false);
+  expect(state.error).toBe('update_failed');
+  await state.check();
+  expect(state.version).toBe('1.2.4');
+  expect(state.error).toBe('');
+  expect(install).toHaveBeenCalledExactlyOnceWith('1.2.3');
+});
