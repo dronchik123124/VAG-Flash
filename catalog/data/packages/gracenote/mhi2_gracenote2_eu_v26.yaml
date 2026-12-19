@@ -19,7 +19,8 @@ medium:
 procedure: gracenote/install
 # The archive holds metainfo2.txt and a Gracenote2/ tree; rev.txt names the
 # database build, gracenote.json the part number the unit reports.
-# Not opened yet: both values follow the archive name, as they do in v24 and v25.
+# Opened 2026-12-19: unlike v24 and v25, everything sits in one folder named
+# after the archive; staging takes that folder as the card root.
 expect: [metainfo2.txt, Gracenote2]
 identity:
   - path: Gracenote2/Database/0/default/rev.txt
@@ -33,4 +34,4 @@ citations:
     url: https://github.com/LateAlways/mibwiki-mirror/blob/main/docs/General%20information/Parameterization%20Study/Gracenote%20DB/index.md
   - source: mib_toolbox
     url: https://github.com/Mr-MIBonk/M.I.B._More-Incredible-Bash/issues/357
-checked: 2026-12-18
+checked: 2026-12-19

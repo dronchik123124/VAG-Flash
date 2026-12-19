@@ -33,6 +33,10 @@ Known pitfall: at least one archive file was labelled with a different build tha
 
 Original Harman archives do not match their own manifest exactly (checked 2026-12-18 on `MHI2_ER_AUG22_K2161_MU1421`, the archive whose SHA-256 is pinned in the catalog). The manifest `variant` keys list hardware variants (`FM2-H-N-EU-AU-MLE` and 15 more), not the train's brand token, and `vendor` reads `HARMAN (HAD)`. The `[Signature]` section after `MetafileChecksum` is excluded from that checksum. Fifteen files sit outside every `Dir` section: `MMX2/img_ver.txt`, ten `IOC/Main/21/default/V850*` images, `RCC/rcc_version_info.txt`, `RCC/flashlock_supported` and the RCC `prescript.sh` and `postscript.sh`. All listed payload hashes pass. VAG Flash accepts unlisted files only when the whole archive matches a catalog SHA-256; a modified or unpinned archive with extra files is still refused.
 
+Original Technisat archives carry no `SupportedTrains` key (checked 2026-12-19 on `MST2_EU_SK_ZR_P0480T.7z`, SHA-256 pinned in the catalog). The header names the build in `Release`, has `Vendor = "TechniSat"`, `MUVersion = "0480"`, `Region = "Europe"`, `Region2 = "RoW"` and six numeric hardware variants (`37201`, `37202`, `37204` to `37207`). The whole archive sits in one `MST2_EU_SK_ZR_P0480T/` folder. VAG Flash matches such a manifest by its `Release` train and supplier and does not read numeric variants as brand tokens.
+
+MIB Vault, 2026-12-19: signed-in transfers in Safari ran at about 4 MB/s, and an anonymous download first offers a paid fast option next to the free 50 Mbps one. Both firmware pages were opened by VAG Flash after MIB Solution answered 530; the HEAD probe of a Vault firmware page answers 429, which the app treats as reachable in a browser.
+
 ## Unit and train lookup
 
 | Source | What it gives | Status | Notes |
@@ -191,7 +195,7 @@ Read from the guide "Mod Database SQLite radio logos stations" (Mich795, v1.01, 
 On 2026-12-18 the v24 and v25 archives were downloaded from the MEGA links on the [MIB wiki page](https://github.com/LateAlways/mibwiki-mirror/blob/main/docs/General%20information/Parameterization%20Study/Gracenote%20DB/index.md). Both match the catalog's SHA-256. Neither file was committed.
 
 - Layout: `metainfo2.txt` plus `Gracenote2/Database/0/default/` (five `.gdb` files, `hashes.txt`, `rev.txt`), `Gracenote2/InfoFile/0/default/Update.txt` and `Gracenote2/Version/0/default/gracenote.json`. Unpacked size: about 1.3 GB.
-- `rev.txt` reads `Revision gdb-EU-0010-<build>-<date> GNSDK4Auto.`. `gracenote.json` holds `"version"` and `"sparePartNumber"`: `V03959800GK` for v24, `V03959800GL` for v25, and `GM` for v26 according to its file name. The catalog uses both strings as identity marks.
+- `rev.txt` reads `Revision gdb-EU-0010-<build>-<date> GNSDK4Auto.`. `gracenote.json` holds `"version"` and `"sparePartNumber"`: `V03959800GK` for v24, `V03959800GL` for v25, and `V03959800GM` for v26 (read from the archive on 2026-12-19). The catalog uses both strings as identity marks.
 - `metainfo2.txt` starts with a signed Audi navigation header (`MIB1/MIB2 navigation database`). A second `[common]` follows with `release = "Gracenote2"`, `skipCheckSignatureAndVariant`, `UserSWDL = "true"`, `skipFileCopyCrc` and `skipMetaCRC`, for the variants `FM2-H/P`, `FMQ-H/P` and `QC2-H/P` in Europe. There is no brand field. `UserSWDL` is why the normal settings update menu can offer it.
 - Menu paths, each checked against the document's own text on 2026-12-18:
   - Audi: [TSB 2037809/4](https://static.nhtsa.gov/odi/tsbs/2019/MC-10163842-0001.pdf) gives MENU > Setup MMI > System Update for A3/A6/A7, and MENU > Settings > left option > System maintenance > System update for TT/R8/Q7/B9 A4. The update does not start by itself, and the files must be in the card root.
@@ -201,6 +205,7 @@ On 2026-12-18 the v24 and v25 archives were downloaded from the MEGA links on th
   - All four are documented for maps only. Only Audi owners report Gracenote from the settings menu (M.I.B. issue 357, discussion 211).
   - The [MIB wiki SWDL page](https://github.com/LateAlways/mibwiki-mirror/blob/main/docs/MHI2%20MHI2Q%20Harman%20Aisin/Recovery/Conversion%20&%20Cross-flashing/FW%20Update%20-%20SWDL/MHI2%20Q%20%20screens/index.md) lists Gracenote among the packages installed through the service mode.
 - MIB Vault allows a few downloads a day without an account; after that it asks for one and gives a time for the next free slot.
+- On 2026-12-19 v26 was downloaded from the [MIB Vault Harman directory](https://mibvault.com/files/MHI2%20-%20HARMAN/Gracenote) and matches the catalog's SHA-256. Its `rev.txt` reads `gdb-EU-0010-1.1.1.3664-20251025` and `gracenote.json` holds version 26 and `V03959800GM`. Unlike v24 and v25, everything sits in one folder named after the archive (`GN2_gdb-EU-v26-EU-0010-1.1.1.3664-20251025_V03959800GM/`); VAG Flash takes that folder as the card root, because the unit reads `metainfo2.txt` only from the root. Its `metainfo2.txt` has the same sections and variants as v25.
 
 On 2026-12-18 the “Verify & trust” panel in the [Harman directory](https://mibvault.com/files/MHI2%20-%20HARMAN/Gracenote) supplied the three SHA-256 values recorded in [the catalog](../catalog/data/packages/gracenote/). These identify exact mirror archives. They do not establish publisher authenticity or vehicle compatibility. A repacked ZIP, including one from another mirror, must fail if its bytes differ.
 

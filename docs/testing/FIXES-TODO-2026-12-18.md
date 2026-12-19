@@ -235,7 +235,7 @@ Fixed the same night: `crates/media/src/cache.rs` puts a write-back sector cache
 - Other Harman builds for the signature and unlisted-file rules.
 - The other disclosure lists (for example "Compatibility and sources") still use the native WebKit triangle. It is a standard marker, not the stray glyph from F14, but it looks different from the new chevron.
 - Owner decisions: F5 commit split, F6 `verified` flags.
-- Open the v26 Gracenote archive once the MIB Vault limit resets and run the opt-in test on it (`VAG_GRACENOTE_ZIP`, `VAG_GRACENOTE_VERSION=v26`).
+- ~~Open the v26 Gracenote archive and run the opt-in test on it.~~ Done 2026-12-19: SHA-256 matches, the opt-in test passes; v26 wraps its files in one folder (see `docs/SOURCES.md`).
 - Gracenote from the settings menu is reported only by Audi owners. The VW, Skoda and SEAT paths in the procedure are the ones each maker documents for map updates. Check one on a unit.
 
 Suggested commit split for F5: (1) `fix(media,elevate)`: backup placeholder, read-only jobs, eject fallback; (2) `fix(verify)`: signature trailer and `skipFileCopyCrc`; (3) `fix(app)`: Harman manifest import; (4) catalog hashes; (5) UI fixes and messages; (6) docs.

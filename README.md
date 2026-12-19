@@ -100,7 +100,7 @@ Details and the reasoning are in [docs/PLAN.md](docs/PLAN.md#7-architecture).
 | M1 | Unit identification, catalog, garage | Done |
 | M2 | Drive detection and writing, verification, backup guard | In progress |
 | M3 | Downloads, mirrors, package verification | In progress |
-| M4 | End-to-end flows for MIB2 High / MIB2.5 and MIB2 Standard Technisat | Catalog reviewed for documented paths. The original Audi K2161 firmware archive imports end to end; other original archives are still untested. |
+| M4 | End-to-end flows for MIB2 High / MIB2.5 and MIB2 Standard Technisat | Catalog reviewed for documented paths. The original Audi K2161 and Škoda MST2 P0480T firmware archives import end to end through the browser download flow; other original archives are still untested. |
 | M5 | Ukrainian POI and station logos, Gracenote | Package builders tested. Gracenote Europe v24–v26 ZIPs pinned by SHA-256. |
 | M6 | AI assistant and knowledge pipeline | Key management, real screen photos, prompts and a knowledge draft reviewed on macOS. |
 | M7 | MIB3, Audi MMI 3G / 3G+, Audi MIB2+ | In progress (exFAT writing through the system formatter, MIB3 offline maps and official logos, MMI3G-Toolkit and MH2p ModKit cards from their web builders written; none tried on a unit) |
