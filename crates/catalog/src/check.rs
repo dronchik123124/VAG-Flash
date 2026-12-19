@@ -370,6 +370,26 @@ impl<'a> Checker<'a> {
                     "a toolbox without a checksum needs identity text that names its version",
                 );
             }
+            // A browser page proves only that a page exists. The congo_activator entry once
+            // pointed at an unpacked folder that no download could satisfy.
+            let browser_only = !package.sources.is_empty()
+                && package.sources.iter().all(|s| {
+                    c.sources
+                        .iter()
+                        .any(|cs| cs.id == s.source && cs.access == SourceAccess::Browser)
+                });
+            if browser_only
+                && package.kind != PackageKind::Toolbox
+                && ![vagflash_core::compat::IMPORT_VERSION, "builder", "local"]
+                    .contains(&package.version.as_str())
+                && package.files.iter().any(|f| f.sha256.is_none())
+                && package.identity.is_empty()
+            {
+                self.report(
+                    &at,
+                    "a package downloaded only in the browser needs a checksum or identity text",
+                );
+            }
             match (package.medium.mode, package.medium.replace.is_empty()) {
                 (MediumMode::Clean, true) => {
                     self.report(&at, "clean mode needs the root entries it replaces")
@@ -988,6 +1008,31 @@ mod tests {
         );
         c.procedures[0].if_it_fails = Some(Section::Steps(vec![step("f", "F.", "Ф.")]));
         c.procedures[0].after_update = Some(Section::Steps(vec![step("a", "A.", "А.")]));
+        assert_eq!(messages(&c), Vec::<String>::new());
+    }
+
+    #[test]
+    fn browser_only_packages_need_a_checksum_or_identity() {
+        let mut c = base();
+        c.sources[0].access = SourceAccess::Browser;
+        c.packages
+            .push(package(PackageKind::Activation, "activator", None));
+        assert_eq!(
+            messages(&c),
+            [
+                "package pkg: a package downloaded only in the browser needs a checksum or identity text"
+            ]
+        );
+        c.packages[0].files[0].sha256 = Some("0".repeat(64));
+        assert_eq!(messages(&c), Vec::<String>::new());
+
+        c.packages[0].files[0].sha256 = None;
+        for version in ["import", "builder", "local"] {
+            c.packages[0].version = version.into();
+            assert_eq!(messages(&c), Vec::<String>::new(), "{version}");
+        }
+        c.packages[0].version = "activator".into();
+        c.sources[0].access = SourceAccess::LinkOnly;
         assert_eq!(messages(&c), Vec::<String>::new());
     }
 

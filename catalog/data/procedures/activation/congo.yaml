@@ -12,28 +12,28 @@ steps:
       en: VAG Flash writes the Congo & Duke activator to the FAT32 card {extras_label}. It is a third-party tool, delivered unchanged. Which functions it can turn on, and any options, are set in the author's own instructions - read them before you start.
       uk: VAG Flash записує активатор Congo & Duke на FAT32-карту {extras_label}. Це сторонній інструмент, він доставляється без змін. Які функції він вмикає і які є опції - описано в інструкції автора; прочитайте її перед початком.
     sources:
-      - https://mibvault.com/files/MST2%20-%20DELPHI/MST2_Activator_Made_By_Congo_and_Duke_v3.0_Unbroken
+      - https://mibvault.com/files/MST2%20-%20DELPHI
   - id: backup
     type: car_action
     text:
       en: Back up the unit first with your toolbox. An activation can only be undone from a backup, so do not skip this.
       uk: Спершу зробіть резервну копію магнітоли своїм тулбоксом. Активацію можна відкотити лише з резервної копії, тож не пропускайте цей крок.
     sources:
-      - https://mibvault.com/files/MST2%20-%20DELPHI/MST2_Activator_Made_By_Congo_and_Duke_v3.0_Unbroken
+      - https://mibvault.com/files/MST2%20-%20DELPHI
   - id: install
     type: car_action
     text:
       en: Install the card like a normal software update, following the author's instructions. Keep the unit powered the whole time.
       uk: Встановіть карту як звичайне оновлення ПЗ, за інструкцією автора. Весь час тримайте магнітолу під живленням.
     sources:
-      - https://mibvault.com/files/MST2%20-%20DELPHI/MST2_Activator_Made_By_Congo_and_Duke_v3.0_Unbroken
+      - https://mibvault.com/files/MST2%20-%20DELPHI
   - id: check
     type: check
     text:
       en: After the unit restarts, open the function you turned on (for example Apple CarPlay) and confirm it works.
       uk: Після перезапуску магнітоли відкрийте ввімкнену функцію (наприклад Apple CarPlay) і переконайтеся, що вона працює.
     sources:
-      - https://mibvault.com/files/MST2%20-%20DELPHI/MST2_Activator_Made_By_Congo_and_Duke_v3.0_Unbroken
+      - https://mibvault.com/files/MST2%20-%20DELPHI
 if_it_fails:
   steps:
     - id: restore
@@ -42,7 +42,7 @@ if_it_fails:
         en: If the unit misbehaves, restore the backup you made and read the author's troubleshooting section before trying again.
         uk: Якщо магнітола поводиться неправильно, відновіть зроблену резервну копію й прочитайте розділ усунення несправностей в інструкції автора, перш ніж пробувати знову.
       sources:
-        - https://mibvault.com/files/MST2%20-%20DELPHI/MST2_Activator_Made_By_Congo_and_Duke_v3.0_Unbroken
+        - https://mibvault.com/files/MST2%20-%20DELPHI
 after_update:
   steps:
     - id: svm
@@ -51,8 +51,8 @@ after_update:
         en: A fault about the software version management (1555) is normal after any change. Clear it with your toolbox or a diagnostic tool.
         uk: Помилка керування версіями ПЗ (1555) - це нормально після будь-якої зміни. Усуньте її своїм тулбоксом або діагностичним інструментом.
       sources:
-        - https://mibvault.com/files/MST2%20-%20DELPHI/MST2_Activator_Made_By_Congo_and_Duke_v3.0_Unbroken
+        - https://mibvault.com/files/MST2%20-%20DELPHI
 sources:
   - source: congo_activator
-    url: https://mibvault.com/files/MST2%20-%20DELPHI/MST2_Activator_Made_By_Congo_and_Duke_v3.0_Unbroken
-checked: 2026-12-15
+    url: https://mibvault.com/files/MST2%20-%20DELPHI
+checked: 2026-12-19

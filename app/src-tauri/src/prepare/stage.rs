@@ -1692,6 +1692,39 @@ mod tests {
     }
 
     #[test]
+    #[ignore = "requires the original activator ZIP from MIB Vault in VAG_CONGO_ZIP"]
+    fn original_congo_activator_matches_its_catalog_entry() {
+        let path = std::path::PathBuf::from(std::env::var_os("VAG_CONGO_ZIP").unwrap());
+        let content = vagflash_catalog::compile::load(
+            &Path::new(env!("CARGO_MANIFEST_DIR")).join("../../catalog/data"),
+        )
+        .content;
+        let package = content
+            .packages
+            .iter()
+            .find(|p| p.id == "congo_activator")
+            .unwrap();
+        let file = &package.files[0];
+        let name = path.file_name().unwrap().to_str().unwrap();
+        assert!(vagflash_fetch::import::name_matches(&file.name, name));
+        let digest =
+            vagflash_verify::package::sha256_file(&path, &AtomicBool::new(false), &mut |_| {})
+                .unwrap();
+        assert_eq!(Some(digest.as_str()), file.sha256.as_deref());
+
+        let dir = tempfile::tempdir().unwrap();
+        let src = ArchiveSource::from_files(&[(name, path.as_path())]).unwrap();
+        archive::extract(&src, dir.path(), &mut |_| {}, &AtomicBool::new(false)).unwrap();
+        let root = unpack_root(dir.path(), file.unpack_root.as_deref()).unwrap();
+        let expected: Vec<_> = package
+            .expect
+            .iter()
+            .map(|e| (package.id.as_str(), e.as_str()))
+            .collect();
+        check_expected(&root, &expected).unwrap();
+    }
+
+    #[test]
     fn expected_paths_must_exist() {
         let dir = tempfile::tempdir().unwrap();
         fs::create_dir_all(dir.path().join("Meta")).unwrap();

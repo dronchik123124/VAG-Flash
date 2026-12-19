@@ -3,14 +3,15 @@ kind: activation
 name:
   en: Congo & Duke MST2 function activator
   uk: Активатор функцій MST2 (Congo & Duke)
-version: activator
+version: "3.0"
 files:
-  - name: congo-activator.zip
-    # The package is shared under several names; the user often picks it by hand.
-    download_name: "*Congo*Duke*.zip"
+  # MIB Vault also lists the same release as an unpacked folder; only the ZIP can be imported.
+  - name: MST2_Activator_Made_By_Congo_and_Duke_v3.0_Unbroken.zip
+    size: 3276093
+    sha256: c5fb9d88e5b5c91b10a3a024b22e7ed93a522c823d7498b765be3aebe916b342
 sources:
   - source: congo_activator
-    url: https://mibvault.com/files/MST2%20-%20DELPHI/MST2_Activator_Made_By_Congo_and_Duke_v3.0_Unbroken
+    url: https://mibvault.com/files/MST2%20-%20DELPHI
 compatible:
   trains: ["MST2_*D"]
 medium:
@@ -23,6 +24,6 @@ expert_only: true
 expect: [metainfo2.txt, common, EXCEPTION_LIST]
 citations:
   - source: congo_activator
-    url: https://mibvault.com/files/MST2%20-%20DELPHI/MST2_Activator_Made_By_Congo_and_Duke_v3.0_Unbroken
-checked: 2026-12-15
+    url: https://mibvault.com/files/MST2%20-%20DELPHI
+checked: 2026-12-19
 verified: false

@@ -35,6 +35,8 @@ Original Harman archives do not match their own manifest exactly (checked 2026-1
 
 Original Technisat archives carry no `SupportedTrains` key (checked 2026-12-19 on `MST2_EU_SK_ZR_P0480T.7z`, SHA-256 pinned in the catalog). The header names the build in `Release`, has `Vendor = "TechniSat"`, `MUVersion = "0480"`, `Region = "Europe"`, `Region2 = "RoW"` and six numeric hardware variants (`37201`, `37202`, `37204` to `37207`). The whole archive sits in one `MST2_EU_SK_ZR_P0480T/` folder. VAG Flash matches such a manifest by its `Release` train and supplier and does not read numeric variants as brand tokens.
 
+MIB Vault, 2026-12-19: the [MST2 - DELPHI folder](https://mibvault.com/files/MST2%20-%20DELPHI) lists the Congo & Duke activator both as an unpacked folder and as `MST2_Activator_Made_By_Congo_and_Duke_v3.0_Unbroken.zip` (3276093 bytes). The ZIP was downloaded; its SHA-256 matches the "Verify & trust" value, its `metainfo2.txt` names it the MST2 Delphi activator (build 26.04.2023), and `metainfo2.txt`, `common` and `EXCEPTION_LIST` sit at the archive root. The catalog previously pointed at the unpacked folder, which the browser import cannot take. A Download button has no link: the file comes from a POST to `/api/download` behind a bot check, so there is no stable direct URL to open.
+
 MIB Vault, 2026-12-19: signed-in transfers in Safari ran at about 4 MB/s, and an anonymous download first offers a paid fast option next to the free 50 Mbps one. Both firmware pages were opened by VAG Flash after MIB Solution answered 530; the HEAD probe of a Vault firmware page answers 429, which the app treats as reachable in a browser.
 
 ## Unit and train lookup
