@@ -38,3 +38,6 @@ docs/testing/photos/
 
 # Catalog secret keys must never be committed
 catalog/keys/*.key
+
+# Session notes and research drafts, kept local
+docs/research/
