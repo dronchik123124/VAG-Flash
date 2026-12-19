@@ -392,23 +392,28 @@ fn check_metainfo(
 /// variants shaped like one (`AU57X`).
 fn lists_train(metainfo: &Metainfo, current: &vagflash_core::Train) -> bool {
     use vagflash_core::Region;
+    use vagflash_verify::{Check, Verdict};
     let brand = current.brand().map(vagflash_core::BrandVariant::as_str);
+    // TechniSat lists numeric hardware variants (37201 in MST2_EU_SK_ZR_P0480T),
+    // which are not brand tokens.
     let variant = brand.filter(|_| {
-        metainfo
-            .variants()
-            .iter()
-            .any(|v| (2..=8).contains(&v.len()) && v.bytes().all(|b| b.is_ascii_alphanumeric()))
+        metainfo.variants().iter().any(|v| {
+            (2..=8).contains(&v.len())
+                && v.bytes().all(|b| b.is_ascii_alphanumeric())
+                && v.bytes().any(|b| b.is_ascii_alphabetic())
+        })
     });
     // The archive may spell the market out instead of using the train token.
+    // TechniSat manifests carry no SupportedTrains; their Release, which the
+    // caller compares with the installed train, is the only train evidence.
     let matches = |region| {
-        metainfo
-            .accepts(&vagflash_verify::Unit {
-                train: current,
-                variant,
-                region,
-            })
-            .verdict
-            == vagflash_verify::Verdict::Accepted
+        let found = metainfo.accepts(&vagflash_verify::Unit {
+            train: current,
+            variant,
+            region,
+        });
+        found.verdict == Verdict::Accepted
+            || (found.verdict == Verdict::Unknown && found.train == Check::NotListed)
     };
     let markets: &[&str] = match current.region() {
         Some(Region::Eu | Region::Er) => &["Europe", "EU", "ER", "ECE"],
@@ -1063,6 +1068,115 @@ mod tests {
         text
     }
 
+    // The header of the original MST2_EU_SK_ZR_P0480T archive (SHA-256 pinned
+    // in the catalog), with one synthetic file entry.
+    fn p0480t_manifest(release: &str, region: &str, variant: &str) -> String {
+        use sha1::Digest;
+        let mut head = format!(
+            "[common]\r\nRelease = \"{release}\"\r\nMUVersion = \"0480\"\r\nVendor = \"TechniSat\"\r\nMaxParallelDevices = \"20\"\r\nExclusiveUpdate = \"inic\"\r\nTsdBuildNumber = \"1\"\r\nVariant = \"{variant}\"\r\n"
+        );
+        for (n, v) in [37202, 37204, 37205, 37206, 37207].iter().enumerate() {
+            head.push_str(&format!("Variant{} = \"{v}\"\r\n", n + 2));
+        }
+        head.push_str(&format!(
+            "Region = \"{region}\"\r\nRegion2 = \"RoW\"\r\nSkipFileCopyChecksum = \"false\"\r\nDelMmeBackups = \"true\"\r\nCheckAllUpdates = \"false\"\r\nCheckIfNotEqual = \"false\"\r\n"
+        ));
+        let tail = "\r\n[File]\r\nFileName = \"app.bin\"\r\nFileSize = \"3\"\r\nCheckSum = \"a9993e364706816aba3e25717850c26c9cd0d89d\"\r\n";
+        let hash = sha1::Sha1::digest(format!("{head}{tail}").as_bytes());
+        let hex: String = hash.iter().map(|b| format!("{b:02x}")).collect();
+        format!("{head}MetafileChecksum = \"{hex}\"\r\n{tail}")
+    }
+
+    #[test]
+    fn technisat_manifest_without_supported_trains_imports_for_its_own_train() {
+        use super::super::{
+            plan::{Goal, plan_for},
+            record::JobRecord,
+        };
+        use std::io::Write;
+        let content = vagflash_catalog::compile::load(
+            &Path::new(env!("CARGO_MANIFEST_DIR")).join("../../catalog/data"),
+        )
+        .content;
+        let car = crate::garage::Car {
+            id: "test".into(),
+            name: "test".into(),
+            brand: None,
+            model: None,
+            year: None,
+            train: "MST2_EU_SK_ZR_P0478T".into(),
+            mu_version: Some("MU0478".into()),
+            hardware_part_number: None,
+            hardware_version: None,
+            navigation: None,
+            nav_button: None,
+            component_versions: Default::default(),
+            notes: String::new(),
+            created: String::new(),
+            updated: String::new(),
+        };
+        let plan = plan_for(&content, &car, &[Goal::Firmware], false).unwrap();
+        let mut record = JobRecord::new(
+            "id".into(),
+            car.id.clone(),
+            car.train.clone(),
+            vec![Goal::Firmware],
+            false,
+            plan,
+            "",
+        );
+        record.mu_before = car.mu_version.clone();
+        record.validate_recipe(&content, &car).unwrap();
+        let tmp = tempfile::tempdir().unwrap();
+        let path = tmp.path().join("MST2_EU_SK_ZR_P0480T.zip");
+        for (release, region, variant, expected) in [
+            ("MST2_EU_SK_ZR_P0480T", "Europe", "37201", None),
+            (
+                "MST2_EU_VW_ZR_P0480T",
+                "Europe",
+                "37201",
+                Some("firmware_conflict"),
+            ),
+            (
+                "MST2_EU_SK_ZR_P0480T",
+                "North America",
+                "37201",
+                Some("firmware_train"),
+            ),
+            (
+                "MST2_EU_SK_ZR_P0480T",
+                "Europe",
+                "VW",
+                Some("firmware_train"),
+            ),
+        ] {
+            let manifest = p0480t_manifest(release, region, variant);
+            let mut zip = zip::ZipWriter::new(fs::File::create(&path).unwrap());
+            for (name, data) in [
+                ("MST2_EU_SK_ZR_P0480T/metainfo2.txt", manifest.as_bytes()),
+                ("MST2_EU_SK_ZR_P0480T/app.bin", b"abc".as_slice()),
+            ] {
+                zip.start_file(name, zip::write::SimpleFileOptions::default())
+                    .unwrap();
+                zip.write_all(data).unwrap();
+            }
+            zip.finish().unwrap();
+            let result = inspect_firmware(
+                &path,
+                "",
+                &record,
+                &content,
+                tmp.path(),
+                &AtomicBool::new(false),
+            );
+            assert_eq!(
+                result.as_ref().err().map(|e| e.code.as_str()),
+                expected,
+                "{release} {region} {variant}"
+            );
+        }
+    }
+
     #[test]
     fn harman_manifest_accepts_listed_trains_whatever_the_hardware_variant() {
         let manifest = k2161_manifest();
@@ -1511,6 +1625,38 @@ mod tests {
         }
         fs::remove_file(root.join("Gracenote2/Version/0/default/gracenote.json")).unwrap();
         assert!(check_identity(root, &gracenote_marks("v25")).is_err());
+    }
+
+    #[test]
+    fn gracenote_v26_is_found_inside_its_wrapping_folder() {
+        let dir = tempfile::tempdir().unwrap();
+        // v26 puts everything under one folder named after the archive;
+        // v24 and v25 start at the archive root.
+        let top = dir
+            .path()
+            .join("GN2_gdb-EU-v26-EU-0010-1.1.1.3664-20251025_V03959800GM");
+        fs::create_dir_all(top.join("Gracenote2/Database/0/default")).unwrap();
+        fs::create_dir_all(top.join("Gracenote2/Version/0/default")).unwrap();
+        fs::write(top.join("metainfo2.txt"), "[common]\n").unwrap();
+        fs::write(
+            top.join("Gracenote2/Database/0/default/rev.txt"),
+            "Revision gdb-EU-0010-1.1.1.3664-20251025 GNSDK4Auto.\n",
+        )
+        .unwrap();
+        fs::write(
+            top.join("Gracenote2/Version/0/default/gracenote.json"),
+            "{\n\t\"gracenote\":{\n\t\t\"version\":26,\n\t\t\"sparePartNumber\":\"V03959800GM\",\n\t}\n}\n",
+        )
+        .unwrap();
+        check_identity(dir.path(), &gracenote_marks("v26")).unwrap();
+        assert_eq!(
+            check_identity(dir.path(), &gracenote_marks("v25"))
+                .unwrap_err()
+                .code,
+            "archive_wrong_release"
+        );
+        let folder = unpack_root(dir.path(), Some("*")).unwrap();
+        assert!(folder.join("metainfo2.txt").is_file());
     }
 
     #[test]
