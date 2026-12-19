@@ -5,7 +5,7 @@ use crate::error::MediaError;
 use crate::fat::{Volume, VolumeDir, open_volume};
 use crate::manifest::Manifest;
 use crate::mbr::{Partition, read_partition};
-use crate::verify::{Kept, VerifyReport, verify_with_kept};
+use crate::verify::{Kept, VerifyReport, is_os_junk, verify_with_kept};
 use crate::writer::{PlannedEntry, TreePlan, check_name, write_tree};
 
 /// What the user confirmed about an existing volume before a clean-mode job.
@@ -57,8 +57,9 @@ fn identity<D: BlockDevice>(
 }
 
 /// Updates an existing FAT32 volume without reformatting it: deletes the
-/// listed paths (directories with their contents), writes the planned tree
-/// and verifies the result. Everything else on the volume is left alone.
+/// listed paths (directories with their contents) and whatever operating
+/// systems left on the card, writes the planned tree and verifies the
+/// result. Everything else on the volume is left alone.
 ///
 /// Nothing is changed if the volume is not the confirmed one, a listed path
 /// is invalid, or the tree would land on an entry the job does not remove.
@@ -153,7 +154,9 @@ fn is_within(path: &str, ancestor: &str) -> bool {
 }
 
 /// Splits the volume's entries into the topmost ones to delete and the ones
-/// that stay.
+/// that stay. Files the OS left behind (`.fseventsd`, `._` files, `System
+/// Volume Information`) go too: any card that was once in a computer has
+/// them, and the read-back counts them as a failed write.
 fn split(
     existing: &BTreeMap<String, Kept>,
     remove: &[String],
@@ -161,12 +164,18 @@ fn split(
     let remove: Vec<String> = remove.iter().map(|p| fold(p)).collect();
     let mut targets: Vec<String> = Vec::new();
     let mut kept = BTreeMap::new();
+    // Sorted keys put every entry after its parent, so a deleted folder is
+    // already in `targets` when its contents come up.
     for (path, kind) in existing {
         let folded = fold(path);
-        if !remove.iter().any(|r| is_within(&folded, r)) {
-            kept.insert(path.clone(), *kind);
-        } else if !targets.iter().any(|t| is_within(&folded, &fold(t))) {
+        if targets.iter().any(|t| is_within(&folded, &fold(t))) {
+            continue;
+        }
+        let name = path.rsplit('/').next().unwrap_or(path);
+        if is_os_junk(name) || remove.iter().any(|r| is_within(&folded, r)) {
             targets.push(path.clone());
+        } else {
+            kept.insert(path.clone(), *kind);
         }
     }
     (targets, kept)
@@ -639,6 +648,59 @@ mod tests {
             );
         }
         assert_eq!(contents(&mut device, &partition), before);
+    }
+
+    #[test]
+    fn junk_from_earlier_computers_is_removed_before_the_read_back() {
+        let (mut device, partition, _staging, plan) = setup();
+        {
+            let volume = open_volume(&mut device, &partition).unwrap();
+            let root = volume.root_dir();
+            for dir in [
+                ".fseventsd",
+                ".Spotlight-V100",
+                ".Spotlight-V100/Store-V2",
+                "System Volume Information",
+            ] {
+                root.create_dir(dir).unwrap();
+            }
+            for file in [
+                ".fseventsd/fseventsd-uuid",
+                ".Spotlight-V100/Store-V2/store.db",
+                "System Volume Information/IndexerVolumeGuid",
+                "Personal/._notes.txt",
+                "Personal/.DS_Store",
+            ] {
+                root.create_file(file).unwrap().write_all(b"x").unwrap();
+            }
+            drop(root);
+            volume.unmount().unwrap();
+        }
+        let report = clean_volume(
+            &mut device,
+            &confirmed(&partition),
+            &remove_list(),
+            &plan,
+            |_, _, _| {},
+        )
+        .unwrap();
+        assert!(report.verify.is_clean(), "{:?}", report.verify);
+        assert_eq!(
+            report.removed,
+            [
+                ".Spotlight-V100",
+                ".fseventsd",
+                "Navigation/Data",
+                "Navigation/version.txt",
+                "Personal/.DS_Store",
+                "Personal/._notes.txt",
+                "System Volume Information",
+                "metainfo2.txt"
+            ]
+        );
+        let after = contents(&mut device, &partition);
+        assert!(after.contains_key("Personal/notes.txt"));
+        assert!(!after.keys().any(|p| p.contains("Spotlight")));
     }
 
     #[test]

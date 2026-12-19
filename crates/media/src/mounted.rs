@@ -5,7 +5,7 @@
 
 use std::collections::BTreeMap;
 use std::fs::{self, File, OpenOptions};
-use std::io::{self, Read, Write};
+use std::io::{Read, Write};
 use std::path::Path;
 
 use sha2::{Digest, Sha256};
@@ -85,33 +85,26 @@ pub fn copy_tree(
     Ok(manifest)
 }
 
-fn remove_junk_entry(path: &Path) -> io::Result<bool> {
-    // Spotlight and fseventsd can unlink a file between read_dir and removal.
-    let result = fs::symlink_metadata(path).and_then(|meta| {
-        if meta.is_dir() {
-            fs::remove_dir_all(path)
-        } else {
-            fs::remove_file(path)
-        }
-    });
-    match result {
-        Ok(()) => Ok(true),
-        Err(e)
-            if matches!(
-                e.kind(),
-                io::ErrorKind::NotFound | io::ErrorKind::PermissionDenied
-            ) =>
-        {
-            Ok(false)
-        }
-        Err(e) => Err(e),
-    }
+/// Whether the entry was deleted. Spotlight and fseventsd can unlink a file
+/// between read_dir and removal, and Windows holds `System Volume
+/// Information` open, which fails as a sharing violation rather than as
+/// access denied. Whatever stays is reported by the read-back, so a failure
+/// here is not an error of its own.
+fn remove_junk_entry(path: &Path) -> bool {
+    fs::symlink_metadata(path)
+        .and_then(|meta| {
+            if meta.is_dir() {
+                fs::remove_dir_all(path)
+            } else {
+                fs::remove_file(path)
+            }
+        })
+        .is_ok()
 }
 
 /// Deletes the files and folders operating systems add on their own, at any
-/// depth, and returns their paths. Windows keeps `System Volume Information`
-/// locked; an entry the OS refuses to delete stays and shows up in
-/// verification as OS junk.
+/// depth, and returns their paths. An entry the OS refuses to delete stays
+/// and shows up in verification as OS junk.
 pub fn sweep_junk(root: &Path) -> Result<Vec<String>, MediaError> {
     fn sweep(dir: &Path, prefix: &str, removed: &mut Vec<String>) -> Result<(), MediaError> {
         for entry in fs::read_dir(dir)? {
@@ -124,7 +117,7 @@ pub fn sweep_junk(root: &Path) -> Result<Vec<String>, MediaError> {
                 format!("{prefix}/{name}")
             };
             if is_os_junk(&name) {
-                if remove_junk_entry(&path)? {
+                if remove_junk_entry(&path) {
                     removed.push(rel);
                 }
             } else if entry.file_type()?.is_dir() {
@@ -286,8 +279,8 @@ mod tests {
         let volume = tempfile::tempdir().unwrap();
         let path = volume.path().join(".fseventsd");
         fs::create_dir(&path).unwrap();
-        assert!(remove_junk_entry(&path).unwrap());
-        assert!(!remove_junk_entry(&path).unwrap());
+        assert!(remove_junk_entry(&path));
+        assert!(!remove_junk_entry(&path));
         assert!(sweep_junk(&path).is_err());
     }
 
