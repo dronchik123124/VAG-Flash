@@ -122,7 +122,7 @@ See [building the handbook](docs/site/README.md) for local preview and publicati
 | M5 | Ukrainian POI and station logos, Gracenote | Package builders tested. Gracenote Europe v24-v26 ZIPs pinned by SHA-256. |
 | M6 | AI assistant and knowledge pipeline | Key management, real screen photos, prompts and a knowledge draft reviewed on macOS. |
 | M7 | MIB3, Audi MMI 3G / 3G+, Audi MIB2+ | In progress (exFAT writing through the system formatter, MIB3 offline maps and official logos, MMI3G-Toolkit and MH2p ModKit cards from their web builders written; none tried on a unit) |
-| M8 | Installers without paid signing (macOS ad-hoc signed), auto-update, documentation site: release 1.0 | In progress. [Draft installation and signed update](https://github.com/dronchik123124/VAG-Flash/actions/runs/50529561031) tested on macOS and Windows. [Bilingual guides](https://dronchik123124.github.io/VAG-Flash/) and in-app QR codes implemented. Accessibility review and public release remain open. |
+| M8 | Installers without paid signing (macOS ad-hoc signed), auto-update, documentation site: release 1.0 | In progress. [Draft installation and signed update](https://github.com/dronchik123124/VAG-Flash/actions/runs/50529561031) tested on macOS and Windows. [Bilingual guides](https://dronchik123124.github.io/VAG-Flash/) and in-app QR codes implemented. [Keyboard and VoiceOver checks](docs/testing/accessibility.md) on macOS. Windows CI runs axe on the desktop app. Public release pending. |
 
 ## Contributing
 

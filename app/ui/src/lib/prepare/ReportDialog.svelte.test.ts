@@ -26,7 +26,10 @@ describe('ReportDialog', () => {
     expect(screen.getByText(/Result: success/)).toBeInTheDocument();
     expect(openExternal).not.toHaveBeenCalled();
 
-    await user.click(screen.getByRole('button', { name: 'Open GitHub' }));
+    expect(screen.getByRole('button', { name: 'Cancel' })).toHaveFocus();
+    await user.tab();
+    expect(screen.getByRole('button', { name: 'Open GitHub' })).toHaveFocus();
+    await user.keyboard('{Enter}');
     expect(openExternal).toHaveBeenCalledWith(report.url);
     expect(onclose).toHaveBeenCalledOnce();
   });

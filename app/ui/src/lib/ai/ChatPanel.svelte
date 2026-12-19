@@ -28,13 +28,15 @@
 
   async function ask(event: SubmitEvent) {
     event.preventDefault();
+    if (chat.asking || !question.trim()) return;
     const text = question;
     question = '';
     await chat.ask(text);
   }
 
   function onkeydown(event: KeyboardEvent) {
-    if (event.key === 'Enter' && (event.metaKey || event.ctrlKey)) {
+    if (event.defaultPrevented || event.altKey || event.shiftKey || event.isComposing) return;
+    if (event.key === 'Enter' && event.metaKey !== event.ctrlKey) {
       event.preventDefault();
       (event.currentTarget as HTMLTextAreaElement).form?.requestSubmit();
     }

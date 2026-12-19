@@ -77,12 +77,13 @@ jobs:
         run: cargo xtask catalog check
 
       - name: Tauri debug build
+        if: runner.os == 'macOS'
         run: pnpm -C app/ui tauri build --debug --no-bundle
 
-      - name: Check desktop accessibility
+      - name: Build Windows debug app and check desktop accessibility
         if: runner.os == 'Windows'
         shell: pwsh
-        timeout-minutes: 8
+        timeout-minutes: 20
         run: .github/accessibility.ps1
 
   deny:

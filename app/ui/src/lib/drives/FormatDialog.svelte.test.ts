@@ -60,6 +60,18 @@ describe('FormatDialog', () => {
     expect(erase()).toHaveAccessibleName(/click again/i);
   });
 
+  it('can reach and cancel an armed format entirely by keyboard', async () => {
+    const { user, onclose, onconfirm, erase } = setup();
+    await vi.waitFor(() => {
+      expect(screen.getByRole('textbox', { name: /label/i })).toHaveFocus();
+    });
+    await user.keyboard('{Tab}{Tab}{Tab}{Tab}');
+    expect(erase()).toHaveFocus();
+    await user.keyboard('{Enter}{Escape}');
+    expect(onclose).toHaveBeenCalledOnce();
+    expect(onconfirm).not.toHaveBeenCalled();
+  });
+
   it('ignores a held or doubled Enter', async () => {
     const { user, onconfirm, clock, focusErase } = setup();
     await focusErase();

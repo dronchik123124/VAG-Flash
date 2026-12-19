@@ -89,9 +89,13 @@ describe('BrowserImportPanel', () => {
     const { user, onconfirm } = setup(view);
     expect(screen.getByText('Unverified source')).toBeVisible();
     expect(screen.getByText('ab'.repeat(32))).toBeVisible();
-    await user.click(screen.getByRole('button', { name: 'Keep waiting' }));
+    await user.keyboard('{Tab}{Tab}{Tab}');
+    expect(screen.getByRole('button', { name: 'Keep waiting' })).toHaveFocus();
+    await user.keyboard('{Enter}');
     expect(onconfirm).toHaveBeenLastCalledWith(false);
-    await user.click(screen.getByRole('button', { name: 'Use this file' }));
+    await user.tab({ shift: true });
+    expect(screen.getByRole('button', { name: 'Use this file' })).toHaveFocus();
+    await user.keyboard('{Enter}');
     expect(onconfirm).toHaveBeenLastCalledWith(true);
   });
 

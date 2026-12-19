@@ -13,7 +13,7 @@
   import CacheSection from '#lib/settings/CacheSection.svelte';
   import { cache } from '#lib/settings/cache.svelte.ts';
   import { theme } from '#lib/theme.svelte.ts';
-  import { onMount } from 'svelte';
+  import { onMount, tick } from 'svelte';
 
   let error = $state<string>();
   let expert = $state(false);
@@ -36,6 +36,15 @@
     } catch (e) {
       error = e instanceof IpcError ? errorMessage(e.code, e.params) : m['error.unknown']();
     }
+  }
+
+  async function changeLanguage(value: Locale) {
+    void save(() => i18n.set(value));
+    // Changing locale remounts the layout, including the focused select.
+    await tick();
+    document
+      .querySelector<HTMLSelectElement>('section[aria-labelledby="language"] select')
+      ?.focus();
   }
 
   const themes: { value: Theme; label: string }[] = [
@@ -81,7 +90,7 @@
         options={languages}
         value={i18n.current}
         label={m['settings.language']()}
-        onchange={(value: Locale) => save(() => i18n.set(value))}
+        onchange={changeLanguage}
       />
     </div>
   </section>
