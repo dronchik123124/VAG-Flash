@@ -359,3 +359,22 @@ async fn instant_browser_transfer_after_snapshot_is_not_missed() {
     let (handle, _tx, _events) = start(opts);
     assert_eq!(finish(handle).await.unwrap().path, file);
 }
+
+#[test]
+fn safari_download_bundle_counts_as_a_transfer_in_progress() {
+    use vagflash_fetch::import::{is_temporary, list_dir};
+    let dir = tempfile::tempdir().unwrap();
+    let bundle = dir.path().join("fw.7z.download");
+    std::fs::create_dir(&bundle).unwrap();
+    std::fs::write(bundle.join("fw.7z"), data(5)).unwrap();
+    std::fs::write(bundle.join("Info.plist"), b"plist").unwrap();
+    std::fs::create_dir(dir.path().join("Some folder")).unwrap();
+    std::fs::write(dir.path().join("fw.zip"), b"zip").unwrap();
+
+    let mut listing = list_dir(dir.path()).unwrap();
+    listing.sort_by(|a, b| a.name.cmp(&b.name));
+    let names: Vec<&str> = listing.iter().map(|s| s.name.as_str()).collect();
+    assert_eq!(names, ["fw.7z.download", "fw.zip"]);
+    assert!(is_temporary(&listing[0].name));
+    assert_eq!(listing[0].size, data(5).len() as u64 + 5);
+}

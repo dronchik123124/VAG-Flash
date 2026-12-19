@@ -306,22 +306,47 @@ impl Detector {
     }
 }
 
-/// Regular files directly in `dir`. Symlinks are skipped.
+/// Regular files directly in `dir`, plus Safari's `.download` bundles.
+/// Symlinks are skipped.
 pub fn list_dir(dir: &Path) -> io::Result<Vec<Seen>> {
     let mut out = Vec::new();
     for entry in std::fs::read_dir(dir)? {
         let Ok(entry) = entry else { continue };
         let Ok(meta) = entry.metadata() else { continue };
-        if !meta.is_file() {
-            continue;
+        let name = entry.file_name().to_string_lossy().into_owned();
+        if meta.is_file() {
+            out.push(Seen {
+                name,
+                size: meta.len(),
+                modified: meta.modified().ok(),
+            });
+        } else if meta.is_dir() && name.to_ascii_lowercase().ends_with(".download") {
+            out.push(safari_bundle(&entry.path(), name));
         }
-        out.push(Seen {
-            name: entry.file_name().to_string_lossy().into_owned(),
-            size: meta.len(),
-            modified: meta.modified().ok(),
-        });
     }
     Ok(out)
+}
+
+// Safari writes into a .download directory that holds the partial file, so
+// the bundle's size is the transfer progress.
+fn safari_bundle(path: &Path, name: String) -> Seen {
+    let mut size = 0;
+    let mut modified = None;
+    for meta in std::fs::read_dir(path)
+        .into_iter()
+        .flatten()
+        .flatten()
+        .filter_map(|e| e.metadata().ok())
+        .filter(std::fs::Metadata::is_file)
+    {
+        size += meta.len();
+        modified = modified.max(meta.modified().ok());
+    }
+    Seen {
+        name,
+        size,
+        modified,
+    }
 }
 
 /// A browser transfer can finish while the application is closed. Persist
