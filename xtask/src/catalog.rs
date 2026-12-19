@@ -25,6 +25,9 @@ pub enum Command {
         /// counter raised when the previous build from today had other content.
         #[arg(long)]
         version: Option<String>,
+        /// Keep a documentation build separate from the signed release catalog.
+        #[arg(long)]
+        out_dir: Option<PathBuf>,
     },
     /// Sign target/catalog/catalog.json with the secret key in VAGFLASH_CATALOG_KEY.
     Sign,
@@ -64,7 +67,7 @@ pub fn run(command: Command) -> Result<()> {
             );
             Ok(())
         }
-        Command::Build { version } => {
+        Command::Build { version, out_dir } => {
             let version = version
                 .map(|v| {
                     CatalogVersion::parse(&v)
@@ -74,7 +77,7 @@ pub fn run(command: Command) -> Result<()> {
             let path = build(
                 &root.join("catalog/data"),
                 &root.join("catalog/schema"),
-                &output_dir(&root),
+                &out_dir.unwrap_or_else(|| output_dir(&root)),
                 version,
                 today()?,
             )?;

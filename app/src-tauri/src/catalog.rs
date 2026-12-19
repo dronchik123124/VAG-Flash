@@ -220,6 +220,8 @@ pub struct GuideQr {
     image: String,
 }
 
+const GUIDES_URL: &str = "https://dronchik123124.github.io/VAG-Flash/";
+
 fn guide_qr(base: &str, procedure: &str, locale: crate::locale::Locale) -> Option<GuideQr> {
     use base64::Engine;
     let mut url = tauri::Url::parse(base.trim()).ok()?;
@@ -259,7 +261,9 @@ pub fn catalog_guide_qr<R: Runtime>(
     procedure: String,
     locale: crate::locale::Locale,
 ) -> Option<GuideQr> {
-    let base = option_env!("VAGFLASH_GUIDES_URL")?;
+    let base = option_env!("VAGFLASH_GUIDES_URL")
+        .filter(|url| !url.trim().is_empty())
+        .unwrap_or(GUIDES_URL);
     if !catalog_guides(app).iter().any(|p| p.id == procedure) {
         return None;
     }
@@ -475,6 +479,30 @@ mod tests {
         assert!(qr.image.starts_with("data:image/svg+xml;base64,"));
         assert!(guide_qr("http://example.org", "maps/mhi2-install", Locale::En).is_none());
         assert!(guide_qr(base, "../other", Locale::En).is_none());
+    }
+
+    #[test]
+    fn every_embedded_guide_has_a_localized_pages_qr() {
+        use crate::locale::Locale;
+        use base64::Engine;
+        let (catalog, _) = embedded_catalog().unwrap();
+        for guide in catalog.content.procedures {
+            for locale in [Locale::En, Locale::Uk] {
+                let code = guide_qr(GUIDES_URL, &guide.id, locale).unwrap();
+                assert_eq!(
+                    code.url,
+                    format!("{GUIDES_URL}{}/{}/", locale.as_str(), guide.id)
+                );
+                let svg = base64::engine::general_purpose::STANDARD
+                    .decode(
+                        code.image
+                            .strip_prefix("data:image/svg+xml;base64,")
+                            .unwrap(),
+                    )
+                    .unwrap();
+                assert!(String::from_utf8(svg).unwrap().contains("<svg"));
+            }
+        }
     }
 
     #[test]

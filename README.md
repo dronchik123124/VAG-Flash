@@ -13,7 +13,7 @@ Identify the unit, pick what to install, insert the drives. VAG Flash finds the 
 ![Platforms](https://img.shields.io/badge/platforms-Windows%20%7C%20macOS-informational)
 ![Built with Rust and Tauri](https://img.shields.io/badge/built%20with-Rust%20%2B%20Tauri%202-orange)
 
-[Plan](docs/PLAN.md) · [Sources](docs/SOURCES.md) · [Roadmap](#roadmap) · [Contributing](#contributing)
+[Handbook](https://dronchik123124.github.io/VAG-Flash/en/) · [Ukrainian handbook](https://dronchik123124.github.io/VAG-Flash/uk/) · [Sources](docs/SOURCES.md) · [Roadmap](#roadmap) · [Contributing](#contributing)
 
 </div>
 
@@ -22,6 +22,14 @@ Identify the unit, pick what to install, insert the drives. VAG Flash finds the 
 
 > [!WARNING]
 > Modifying an infotainment unit can void your warranty and, if something goes wrong, leave the unit unusable. VAG Flash is built to reduce that risk, not remove it. You act at your own risk. VAG Flash is not affiliated with or endorsed by Volkswagen AG or any of its brands.
+
+## User guide
+
+[Walk through the app](https://dronchik123124.github.io/VAG-Flash/en/app/) or [browse the procedures](https://dronchik123124.github.io/VAG-Flash/en/#catalog). The [Ukrainian edition](https://dronchik123124.github.io/VAG-Flash/uk/app/) follows the same example.
+
+[![Garage compares the Škoda MST2 update route and an Audi MHI2Q with no confirmed route](docs/site/screens/dark.webp)](https://dronchik123124.github.io/VAG-Flash/en/app/#car)
+
+In **Guides** or **Prepare > Steps**, expand **Open this guide on your phone**. The QR code opens the current procedure in your selected language. The public page shows all variants. Check your actual target and media labels in Prepare. For offline use, choose **Print or save as PDF** in the app.
 
 ## Why
 
@@ -34,7 +42,7 @@ VAG Flash gathers that knowledge into one app that does the tedious parts for yo
 - **Identifies your unit by its software train**, for example `MHI2_ER_VWG11_P3301`, and shows where to find it on your car's screen. Car model and year alone cannot tell you which unit is fitted.
 - **Builds a recipe** of exactly what fits that unit: firmware, the matching toolbox, maps, POI, station logos. Compatibility rules are deterministic and data-driven, never guessed.
 - **Downloads from several sources** with resume, mirror fallback and a browser-assisted mode for hosts that need a login or limit downloads.
-- **Verifies every package** by checksum and by the hashes inside its own `metainfo2.txt`, so a wrongly labelled archive never reaches your car.
+- **Checks packages** against available catalog checksums, archive contents and firmware manifests. The checks depend on the package. A matching checksum alone cannot establish manufacturer origin.
 - **Prepares the drives.** MBR and FAT32, including drives over 32 GB, written directly so macOS cannot add hidden files, then read back and checked. It refuses to format a toolbox card that still holds your unit's backup, and a card larger than the unit can read (MMI 3G takes SDHC only). Map sticks that the unit wants as exFAT are formatted by the operating system's own tool; VAG Flash then copies the files, removes the hidden files the system adds and reads everything back. NTFS drives are prepared by hand: VAG Flash builds the files in a folder for you to copy.
 - **Gives step-by-step instructions** for your exact firmware: preparation, coding, the update itself, packages to leave out, known traps and what to do afterwards. Use them on the laptop in the car, as a PDF, or on your phone.
 - **Keeps a garage** of your cars and tells you when new firmware, maps or POI are available, with a history of everything prepared for each car. If you want, it turns a result into a prefilled GitHub issue (train, packages, result and app version only) so others with the same unit benefit.
@@ -55,7 +63,7 @@ Planned for 1.0:
 
 ¹ MHI2 only; MIB2.5 units do not support personal POI. ² Official logo database only; the MIB3 database cannot be modified. ³ There is no owner download: MIB3 firmware comes over the air or from a workshop. ⁴ Audi supplies MMI 3G firmware and maps through dealers only. ? means no public source has been found yet.
 
-Other families (MIB1, MST2 Delphi, MHS2, MS2p) are recognised and clearly marked as not supported yet.
+MST2 Delphi has separate checks for navigation, POI, radio data and logos. It has no confirmed firmware route. MIB1, MHS2 and MS2p are recognised but have no preparation flow.
 
 ## How it works
 
@@ -100,7 +108,7 @@ The app checks for updates on start and in Settings, and installs one only when 
 | AI | Anthropic Messages API, Claude Haiku 5.5 by default, key kept in the OS keychain |
 | Platforms | Windows, macOS |
 
-Details and the reasoning are in [docs/PLAN.md](docs/PLAN.md#7-architecture).
+See [building the handbook](docs/site/README.md) for local preview and publication.
 
 ## Roadmap
 
@@ -111,12 +119,10 @@ Details and the reasoning are in [docs/PLAN.md](docs/PLAN.md#7-architecture).
 | M2 | Drive detection and writing, verification, backup guard | In progress |
 | M3 | Downloads, mirrors, package verification | In progress |
 | M4 | End-to-end flows for MIB2 High / MIB2.5 and MIB2 Standard Technisat | Catalog reviewed for documented paths. The original Audi K2161 and Škoda MST2 P0480T firmware archives import end to end through the browser download flow; other original archives are still untested. |
-| M5 | Ukrainian POI and station logos, Gracenote | Package builders tested. Gracenote Europe v24–v26 ZIPs pinned by SHA-256. |
+| M5 | Ukrainian POI and station logos, Gracenote | Package builders tested. Gracenote Europe v24-v26 ZIPs pinned by SHA-256. |
 | M6 | AI assistant and knowledge pipeline | Key management, real screen photos, prompts and a knowledge draft reviewed on macOS. |
 | M7 | MIB3, Audi MMI 3G / 3G+, Audi MIB2+ | In progress (exFAT writing through the system formatter, MIB3 offline maps and official logos, MMI3G-Toolkit and MH2p ModKit cards from their web builders written; none tried on a unit) |
-| M8 | Installers without paid signing (macOS ad-hoc signed), auto-update, documentation site: release 1.0 | In progress. [Draft installation and signed update](https://github.com/dronchik123124/VAG-Flash/actions/runs/50529561031) tested on macOS and Windows. Hosted guides, accessibility review and public release remain open. |
-
-Exit criteria for each milestone are in the [plan](docs/PLAN.md#12-roadmap).
+| M8 | Installers without paid signing (macOS ad-hoc signed), auto-update, documentation site: release 1.0 | In progress. [Draft installation and signed update](https://github.com/dronchik123124/VAG-Flash/actions/runs/50529561031) tested on macOS and Windows. [Bilingual guides](https://dronchik123124.github.io/VAG-Flash/) and in-app QR codes implemented. Accessibility review and public release remain open. |
 
 ## Contributing
 
