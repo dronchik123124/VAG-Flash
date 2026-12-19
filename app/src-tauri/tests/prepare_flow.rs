@@ -17,7 +17,9 @@ use tokio::sync::watch;
 use vagflash_app::garage::Car;
 use vagflash_app::prepare::fetch::{Fetched, check_cache, fetch};
 use vagflash_app::prepare::plan::{Goal, plan_for};
-use vagflash_app::prepare::record::{DriveRecord, JobRecord, JobStore, PrepareStage, now};
+use vagflash_app::prepare::record::{
+    DriveRecord, JobRecord, JobStore, PrepareOutcome, PrepareStage, now,
+};
 use vagflash_app::prepare::stage::{Confirm, JobInput, drive_job, stage_drive, written_cleanly};
 use vagflash_app::prepare::steps::{GuideLanguage, StepPart, steps};
 use vagflash_catalog::Content;
@@ -576,7 +578,7 @@ async fn toolbox_from_unit_to_steps() {
         volume_id: 7,
     })
     .unwrap();
-    assert!(matches!(&job.operation, Operation::Format { label, .. } if label == "VAGFIX_TB"));
+    assert!(matches!(&job.operation, Operation::Format { label, .. } if label == "VFLASH_TB"));
     let report = run_on_device(
         &job,
         ImageFile::open(&image, 512).unwrap(),
@@ -623,7 +625,7 @@ async fn toolbox_from_unit_to_steps() {
             ("prepare/steps/charger", "Connect a charger."),
             (
                 "toolbox/install/steps/insert",
-                "Insert VAGFIX_TB and install toolbox 1.0."
+                "Insert VFLASH_TB and install toolbox 1.0."
             ),
             ("recovery/if_it_fails/retry", "Try another card."),
             (
@@ -856,8 +858,22 @@ async fn back_during_a_write_keeps_the_drive_uncounted() {
     assert_eq!(record.stage, PrepareStage::Download);
 
     record.stage = PrepareStage::Drives;
-    record.accept_drive(&started.plan, written).unwrap();
+    record.accept_drive(&started.plan, written.clone()).unwrap();
     assert_eq!(record.stage, PrepareStage::Steps);
+
+    // A lost card is written again from the instructions step.
+    let again = DriveRecord {
+        label: Some("VW_MAPS_2".into()),
+        ..written.clone()
+    };
+    record.accept_drive(&started.plan, again).unwrap();
+    assert_eq!(record.stage, PrepareStage::Steps);
+    assert_eq!(record.drives.len(), 1);
+    assert_eq!(record.drives[0].label.as_deref(), Some("VW_MAPS_2"));
+
+    record.finish(PrepareOutcome::Success, &now());
+    assert!(!record.drives_writable());
+    assert!(record.accept_drive(&started.plan, written).is_err());
 }
 
 #[test]
@@ -934,7 +950,7 @@ async fn poi_without_size_or_checksum_reaches_the_card() {
         volume_id: 9,
     })
     .unwrap();
-    assert!(matches!(&job.operation, Operation::Format { label, .. } if label == "VAGFIX_EXT"));
+    assert!(matches!(&job.operation, Operation::Format { label, .. } if label == "VFLASH_EXT"));
     let report = run_on_device(
         &job,
         ImageFile::open(&image, 512).unwrap(),
@@ -957,7 +973,7 @@ async fn poi_without_size_or_checksum_reaches_the_card() {
     assert!(
         rendered
             .iter()
-            .any(|s| s.text == "Install the POI from VAGFIX_EXT.")
+            .any(|s| s.text == "Install the POI from VFLASH_EXT.")
     );
 }
 
@@ -1084,6 +1100,15 @@ async fn logo_pack_with_an_image_without_provenance_is_not_staged() {
 struct FolderVolume(PathBuf);
 
 impl ExfatHost for FolderVolume {
+    fn check_unmounted_backup(
+        &mut self,
+        markers: &[String],
+        saved: Option<&Path>,
+    ) -> Result<(), JobError> {
+        vagflash_media::check_backup_saved_mounted(&self.0, markers, saved)?;
+        Ok(())
+    }
+
     fn erase(&mut self, _label: &str) -> Result<PathBuf, JobError> {
         std::fs::create_dir_all(self.0.join(".fseventsd"))?;
         Ok(self.0.clone())
@@ -1176,7 +1201,7 @@ async fn exfat_maps_go_through_the_os_formatter() {
     })
     .unwrap();
     assert!(
-        matches!(&job.operation, Operation::FormatExfat { label, .. } if label == "VAGFIX_MAP"),
+        matches!(&job.operation, Operation::FormatExfat { label, .. } if label == "VFLASH_MAP"),
         "{:?}",
         job.operation
     );
@@ -1926,7 +1951,7 @@ fn toolbox_release_layouts_match_the_real_catalog() {
 }
 
 #[tokio::test]
-#[ignore = "downloads the pinned public POI and logo ZIPs"]
+#[ignore = "downloads the pinned public POI, logo and Delphi station database ZIPs"]
 async fn delphi_direct_packages_stage_without_a_device() {
     let content = vagflash_catalog::compile::load(
         &Path::new(env!("CARGO_MANIFEST_DIR")).join("../../catalog/data"),
@@ -1950,31 +1975,8 @@ async fn delphi_direct_packages_stage_without_a_device() {
             &now(),
         );
         env.store.save(&mut job).unwrap();
-        if goal == Goal::StationDatabase {
-            let Ok(file) = std::env::var("VAG_RSDB_ZIP") else {
-                continue;
-            };
-            let (pkg, name) = job.wanted_files().next().unwrap();
-            let copy = env.root.join("copy.zip");
-            std::fs::copy(file, &copy).unwrap();
-            let (mut cache, _) = Cache::open(&env.cache_root).unwrap();
-            cache
-                .insert(pkg, name, &copy, &sha(&std::fs::read(&copy).unwrap()))
-                .unwrap();
-            job.files = check_cache(
-                &job,
-                &content,
-                &cache,
-                &FailureLog::default(),
-                &AtomicBool::new(false),
-            )
-            .unwrap()
-            .0;
-            assert_eq!(job.files.len(), 1);
-        } else {
-            download(&env, &content, &job.id, true).await;
-            job = env.store.get(&job.id).unwrap();
-        }
+        download(&env, &content, &job.id, true).await;
+        job = env.store.get(&job.id).unwrap();
         let (cache, _) = Cache::open(&env.cache_root).unwrap();
         if goal == Goal::Logos {
             job.select_logos(&content, vec!["109fm-1418.png".into()])

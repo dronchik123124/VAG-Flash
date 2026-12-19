@@ -142,6 +142,11 @@ fn same_plan(saved: &Planned, fresh: &Planned) -> bool {
     }
     if old.media.drives.len() == fresh.media.drives.len() {
         for (drive, current) in old.media.drives.iter_mut().zip(&fresh.media.drives) {
+            // Labels went from VAGFIX_* to VFLASH_* on 2026-12-18. The unit
+            // ignores the label, so a job planned before keeps its own.
+            if drive.label.is_some() && current.label.is_some() {
+                drive.label.clone_from(&current.label);
+            }
             if drive.files.len() != current.files.len() {
                 continue;
             }
@@ -388,17 +393,40 @@ impl JobRecord {
         Ok(())
     }
 
+    /// A drive lost or damaged after the last write can be written again
+    /// until the user confirms the installation it was made for.
+    pub fn drives_writable(&self) -> bool {
+        self.outcome.is_none()
+            && match self.stage {
+                PrepareStage::Drives => true,
+                PrepareStage::Steps => !self.journey.as_ref().is_some_and(|j| j.confirmed),
+                PrepareStage::Download | PrepareStage::Done => false,
+            }
+    }
+
     /// Records a drive the writer finished. The job is read again after the
     /// write, so a stage change or a new plan saved meanwhile wins and the
     /// drive is not counted for a job it was not written for.
     pub fn accept_drive(&mut self, written_for: &Planned, drive: DriveRecord) -> CommandResult<()> {
-        if self.stage != PrepareStage::Drives || self.outcome.is_some() || self.plan != *written_for
-        {
+        if !self.drives_writable() || self.plan != *written_for {
             return Err(CommandError::new("prepare_stage_changed"));
         }
         self.record_drive(drive);
         if self.all_drives_done() {
             self.stage = PrepareStage::Steps;
+        }
+        Ok(())
+    }
+
+    /// Drops the record of a drive that is about to be written again, so a
+    /// failed rewrite does not leave the earlier card counted as done.
+    pub fn forget_drive(&mut self, written_for: &Planned, index: usize) -> CommandResult<()> {
+        if !self.drives_writable() || self.plan != *written_for {
+            return Err(CommandError::new("prepare_stage_changed"));
+        }
+        self.drives.retain(|d| d.index as usize != index);
+        if !self.all_drives_done() {
+            self.stage = PrepareStage::Drives;
         }
         Ok(())
     }

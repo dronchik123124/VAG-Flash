@@ -145,15 +145,20 @@ pub fn confirm(
         {
             return Err(CommandError::new("prepare_stage_not_ready"));
         }
+        let confirmed = job.journey.as_ref().is_some_and(|j| j.confirmed);
         let mut before = car.clone();
-        if job.journey.as_ref().is_some_and(|j| j.confirmed)
+        if confirmed
             && car.train.eq_ignore_ascii_case(&observed)
             && car.mu_version.as_ref() == Some(&mu)
         {
             before.train.clone_from(&job.train_before);
             before.mu_version.clone_from(&job.mu_before);
         }
-        job.validate_recipe(content, &before)?;
+        // Once confirmed, the unit already runs the new firmware: a Garage
+        // edit or catalog update made since must not block recording it.
+        if !confirmed {
+            job.validate_recipe(content, &before)?;
+        }
         if observed.eq_ignore_ascii_case(&before.train) {
             return Err(CommandError::new("installation_unchanged"));
         }
@@ -188,34 +193,57 @@ pub fn confirm(
     let installed = garage.record_installation(&car, observed, mu)?;
     let mut journey = parent.journey.clone().ok_or_else(stale)?;
     journey.completed.push(parent.id.clone());
-    let child = if let Some(next) = journey.next.take() {
-        journey.confirmed = false;
-        // Each stage keeps its own history; the parent's stays with the parent.
-        journey.attempts.clear();
-        journey.failures.clear();
-        journey.validate(content, &installed)?;
-        let goals = vec![Goal::Firmware];
-        let plan = plan_selected(content, &installed, &goals, parent.expert, None)?;
-        let mut job = JobRecord::new(
-            next,
-            installed.id,
-            installed.train,
-            goals,
-            parent.expert,
-            plan,
-            &now(),
-        );
-        job.mu_before = installed.mu_version;
-        job.journey = Some(journey);
-        Some(store.create_once(job)?)
-    } else {
-        None
-    };
+    let child = journey
+        .next
+        .take()
+        .map(|next| next_stage(store, content, &parent, &installed, journey, next))
+        .transpose();
+    // The installation is recorded either way. When the next stage cannot be
+    // planned any more, the user starts it again from the goals.
     let (_, finished) = store.update(id, |job| {
         job.finish(PrepareOutcome::Success, &now());
         Ok(())
     })?;
-    Ok(child.unwrap_or(finished))
+    Ok(child?.unwrap_or(finished))
+}
+
+fn next_stage(
+    store: &JobStore,
+    content: &Content,
+    parent: &JobRecord,
+    installed: &Car,
+    mut journey: Journey,
+    id: String,
+) -> CommandResult<JobRecord> {
+    // Saved before a crash: keep it even if the car or catalog changed since.
+    if let Ok(existing) = store.get(&id)
+        && existing.car_id == installed.id
+        && existing
+            .journey
+            .as_ref()
+            .is_some_and(|j| j.same_lineage(&journey))
+    {
+        return Ok(existing);
+    }
+    journey.confirmed = false;
+    // Each stage keeps its own history; the parent's stays with the parent.
+    journey.attempts.clear();
+    journey.failures.clear();
+    journey.validate(content, installed)?;
+    let goals = vec![Goal::Firmware];
+    let plan = plan_selected(content, installed, &goals, parent.expert, None)?;
+    let mut job = JobRecord::new(
+        id,
+        installed.id.clone(),
+        installed.train.clone(),
+        goals,
+        parent.expert,
+        plan,
+        &now(),
+    );
+    job.mu_before.clone_from(&installed.mu_version);
+    job.journey = Some(journey);
+    store.create_once(job)
 }
 
 pub fn retry(job: &mut JobRecord, content: &Content, car: &Car) -> CommandResult<()> {

@@ -569,6 +569,11 @@ pub async fn prepare_refresh_files<R: Runtime>(
         return Err(CommandError::new("prepare_stage_not_ready"));
     }
     validate_recipe(&app, &record)?;
+    // A Cancel pressed on an earlier download must not stop this check; one
+    // pressed while a download is still running is left for that download.
+    if !state.downloading.load(Ordering::SeqCst) {
+        state.cancel.store(false, Ordering::SeqCst);
+    }
     let present = cached_files(&app, &record, catalog.clone()).await?.0;
     let (_, record) = state.store.update(&job_id, |r| {
         if r.stage != PrepareStage::Download {
@@ -655,10 +660,7 @@ async fn stage_for<R: Runtime>(
 ) -> CommandResult<Staged> {
     let catalog = catalog(app)?;
     let state = state(app)?;
-    if record.stage != PrepareStage::Drives
-        || !record.all_files_present()
-        || record.outcome.is_some()
-    {
+    if !record.drives_writable() || !record.all_files_present() {
         return Err(CommandError::new("prepare_stage_not_ready"));
     }
     validate_recipe(app, record)?;
@@ -753,7 +755,14 @@ pub async fn prepare_write_drive<R: Runtime>(
         volume_id: random_u32(),
     });
     let report = match built {
-        Ok(job) => run_job(job, on_progress).await,
+        Ok(job) => {
+            // The card about to be written no longer holds what an earlier
+            // write left there, so it must not count until this one verifies.
+            state(&app)?
+                .store
+                .update(&job_id, |r| r.forget_drive(&record.plan, index))?;
+            run_job(job, on_progress).await
+        }
         Err(e) => Err(e),
     };
     let _ = std::fs::remove_dir_all(&dir);
@@ -828,7 +837,7 @@ pub fn prepare_confirm_manual<R: Runtime>(
             .drives
             .get(index as usize)
             .ok_or_else(|| CommandError::new("prepare_unknown_drive"))?;
-        if super::plan::writable(planned) || r.stage != PrepareStage::Drives {
+        if super::plan::writable(planned) || !r.drives_writable() {
             return Err(CommandError::new("prepare_stage_not_ready"));
         }
         let label = planned.label.clone();

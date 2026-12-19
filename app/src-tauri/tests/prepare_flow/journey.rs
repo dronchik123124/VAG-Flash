@@ -197,6 +197,13 @@ fn two_intermediates_survive_restart_and_require_exact_observations() {
         )
         .unwrap();
         assert_eq!(job.stage, PrepareStage::Steps);
+        // A rewrite drops the earlier card until the new one verifies.
+        let mut rewrite = job.clone();
+        rewrite.forget_drive(&plan, 0).unwrap();
+        assert!(rewrite.drives.is_empty());
+        assert_eq!(rewrite.stage, PrepareStage::Drives);
+        store.save(&mut rewrite).unwrap();
+        assert!(submit(&release.train, mu).is_err());
         job.finish(PrepareOutcome::Failed, &now());
         vagflash_app::prepare::journey::retry(&mut job, &content, &garage.get(&car.id).unwrap())
             .unwrap();
@@ -233,8 +240,33 @@ fn two_intermediates_survive_restart_and_require_exact_observations() {
                 .failures
                 .push("job_save_failed".into());
             store.save(&mut stuck).unwrap();
+            // The Garage was edited meanwhile; the recorded step still closes.
+            let edited = |hardware: Option<&str>| {
+                let now = garage.get(&car.id).unwrap();
+                garage
+                    .update(
+                        &car.id,
+                        CarInput {
+                            name: now.name,
+                            train: now.train,
+                            mu_version: now.mu_version,
+                            brand: now.brand,
+                            model: now.model,
+                            year: now.year,
+                            hardware_part_number: now.hardware_part_number,
+                            hardware_version: hardware.map(Into::into),
+                            navigation: now.navigation,
+                            nav_button: now.nav_button,
+                            notes: now.notes,
+                            component_versions: now.component_versions,
+                        },
+                    )
+                    .unwrap();
+            };
+            edited(Some("H22"));
             job = submit(&release.train, mu).unwrap();
             assert_eq!(job.id, child);
+            edited(None);
         }
         assert_eq!(
             Garage::new(root.path()).get(&car.id).unwrap().train,
