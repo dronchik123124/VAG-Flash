@@ -25,6 +25,7 @@
   }
 
   function onkeydown(event: KeyboardEvent) {
+    if (event.defaultPrevented || document.querySelector('[aria-modal="true"]')) return;
     const index = shortcutSection(event, isMac);
     const section = index === undefined ? undefined : sections[index];
     if (!section) return;
@@ -48,6 +49,7 @@
 {/snippet}
 
 <div class="shell">
+  <a class="skip" href="#content">{m['nav.skip']()}</a>
   <nav aria-label={m['nav.label']()}>
     <div class="brand">{m.app_name()}</div>
     <ul>
@@ -77,7 +79,7 @@
       <li>{@render link(settingsSection)}</li>
     </ul>
   </nav>
-  <main>
+  <main id="content" tabindex="-1">
     {@render children()}
   </main>
 </div>
@@ -87,6 +89,20 @@
     display: grid;
     grid-template-columns: var(--sidebar-width) minmax(0, 1fr);
     height: 100vh;
+  }
+
+  .skip {
+    position: absolute;
+    z-index: 1;
+    top: var(--space-2);
+    left: var(--space-2);
+    padding: var(--space-2) var(--space-3);
+    background: var(--color-bg);
+    transform: translateY(-200%);
+  }
+
+  .skip:focus {
+    transform: none;
   }
 
   nav {

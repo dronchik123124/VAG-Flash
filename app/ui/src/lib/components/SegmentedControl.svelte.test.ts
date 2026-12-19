@@ -52,6 +52,14 @@ describe('SegmentedControl', () => {
     expect(screen.getByRole('radio', { name: 'Dark' })).toHaveAttribute('aria-checked', 'true');
   });
 
+  it('does not change the setting during VoiceOver navigation', async () => {
+    const { user, onchange } = setup();
+    await user.tab();
+    await user.keyboard('{Control>}{Alt>}{ArrowRight}{/Alt}{/Control}');
+    expect(screen.getByRole('radio', { name: 'System' })).toHaveFocus();
+    expect(onchange).not.toHaveBeenCalled();
+  });
+
   it('selects on click', async () => {
     const { user, onchange } = setup();
     await user.click(screen.getByRole('radio', { name: 'Dark' }));

@@ -61,6 +61,8 @@
   }
 
   function onkeydown(event: KeyboardEvent) {
+    if (event.defaultPrevented || event.ctrlKey || event.altKey || event.metaKey || event.shiftKey)
+      return;
     // Keys typed into a control belong to that control.
     const target = event.target as HTMLElement | null;
     if (
@@ -107,7 +109,7 @@
   </div>
 
   {#if step}
-    <article class="step" aria-live="polite" aria-labelledby="step-text">
+    <article class="step" aria-live="polite" aria-label={step.text}>
       <div class="meta">
         <span class="count">
           {m['steps.position']({ index: String(index + 1), total: String(steps.length) })}
@@ -129,7 +131,7 @@
           {#if step.detail}<p>{step.detail}</p>{/if}
         </Alert>
       {:else}
-        <p id="step-text" class="text">{step.text}</p>
+        <p class="text">{step.text}</p>
         {#if step.detail}
           <p class="detail">{step.detail}</p>
         {/if}

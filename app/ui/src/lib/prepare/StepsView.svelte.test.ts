@@ -52,7 +52,7 @@ describe('StepsView', () => {
     await user.keyboard('{ArrowRight}');
     expect(screen.getByText('Step 2 of 3')).toBeInTheDocument();
     expect(ontoggle).toHaveBeenCalledWith('toolbox/install/steps/a', true);
-    // Warnings are shown in an alert.
+    expect(screen.getByRole('article')).toHaveAccessibleName('Do not turn off the ignition');
     expect(screen.getByRole('alert')).toHaveTextContent('Do not turn off the ignition');
     await user.keyboard('{ArrowRight}');
     expect(screen.getByText('Step 3 of 3')).toBeInTheDocument();
@@ -64,6 +64,14 @@ describe('StepsView', () => {
     ontoggle.mockClear();
     await user.keyboard('{ArrowLeft}');
     expect(screen.getByText('Step 2 of 3')).toBeInTheDocument();
+    expect(ontoggle).not.toHaveBeenCalled();
+  });
+
+  it('leaves screen reader and system arrow shortcuts alone', async () => {
+    const { user, ontoggle } = setup();
+    screen.getByRole('region', { name: 'Steps' }).focus();
+    await user.keyboard('{Control>}{Alt>}{ArrowRight}{/Alt}{/Control}{Meta>}{ArrowDown}{/Meta}');
+    expect(screen.getByText('Step 1 of 3')).toBeInTheDocument();
     expect(ontoggle).not.toHaveBeenCalled();
   });
 

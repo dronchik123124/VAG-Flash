@@ -24,6 +24,25 @@ describe('token contrast meets WCAG AA', () => {
   }
 });
 
+describe('keyboard focus and labels on tinted backgrounds', () => {
+  for (const scheme of ['light', 'dark'] as const) {
+    const color = (name: string) => resolveToken(tokens, '--color-' + name, scheme);
+    for (const tone of ['accent', 'success', 'warning', 'danger']) {
+      it(`${tone} badge meets AA (${scheme})`, () => {
+        const foreground = tone === 'danger' ? 'danger-text' : tone + '-on-subtle';
+        expect(contrastRatio(color(foreground), color(tone + '-subtle'))).toBeGreaterThanOrEqual(
+          4.5
+        );
+      });
+    }
+    it(`focus ring contrasts with the page and sidebar (${scheme})`, () => {
+      for (const bg of ['bg', 'bg-subtle', 'element']) {
+        expect(contrastRatio(color('focus'), color(bg))).toBeGreaterThanOrEqual(3);
+      }
+    });
+  }
+});
+
 describe('text on solid fills meets WCAG AA', () => {
   const pairs: [string, string][] = [
     ['--color-on-accent', '--color-accent-solid'],

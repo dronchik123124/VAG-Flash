@@ -96,6 +96,7 @@
   --amber-9: light-dark(#ffc53d, #ffc53d);
   --amber-10: light-dark(#ffba18, #ffd60a);
   --amber-11: light-dark(#ab6400, #ffca16);
+  --amber-12: light-dark(#4f3422, #ffe7b3);
 
   --red-3: light-dark(#feebec, #3b1219);
   --red-7: light-dark(#f4a9aa, #8c333a);
@@ -120,9 +121,10 @@
   --color-accent: var(--blue-9);
   --color-accent-hover: var(--blue-10);
   --color-accent-text: var(--blue-11);
+  --color-accent-on-subtle: light-dark(var(--blue-12), var(--blue-11));
   --color-accent-subtle: var(--blue-3);
   --color-accent-border: var(--blue-7);
-  --color-focus: var(--blue-8);
+  --color-focus: var(--blue-11);
   /*
    * Step 9 with white text is about 3.3:1, below AA for body-size labels. Solid
    * fills that carry text use step 11 in light and step 9 with dark text in dark.
@@ -143,6 +145,7 @@
   --color-success: var(--green-9);
   --color-success-hover: var(--green-10);
   --color-success-text: var(--green-11);
+  --color-success-on-subtle: light-dark(var(--green-12), var(--green-11));
   --color-success-subtle: var(--green-3);
   --color-success-border: var(--green-7);
   --color-success-solid: light-dark(var(--green-11), var(--green-9));
@@ -152,6 +155,7 @@
   --color-warning: var(--amber-9);
   --color-warning-hover: var(--amber-10);
   --color-warning-text: var(--amber-11);
+  --color-warning-on-subtle: light-dark(var(--amber-12), var(--amber-11));
   --color-warning-subtle: var(--amber-3);
   --color-warning-border: var(--amber-7);
   /* Amber 9 is too light for white text in both themes, so it always takes dark text (light slate 12). */

@@ -53,6 +53,7 @@
     "cancel": "Cancel"
   },
   "nav": {
+    "skip": "Skip to content",
     "label": "Main navigation",
     "garage": "Garage",
     "prepare": "Prepare",

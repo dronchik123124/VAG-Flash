@@ -83,7 +83,7 @@
   .done .marker {
     background: var(--color-accent-subtle);
     border-color: var(--color-accent-border);
-    color: var(--color-accent-text);
+    color: var(--color-accent-on-subtle);
   }
 
   .current {

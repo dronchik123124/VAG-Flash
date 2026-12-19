@@ -26,6 +26,8 @@
 
   // Radio group keyboard model: arrows move and select, Tab leaves the group.
   function onkeydown(event: KeyboardEvent, index: number) {
+    if (event.defaultPrevented || event.ctrlKey || event.altKey || event.metaKey || event.shiftKey)
+      return;
     const last = options.length - 1;
     const next: Partial<Record<string, number>> = {
       ArrowRight: index === last ? 0 : index + 1,

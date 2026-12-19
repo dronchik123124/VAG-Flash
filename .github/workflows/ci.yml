@@ -82,23 +82,8 @@ jobs:
       - name: Check desktop accessibility
         if: runner.os == 'Windows'
         shell: pwsh
-        run: |
-          cargo install tauri-driver --locked
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          $edge = (Get-Item "${env:ProgramFiles(x86)}\Microsoft\Edge\Application\msedge.exe").VersionInfo.ProductVersion
-          $archive = Join-Path $env:RUNNER_TEMP 'edgedriver.zip'
-          Invoke-WebRequest "https://msedgedriver.microsoft.com/$edge/edgedriver_win64.zip" -OutFile $archive
-          Expand-Archive $archive -DestinationPath "$env:RUNNER_TEMP/edge"
-          $env:PATH = "$env:RUNNER_TEMP/edge;$env:PATH"
-          $driver = Start-Process tauri-driver -PassThru
-          try {
-            for ($i=0; $i -lt 30; $i++) {
-              if ($driver.HasExited) { throw "tauri-driver stopped" }
-              try { Invoke-RestMethod http://127.0.0.1:4444/status | Out-Null; break } catch { Start-Sleep -Seconds 1 }
-            }
-            node .github/accessibility.mjs
-            if ($LASTEXITCODE -ne 0) { throw "Accessibility check failed" }
-          } finally { if (!$driver.HasExited) { Stop-Process -Id $driver.Id } }
+        timeout-minutes: 8
+        run: .github/accessibility.ps1
 
   deny:
     name: cargo deny

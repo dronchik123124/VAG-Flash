@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { m } from '#lib/paraglide/messages.js';
   import type { Snippet } from 'svelte';
 
   interface Props {
@@ -9,6 +10,10 @@
 
   let { title, subtitle, children }: Props = $props();
 </script>
+
+<svelte:head>
+  <title>{title} - {m.app_name()}</title>
+</svelte:head>
 
 <div class="page">
   <header>

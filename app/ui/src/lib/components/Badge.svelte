@@ -33,19 +33,19 @@
   .accent {
     background: var(--color-accent-subtle);
     border-color: var(--color-accent-border);
-    color: var(--color-accent-text);
+    color: var(--color-accent-on-subtle);
   }
 
   .success {
     background: var(--color-success-subtle);
     border-color: var(--color-success-border);
-    color: var(--color-success-text);
+    color: var(--color-success-on-subtle);
   }
 
   .warning {
     background: var(--color-warning-subtle);
     border-color: var(--color-warning-border);
-    color: var(--color-warning-text);
+    color: var(--color-warning-on-subtle);
   }
 
   .danger {
