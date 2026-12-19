@@ -30,18 +30,6 @@ After publishing, scan a code in each language and open a shared recovery sectio
 
 [Home](https://github.com/dronchik123124/VAG-Flash/wiki) and the sidebar lead to both editions. [wiki.mjs](wiki.mjs) uses the same walkthrough, catalog sections, conditions, warnings and sources as Pages. Wiki images open the full-size WebP on Pages. QR codes keep their existing Pages destinations.
 
-Publish the Markdown from the same revision as Pages. Keep the Wiki checkout separate from the build output. Clone it once, then review the changes before each publication.
+After a successful Pages deployment from main, the Wiki job downloads the tested `handbook-wiki` artifact. It updates the separate Wiki repository using the workflow token. Only this job gets write access to repository contents. The job skips unchanged builds. It commits changes as `github-actions[bot]` and pushes to the Wiki's master branch without force.
 
-```sh
-git clone https://github.com/dronchik123124/VAG-Flash.wiki.git target/wiki-repo
-```
-
-```sh
-git -C target/wiki-repo pull --ff-only
-cp target/wiki/*.md target/wiki-repo/
-git -C target/wiki-repo add -- '*.md'
-git -C target/wiki-repo diff --cached --check
-git -C target/wiki-repo diff --cached
-```
-
-Check for retired procedures if an ID changed. Keep unrelated Wiki pages intact. Commit the reviewed changes in the Wiki checkout and push its master branch. Edits made directly to generated Wiki pages will be overwritten during the next publication.
+Edit the source files in the main repository. The workflow owns `Home.md`, `_Sidebar.md` and generated `EN-` and `UK-` pages. Retired language pages are removed only if they carry the generated marker. Use other names for independent Wiki pages. If a push conflicts with a concurrent edit, review the edit and run Publish guides again from the latest main.

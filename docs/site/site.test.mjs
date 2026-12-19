@@ -85,6 +85,12 @@ test('every Wiki page is reachable and all links to Pages and screenshots resolv
   const shots = new Set();
   for (const page of seen) {
     const md = markdown(page);
+    assert.match(page, /^(Home|_Sidebar|(?:EN|UK)-[a-zA-Z0-9-]+)$/);
+    assert.ok(md.endsWith('<!-- Managed by Publish guides -->\n'));
+    assert.doesNotMatch(
+      md,
+      /\/(?:Users|private\/tmp|home)\/|\b[A-HJ-NPR-Z0-9]{17}\b|\bsk-ant-|github_pat_|\bgh[pousr]_|-----BEGIN [A-Z ]*PRIVATE KEY|[\w.+-]+@[\w.-]+\.[a-z]+/
+    );
     assert.doesNotMatch(md, /<script|<iframe|<form|[\u2013\u2014]|\{\w+\}|undefined|[ \t]+$/im);
     for (const [, url] of md.matchAll(/\]\((https:\/\/[^)]+)\)/g)) {
       if (url.startsWith(wikiUrl + '/')) seen.add(url.slice(wikiUrl.length + 1));
@@ -115,7 +121,9 @@ for (const lang of ['en', 'uk']) {
     const chapters = ['Garage', 'Recipe', 'Downloads', 'Drives', 'Steps', 'Help', 'Settings'];
     const screens = chapters.map((name) => markdown(prefix + name)).join('\n');
     const images = [
-      ...manual.matchAll(/<h3>(.*?)<\/h3><p>(.*?)<\/p><\/figcaption>\s*<a href="\.\.\/\.\.\/(.*?)">/g)
+      ...manual.matchAll(
+        /<h3>(.*?)<\/h3><p>(.*?)<\/p><\/figcaption>\s*<a href="\.\.\/\.\.\/(.*?)">/g
+      )
     ];
     assert.equal(images.length, (manual.match(/<figure>/g) ?? []).length);
     assert.ok(images.length > 0);

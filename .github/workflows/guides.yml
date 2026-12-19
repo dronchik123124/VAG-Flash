@@ -56,3 +56,42 @@ jobs:
     steps:
       - id: publish
         uses: actions/deploy-pages@v5
+
+  wiki:
+    if: github.repository == 'dronchik123124/VAG-Flash' && github.ref == 'refs/heads/main'
+    needs: deploy
+    runs-on: macos-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: handbook-wiki
+          path: handbook
+      - name: Publish changed handbook pages
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          git_auth=(-c credential.helper= -c 'credential.helper=!gh auth git-credential')
+          git "${git_auth[@]}" clone --depth 1 --branch master "https://github.com/${GITHUB_REPOSITORY}.wiki.git" wiki
+          test -s handbook/Home.md && test -s handbook/_Sidebar.md || exit 1
+          for page in wiki/EN-*.md wiki/UK-*.md; do
+            if [[ -f "$page" && ! -L "$page" && ! -e "handbook/${page##*/}" ]] &&
+               grep -Fxq '<!-- Managed by Publish guides -->' "$page"; then
+              git -C wiki rm -- "${page##*/}"
+            fi
+          done
+          rsync -c handbook/*.md wiki/
+          git -C wiki add -- '*.md'
+          git -C wiki diff --cached --check
+          if git -C wiki diff --cached --quiet; then
+            echo 'The Wiki is up to date.'
+            exit 0
+          fi
+          git -C wiki diff --cached --stat
+          git -C wiki -c 'user.name=github-actions[bot]' \
+            -c 'user.email=41898282+github-actions[bot]@users.noreply.github.com' \
+            commit -m 'docs: sync the VAG Flash handbook with Pages'
+          git -C wiki "${git_auth[@]}" push origin HEAD:master

@@ -27,7 +27,9 @@ export function buildWiki(dir, editions, { chapters, expert, escape, links, cata
   rmSync(dir, { recursive: true, force: true });
   mkdirSync(dir, { recursive: true });
   const save = (name, body) => {
-    writeFileSync(join(dir, name + '.md'), body + '\n', { flag: 'wx' });
+    writeFileSync(join(dir, name + '.md'), body + '\n\n<!-- Managed by Publish guides -->\n', {
+      flag: 'wx'
+    });
   };
   const ids = Object.keys(chapters);
   const rows = [
