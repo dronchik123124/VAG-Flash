@@ -72,6 +72,16 @@ flowchart LR
 
 The catalog is a signed data bundle maintained in this repository and updated separately from the app. It holds trains, packages, checksums, sources, compatibility rules and instructions, so new firmware or a fixed procedure reaches you without an app update.
 
+## Installing
+
+Releases are published on the [releases page](https://github.com/dronchik123124/VAG-Flash/releases) once 1.0 is out. The builds are not signed with a paid Apple or Microsoft certificate, so the system asks for one extra confirmation on first launch.
+
+**macOS** (`VAG-Flash.dmg`, Apple silicon and Intel): open the image and drag VAG Flash to Applications. Open it once; macOS says it cannot verify the app. Go to System Settings, Privacy & Security, scroll down to the message about VAG Flash and click **Open Anyway**, then confirm with your password. Later launches open normally.
+
+**Windows** (`VAG-Flash-setup.exe`): run the installer. If Microsoft Defender SmartScreen says it protected your PC, click **More info**, then **Run anyway**.
+
+The app checks for updates on start and in Settings, and installs one only when you click to install it. Updates are signed, and the app refuses an update whose signature does not match.
+
 ## What VAG Flash does not do
 
 - Host or mirror firmware, maps, toolboxes or logo packs. It links to them and downloads them on your request.
@@ -104,7 +114,7 @@ Details and the reasoning are in [docs/PLAN.md](docs/PLAN.md#7-architecture).
 | M5 | Ukrainian POI and station logos, Gracenote | Package builders tested. Gracenote Europe v24–v26 ZIPs pinned by SHA-256. |
 | M6 | AI assistant and knowledge pipeline | Key management, real screen photos, prompts and a knowledge draft reviewed on macOS. |
 | M7 | MIB3, Audi MMI 3G / 3G+, Audi MIB2+ | In progress (exFAT writing through the system formatter, MIB3 offline maps and official logos, MMI3G-Toolkit and MH2p ModKit cards from their web builders written; none tried on a unit) |
-| M8 | Installers without paid signing (macOS ad-hoc signed), auto-update, documentation site: release 1.0 | In progress (release workflow and updater written, not yet tested) |
+| M8 | Installers without paid signing (macOS ad-hoc signed), auto-update, documentation site: release 1.0 | In progress (macOS release build tested locally; first CI release and Windows installer not yet tested) |
 
 Exit criteria for each milestone are in the [plan](docs/PLAN.md#12-roadmap).
 

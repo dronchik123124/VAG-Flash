@@ -57,7 +57,6 @@ jobs:
             pnpm -C app/ui tauri build --target universal-apple-darwin --bundles app,dmg --config "$PWD/app/src-tauri/release.json"
             root=target/universal-apple-darwin/release/bundle
             codesign --verify --strict "$root/macos/VAG Flash.app"
-            pkgbuild --component "$root/macos/VAG Flash.app" --install-location /Applications dist/VAG-Flash.pkg
             cp "$root"/dmg/*.dmg dist/VAG-Flash.dmg
             cp "$root"/macos/*.app.tar.gz dist/VAG-Flash.app.tar.gz
             cp "$root"/macos/*.app.tar.gz.sig dist/VAG-Flash.app.tar.gz.sig
