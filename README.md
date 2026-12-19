@@ -18,7 +18,7 @@ Identify the unit, pick what to install, insert the drives. VAG Flash finds the 
 </div>
 
 > [!IMPORTANT]
-> VAG Flash is in active development. There is no release to download yet. The app shell, unit identification and the garage work; drive preparation, downloads and the recipe engine are being built now. See the [roadmap](#roadmap) for progress.
+> VAG Flash is in active development. There is no release to download yet. Unit identification, the garage, the recipe engine, downloads and drive preparation work on macOS; Windows and the first release builds are next. See the [roadmap](#roadmap) for progress.
 
 > [!WARNING]
 > Modifying an infotainment unit can void your warranty and, if something goes wrong, leave the unit unusable. VAG Flash is built to reduce that risk, not remove it. You act at your own risk. VAG Flash is not affiliated with or endorsed by Volkswagen AG or any of its brands.
@@ -104,7 +104,7 @@ Details and the reasoning are in [docs/PLAN.md](docs/PLAN.md#7-architecture).
 | M5 | Ukrainian POI and station logos, Gracenote | Package builders tested. Gracenote Europe v24–v26 ZIPs pinned by SHA-256. |
 | M6 | AI assistant and knowledge pipeline | Key management, real screen photos, prompts and a knowledge draft reviewed on macOS. |
 | M7 | MIB3, Audi MMI 3G / 3G+, Audi MIB2+ | In progress (exFAT writing through the system formatter, MIB3 offline maps and official logos, MMI3G-Toolkit and MH2p ModKit cards from their web builders written; none tried on a unit) |
-| M8 | Signed installers, auto-update, documentation site: release 1.0 | Planned |
+| M8 | Installers without paid signing (macOS ad-hoc signed), auto-update, documentation site: release 1.0 | In progress (release workflow and updater written, not yet tested) |
 
 Exit criteria for each milestone are in the [plan](docs/PLAN.md#12-roadmap).
 
