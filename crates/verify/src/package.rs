@@ -215,6 +215,11 @@ fn check_metainfo(
             release: info.release().map(str::to_owned),
         });
     }
+    // The unit ignores these hashes too; the stored SHA-256 above still
+    // proves the cached archive is the one that was downloaded.
+    if info.skips_file_check() {
+        return Ok(Outcome::Unverified);
+    }
     Ok(Outcome::MetainfoMismatch {
         failures: report.failures().cloned().collect(),
     })

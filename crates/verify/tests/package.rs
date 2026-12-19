@@ -195,6 +195,20 @@ fn payload_that_differs_from_metainfo_is_listed() {
 }
 
 #[test]
+fn hash_mismatch_is_not_damage_when_the_manifest_skips_file_checks() {
+    let f = fixture(|root| {
+        corrupt(&root.join("Unit/0/default/app.bin"), 2000);
+        let meta = root.join("metainfo2.txt");
+        let text = fs::read_to_string(&meta).unwrap();
+        let text = text.replacen("[common]\n", "[common]\nskipFileCopyCrc = \"true\"\n", 1);
+        assert!(text.contains("skipFileCopyCrc"));
+        fs::write(&meta, text).unwrap();
+    });
+    let file = cached(&f.cache, "fw.zip", &f.zip);
+    assert_eq!(run(&[file], &f.scratch).unwrap(), Outcome::Unverified);
+}
+
+#[test]
 fn split_parts_from_different_folders() {
     let f = fixture(|_| {});
     let third = f.zip.len() / 3;
@@ -272,4 +286,16 @@ fn missing_file_is_an_error() {
     file.path = f.cache.join("gone.zip");
     let err = run(&[file], &f.scratch).unwrap_err();
     assert_eq!(err.code(), "package_io");
+}
+
+#[test]
+#[ignore = "requires the M.I.B. V3.6.0 source zip in VAG_MIB_ZIP"]
+fn original_mib_toolbox_is_not_reported_as_damaged() {
+    let dir = tempfile::tempdir().unwrap();
+    let data = fs::read(std::env::var_os("VAG_MIB_ZIP").unwrap()).unwrap();
+    let file = cached(&dir.path().join("cache"), "V3.6.0.zip", &data);
+    assert_eq!(
+        run(&[file], &dir.path().join("scratch")).unwrap(),
+        Outcome::Unverified
+    );
 }

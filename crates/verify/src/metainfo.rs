@@ -211,7 +211,9 @@ impl Metainfo {
     }
 
     /// The checksum excludes its whole line, including its original line ending.
-    /// Hash the original bytes so neither CRLF nor non-UTF8 comments are changed.
+    /// Harman (seen on K2161) also excludes a final `[Signature]` section of
+    /// numbered hex parts. This verifies the manifest checksum only. It does not
+    /// authenticate the signature.
     pub fn valid_metafile_checksum(&self, bytes: &[u8]) -> bool {
         let mut fields = self
             .sections
@@ -225,10 +227,18 @@ impl Metainfo {
             return false;
         }
         let mut hash = Sha1::new();
-        for (i, line) in bytes.split_inclusive(|b| *b == b'\n').enumerate() {
-            if i + 1 != field.line {
-                hash.update(line);
+        let mut lines = bytes.split_inclusive(|b| *b == b'\n').enumerate();
+        while let Some((i, line)) = lines.next() {
+            if i + 1 == field.line {
+                continue;
             }
+            if line.trim_ascii() == b"[Signature]" {
+                if i < field.line || !signature_trailer(lines.by_ref().map(|(_, l)| l)) {
+                    return false;
+                }
+                break;
+            }
+            hash.update(line);
         }
         field
             .value
@@ -275,6 +285,14 @@ impl Metainfo {
 
     pub fn release(&self) -> Option<&str> {
         self.field("release")
+    }
+
+    /// `skipFileCopyCrc = "true"` tells the unit not to check payload hashes.
+    /// M.I.B. V3.6.0 sets it and ships a `Launcher/final/hashes.txt` that no
+    /// longer matches its own section, so a mismatch there is not damage.
+    pub fn skips_file_check(&self) -> bool {
+        self.field("skipFileCopyCrc")
+            .is_some_and(|v| v.trim().eq_ignore_ascii_case("true"))
     }
 
     pub fn mu_version(&self) -> Option<&str> {
@@ -491,6 +509,47 @@ pub struct Unit<'a> {
     pub train: &'a Train,
     pub variant: Option<&'a str>,
     pub region: Option<&'a str>,
+}
+
+/// `signature1` to `signatureN` in order, each a quoted or bare hex value,
+/// then nothing but blank lines. K2161 has eight 32-digit parts; other
+/// Harman builds were not available to check, so the count is not fixed.
+fn signature_trailer<'a>(lines: impl Iterator<Item = &'a [u8]>) -> bool {
+    let mut parts = 0;
+    let mut ended = false;
+    for raw in lines {
+        let Ok(line) = std::str::from_utf8(raw) else {
+            return false;
+        };
+        let line = line.trim();
+        if line.is_empty() {
+            ended = true;
+            continue;
+        }
+        if ended {
+            return false;
+        }
+        let Some((key, value)) = line.split_once('=') else {
+            return false;
+        };
+        if !key
+            .trim()
+            .eq_ignore_ascii_case(&format!("signature{}", parts + 1))
+        {
+            return false;
+        }
+        let value = value.trim();
+        let value = value
+            .strip_prefix('"')
+            .and_then(|v| v.strip_suffix('"'))
+            .unwrap_or(value);
+        if value.len() < 16 || value.len() % 2 != 0 || !value.bytes().all(|b| b.is_ascii_hexdigit())
+        {
+            return false;
+        }
+        parts += 1;
+    }
+    parts > 0
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -1126,6 +1185,41 @@ mod tests {
             assert!(!ok(&valid.replace("test", "other")));
             assert!(!ok(&format!("{valid}{field}")));
         }
+    }
+
+    #[test]
+    fn harman_checksum_excludes_only_the_complete_signature_trailer() {
+        let body = "[common]\r\nrelease=test\r\n";
+        let hash = crate::hex(&Sha1::digest(body.as_bytes()));
+        let mut text = format!("{body}MetafileChecksum={hash}\r\n[Signature]\r\n");
+        let valid = |s: &str| Metainfo::parse(s).valid_metafile_checksum(s.as_bytes());
+        assert!(!valid(&text));
+        for i in 1..=8 {
+            text.push_str(&format!("signature{i} = \"{}\"\r\n", "ab".repeat(16)));
+            assert!(valid(&text));
+        }
+        assert!(!valid(&text.replace("test", "changed")));
+        assert!(!valid(&text.replace("signature2", "signature1")));
+        assert!(!valid(&text.replace("abab", "zzzz")));
+        assert!(!valid(&format!("{text}[File]\r\nFileName=extra")));
+        assert!(valid(&format!("{text}\r\n\r\n")));
+        assert!(valid(&text.replace(" = \"", "=\"")));
+        assert!(!valid(&format!(
+            "{text}\r\nsignature9 = \"{}\"\r\n",
+            "ab".repeat(16)
+        )));
+        assert!(!valid(
+            &text.replace(&format!("\"{}\"\r\n", "ab".repeat(16)), "\"\"\r\n")
+        ));
+        let ten = (9..=10).fold(text.clone(), |t, i| {
+            t + &format!("signature{i} = \"{}\"\r\n", "cd".repeat(16))
+        });
+        assert!(valid(&ten));
+        let before = format!(
+            "[Signature]\r\nsignature1 = \"{}\"\r\n{body}MetafileChecksum={hash}\r\n",
+            "ab".repeat(16)
+        );
+        assert!(!valid(&before));
     }
 
     #[test]
