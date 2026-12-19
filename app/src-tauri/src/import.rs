@@ -196,13 +196,27 @@ fn sender<R: Runtime>(app: &AppHandle<R>) -> CommandResult<mpsc::Sender<Command>
 }
 
 /// Puts the found file into the cache: moved out of Downloads, copied when
-/// the user picked it from somewhere else.
-fn store(root: &Path, package: &str, file: &str, found: &Found) -> CommandResult<ImportResult> {
-    let (mut cache, _) = Cache::open(root).map_err(|e| cache_error(&e))?;
+/// the user picked it from somewhere else. `lock` is the cache lock; it is
+/// not held while the file is copied and hashed, which takes minutes for a
+/// firmware archive.
+fn store(
+    root: &Path,
+    package: &str,
+    file: &str,
+    found: &Found,
+    lock: &std::sync::Mutex<()>,
+    cancelled: &mut dyn FnMut() -> bool,
+) -> CommandResult<ImportResult> {
+    let hold = || lock.lock().unwrap_or_else(|e| e.into_inner());
     let src: PathBuf = if found.chosen {
-        let tmp = cache
-            .download_path(package, file)
-            .map_err(|e| cache_error(&e))?;
+        let tmp = {
+            let _guard = hold();
+            Cache::open(root)
+                .map_err(|e| cache_error(&e))?
+                .0
+                .download_path(package, file)
+                .map_err(|e| cache_error(&e))?
+        };
         if let Some(dir) = tmp.parent() {
             std::fs::create_dir_all(dir)
                 .map_err(|e| CommandError::new("cache_io").with("reason", e))?;
@@ -214,18 +228,25 @@ fn store(root: &Path, package: &str, file: &str, found: &Found) -> CommandResult
         found.path.clone()
     };
     // The picker or browser can change the file while the user reviews it.
-    let sha = vagflash_verify::package::sha256_file(
-        &src,
-        &std::sync::atomic::AtomicBool::new(false),
-        &mut |_| {},
-    )
-    .map_err(|e| CommandError::new(e.code()))?;
-    if sha != found.sha256 {
+    let stop = std::sync::atomic::AtomicBool::new(false);
+    let sha = vagflash_verify::package::sha256_file(&src, &stop, &mut |_| {
+        if cancelled() {
+            stop.store(true, std::sync::atomic::Ordering::Relaxed);
+        }
+    });
+    let refused = match sha {
+        Ok(sha) if sha == found.sha256 => None,
+        Ok(_) => Some(CommandError::new("import_changed")),
+        Err(e) => Some(CommandError::new(e.code())),
+    };
+    if let Some(error) = refused {
         if found.chosen {
             let _ = std::fs::remove_file(&src);
         }
-        return Err(CommandError::new("import_changed"));
+        return Err(error);
     }
+    let _guard = hold();
+    let (mut cache, _) = Cache::open(root).map_err(|e| cache_error(&e))?;
     let entry = cache
         .insert(package, file, &src, &found.sha256)
         .map_err(|e| cache_error(&e))?;
@@ -342,10 +363,10 @@ pub async fn browser_import_start<R: Runtime>(
             return Err(CommandError::new("cancelled"));
         }
     } else {
-        let identity = format!(
-            "{job_id:?}:{package_id}:{cache_name}:{source_id}:{}:{}",
-            plan.url, catalog.version
-        );
+        // No catalog version or URL here: a catalog sync while the app was
+        // closed must still find the transfer. The expected file is part of
+        // the key through the options.
+        let identity = format!("{job_id:?}:{package_id}:{cache_name}:{source_id}");
         let location = root.join("downloads");
         let (options, watch, resumed) = tokio::task::spawn_blocking(move || {
             let (watch, resumed) =
@@ -456,6 +477,7 @@ pub async fn browser_import_start<R: Runtime>(
             crate::prepare::commands::validate_recipe(&handle, &record)?;
             let bytes = crate::prepare::stage::inspect_firmware(
                 &found.path,
+                &found.sha256,
                 &record,
                 &catalog.content,
                 &root,
@@ -491,9 +513,16 @@ pub async fn browser_import_start<R: Runtime>(
             crate::prepare::commands::validate_recipe(&handle, &current)?;
         }
         let lock = handle.state::<CacheLock>();
-        let _guard = lock.lock();
-        let mut result = store(&root, &package_id, &cache_name, &found)?;
+        let mut result = store(
+            &root,
+            &package_id,
+            &cache_name,
+            &found,
+            lock.mutex(),
+            &mut || matches!(rx.try_recv(), Ok(Command::Cancel)),
+        )?;
         if let Some((id, bytes)) = inspection {
+            let _guard = lock.lock();
             crate::prepare::commands::save_inspection(&handle, &id, result.sha256.clone(), bytes)?;
         }
         result.file = file_name;
@@ -777,6 +806,43 @@ mod tests {
         }
     }
 
+    fn put(root: &Path, package: &str, file: &str, found: &Found) -> CommandResult<ImportResult> {
+        store(
+            root,
+            package,
+            file,
+            found,
+            &std::sync::Mutex::new(()),
+            &mut || false,
+        )
+    }
+
+    #[test]
+    fn cancelling_the_final_check_leaves_no_copy_and_no_entry() {
+        let root = tempfile::tempdir().unwrap();
+        let picked = root.path().join("picked.zip");
+        std::fs::write(&picked, b"picked").unwrap();
+        let lock = std::sync::Mutex::new(());
+        let error = store(
+            root.path(),
+            "pkg",
+            "file.zip",
+            &found(picked.clone(), true),
+            &lock,
+            &mut || {
+                // The lock is free while the file is hashed.
+                assert!(lock.try_lock().is_ok());
+                true
+            },
+        )
+        .unwrap_err();
+        assert_eq!(error.code, "cancelled");
+        assert!(picked.exists());
+        let (cache, _) = Cache::open(root.path()).unwrap();
+        assert!(cache.get("pkg", "file.zip").is_none());
+        assert!(!cache.download_path("pkg", "file.zip").unwrap().exists());
+    }
+
     #[test]
     fn a_same_size_replacement_during_confirmation_never_enters_the_cache() {
         let root = tempfile::tempdir().unwrap();
@@ -786,7 +852,7 @@ mod tests {
             let candidate = found(path.clone(), chosen);
             std::fs::write(&path, b"switched").unwrap();
             assert_eq!(
-                store(root.path(), "pkg", "file.zip", &candidate)
+                put(root.path(), "pkg", "file.zip", &candidate)
                     .unwrap_err()
                     .code,
                 "import_changed"
@@ -808,7 +874,7 @@ mod tests {
         let downloads = tempfile::tempdir().unwrap();
         let downloaded = downloads.path().join("maps.7z");
         std::fs::write(&downloaded, b"downloaded").unwrap();
-        let result = store(
+        let result = put(
             root.path(),
             "pkg",
             "maps.7z",
@@ -826,7 +892,7 @@ mod tests {
 
         let picked = downloads.path().join("mine.7z");
         std::fs::write(&picked, b"picked by hand").unwrap();
-        let result = store(root.path(), "pkg", "other.7z", &found(picked.clone(), true)).unwrap();
+        let result = put(root.path(), "pkg", "other.7z", &found(picked.clone(), true)).unwrap();
         assert!(picked.exists());
         assert_eq!(result.file, "other.7z");
         let (cache, _) = Cache::open(root.path()).unwrap();
