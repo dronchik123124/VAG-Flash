@@ -3,7 +3,8 @@ set -euo pipefail
 check_app() {
   local app="$1" expected="$2"
   codesign --verify --strict --verbose "$app"
-  lipo "$app/Contents/MacOS/vagflash-app" -verify_arch arm64 x86_64
+  lipo "$app/Contents/MacOS/vagflash-app" -verify_arch arm64
+  lipo "$app/Contents/MacOS/vagflash-app" -verify_arch x86_64
   test "$(plutil -extract CFBundleShortVersionString raw "$app/Contents/Info.plist")" = "$expected"
 }
 

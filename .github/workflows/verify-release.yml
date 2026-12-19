@@ -13,7 +13,35 @@ permissions:
   contents: read
 
 jobs:
+  # GitHub hides drafts from read-only tokens. Keep this job separate from
+  # checkout, builds and installer execution.
+  fetch:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      VAGFLASH_FROM: ${{ inputs.previous }}
+      VAGFLASH_TO: ${{ inputs.next }}
+    steps:
+      - name: Fetch installers and signed artifacts
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          for version in "$VAGFLASH_FROM" "$VAGFLASH_TO"; do
+            [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || exit 1
+          done
+          gh release download --repo "$GITHUB_REPOSITORY" "v$VAGFLASH_FROM" --dir installers/previous
+          gh release download --repo "$GITHUB_REPOSITORY" "v$VAGFLASH_TO" --dir installers/next
+      - uses: actions/upload-artifact@v4
+        with:
+          name: update-test
+          path: installers/
+          retention-days: 1
+          if-no-files-found: error
+
   test:
+    needs: fetch
     strategy:
       fail-fast: false
       matrix:
@@ -34,16 +62,10 @@ jobs:
         with:
           node-version-file: .nvmrc
       - run: cargo test --locked -p vagflash-app --lib updates::tests::development_build_starts_with_updates_disabled
-      - name: Fetch installers and signed artifacts
-        env:
-          GH_TOKEN: ${{ github.token }}
-        shell: bash
-        run: |
-          for version in "$VAGFLASH_FROM" "$VAGFLASH_TO"; do
-            [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || exit 1
-          done
-          gh release download "v$VAGFLASH_FROM" --dir "$RUNNER_TEMP/previous"
-          gh release download "v$VAGFLASH_TO" --dir "$RUNNER_TEMP/next"
+      - uses: actions/download-artifact@v4
+        with:
+          name: update-test
+          path: ${{ runner.temp }}
       - name: Install and update macOS app
         if: runner.os == 'macOS'
         env:

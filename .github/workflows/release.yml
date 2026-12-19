@@ -62,7 +62,8 @@ jobs:
             hdiutil attach -readonly -nobrowse -mountpoint "$mount" dist/VAG-Flash.dmg
             trap 'hdiutil detach "$mount"' EXIT
             codesign --verify --strict "$mount/VAG Flash.app"
-            lipo "$mount/VAG Flash.app/Contents/MacOS/vagflash-app" -verify_arch arm64 x86_64
+            lipo "$mount/VAG Flash.app/Contents/MacOS/vagflash-app" -verify_arch arm64
+            lipo "$mount/VAG Flash.app/Contents/MacOS/vagflash-app" -verify_arch x86_64
             cp "$root"/macos/*.app.tar.gz dist/VAG-Flash.app.tar.gz
             cp "$root"/macos/*.app.tar.gz.sig dist/VAG-Flash.app.tar.gz.sig
           else
