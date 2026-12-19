@@ -20,6 +20,7 @@
     MAX_YEAR,
     MIN_YEAR,
     canSave,
+    checksPassed,
     emptyForm,
     fromCar,
     localErrors,
@@ -169,7 +170,9 @@
   ]);
 
   function fieldError(field: 'name' | 'year'): string | undefined {
-    if (!touched[field] || !errors[field]) return undefined;
+    // A complete four-digit year can be judged while it is typed.
+    const shown = touched[field] || (field === 'year' && form.year.trim().length >= 4);
+    if (!shown || !errors[field]) return undefined;
     return field === 'name'
       ? m['garage.name_required']()
       : m['garage.year_invalid']({ min: String(MIN_YEAR), max: String(MAX_YEAR) });
@@ -348,7 +351,7 @@
             variant="primary"
             icon={Save}
             loading={saving}
-            disabled={!canSave(form, checks)}
+            disabled={!checksPassed(checks)}
           >
             {m['garage.save']()}
           </Button>

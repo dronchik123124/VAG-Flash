@@ -109,12 +109,20 @@ export function toInput(form: CarForm): CarInput {
 }
 
 /** The train is required; the optional identifiers only block saving when filled in and wrong. */
-export function canSave(form: CarForm, checks: RemoteChecks): boolean {
-  const errors = localErrors(form);
-  if (errors.name || errors.year) return false;
+/**
+ * The backend checks have passed. Save stays clickable while only the name
+ * or year is wrong, so pressing it can say what is missing.
+ */
+export function checksPassed(checks: RemoteChecks): boolean {
   if (checks.train !== 'valid') return false;
   return (
     (checks.muVersion === 'empty' || checks.muVersion === 'valid') &&
     (checks.hardwarePartNumber === 'empty' || checks.hardwarePartNumber === 'valid')
   );
+}
+
+export function canSave(form: CarForm, checks: RemoteChecks): boolean {
+  const errors = localErrors(form);
+  if (errors.name || errors.year) return false;
+  return checksPassed(checks);
 }

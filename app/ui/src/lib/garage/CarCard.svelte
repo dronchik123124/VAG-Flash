@@ -89,7 +89,8 @@
   <p class="muted">{m['garage.mu_version']()} · {car.mu_version ?? m['garage.unknown']()}</p>
   {#if view && firmware}
     <p class="status">
-      {stateText(firmware.state, view)}{#if view.route.length}
+      {stateText(firmware.state, view)}
+      {#if view.route.length}
         · {view.route.at(-1)?.train}{/if}
     </p>
   {:else if view?.blocked}
