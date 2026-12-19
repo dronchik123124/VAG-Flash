@@ -129,13 +129,56 @@ pub(crate) fn firmware_digest<'a>(content: &'a Content, target: &str) -> Option<
         .as_deref()
 }
 
+/// The train and MU the unit runs when `package` is installed. A recipe that
+/// chains several firmware packages starts each one from the build the
+/// previous one installed, not from the unit's original build.
+fn firmware_start(
+    recipe: &vagflash_core::compat::Recipe,
+    content: &Content,
+    train: &str,
+    mu: Option<&str>,
+    package: &str,
+) -> CommandResult<(String, Option<String>)> {
+    let changed = || CommandError::new("firmware_job_changed");
+    let base = vagflash_core::Train::parse(train)
+        .map_err(|_| changed())?
+        .base();
+    let mut current = (train.to_owned(), mu.map(str::to_owned));
+    for step in recipe
+        .packages
+        .iter()
+        .filter(|p| p.kind == PackageKind::Firmware)
+    {
+        if step.id == package {
+            return Ok(current);
+        }
+        if step.version == vagflash_core::compat::IMPORT_VERSION {
+            return Err(changed());
+        }
+        let build = vagflash_core::Build::parse(step.version.trim()).ok_or_else(changed)?;
+        let next = format!("{base}_{build}");
+        let release = content
+            .builds
+            .iter()
+            .find(|b| format!("{}_{}", b.train, b.code()).eq_ignore_ascii_case(&next))
+            .ok_or_else(changed)?;
+        current = (next, release.mu_version.clone());
+    }
+    Err(changed())
+}
+
+/// `sha256` is the archive's own hash. When it is the catalog's pinned hash
+/// for the target, the archive is the original release byte for byte.
 pub(crate) fn inspect_firmware(
     path: &Path,
+    sha256: &str,
     record: &super::record::JobRecord,
     content: &Content,
     root: &Path,
     cancel: &AtomicBool,
 ) -> CommandResult<u64> {
+    let pinned = firmware_digest(content, &record.firmware_target()?)
+        .is_some_and(|digest| digest.eq_ignore_ascii_case(sha256));
     let source = ArchiveSource {
         kind: firmware_kind(path)?,
         parts: vec![path.to_owned()],
@@ -158,6 +201,7 @@ pub(crate) fn inspect_firmware(
             content,
             record.plan.recipe.target_build.as_ref(),
             name,
+            pinned,
         )
     })();
     let _ = fs::remove_dir_all(unpack);
@@ -195,9 +239,14 @@ fn stock_name(name: &str, release: &str) -> bool {
     true
 }
 
+/// Harman releases ship files their manifest never lists: the `scriptPre` and
+/// `scriptPost` tools (checked by a SHA-1 in the header instead), IOC images
+/// for other platforms, `img_ver.txt`. K2161 has 15 of them. `pinned` allows
+/// them, because then the whole archive matched the catalog's hash.
 fn check_coverage(
     dir: &Path,
     report: &vagflash_verify::metainfo::VerifyReport,
+    pinned: bool,
 ) -> CommandResult<u64> {
     let listed: std::collections::HashSet<_> = report
         .files
@@ -212,7 +261,7 @@ fn check_coverage(
             if path.is_dir() {
                 folders.push(path);
             } else if path != dir.join("metainfo2.txt") {
-                if !listed.contains(&path) {
+                if !pinned && !listed.contains(&path) {
                     return Err(CommandError::new("firmware_unlisted"));
                 }
                 payload = payload.saturating_add(fs::metadata(&path).map_err(io(&path))?.len());
@@ -232,6 +281,7 @@ fn check_metainfo(
     content: &Content,
     expected: Option<&vagflash_core::Build>,
     name: Option<&str>,
+    pinned: bool,
 ) -> CommandResult<u64> {
     let path = dir.join("metainfo2.txt");
     let invalid = || CommandError::new("firmware_manifest");
@@ -262,26 +312,7 @@ fn check_metainfo(
         return Err(CommandError::new("firmware_modified"));
     }
     let target = vagflash_core::Train::parse(release).map_err(|_| invalid())?;
-    use vagflash_core::Region;
-    // The archive may spell the market out instead of using the train token.
-    let matches = |region| {
-        metainfo
-            .accepts(&vagflash_verify::Unit {
-                train: &current,
-                variant: current.brand().map(vagflash_core::BrandVariant::as_str),
-                region,
-            })
-            .verdict
-            == vagflash_verify::Verdict::Accepted
-    };
-    let markets: &[&str] = match current.region() {
-        Some(Region::Eu | Region::Er) => &["Europe", "EU", "ER", "ECE"],
-        Some(Region::Us | Region::Nar) => &["North America", "US", "NAR", "USA"],
-        _ => &[],
-    };
-    let accepted =
-        matches(current.region().map(Region::as_str)) || markets.iter().any(|m| matches(Some(m)));
-    if !accepted
+    if !lists_train(&metainfo, &current)
         || !current.base().eq_ignore_ascii_case(&target.base())
         || current.supplier() != target.supplier()
     {
@@ -316,6 +347,8 @@ fn check_metainfo(
     for header in metainfo.sections().iter().filter(|s| s.role().is_none()) {
         for vendor in header.get_all("vendor") {
             use vagflash_core::{Supplier, compat::Brand, status::matches_brand};
+            // K2161 says `HARMAN (HAD)`; the bracket names the Harman division.
+            let vendor = vendor.split('(').next().unwrap_or(vendor);
             let fits = match vendor.trim().to_ascii_uppercase().as_str() {
                 "AUDI" | "AU" => matches_brand(&current, Brand::Audi),
                 "VW" | "VOLKSWAGEN" => matches_brand(&current, Brand::Volkswagen),
@@ -351,7 +384,38 @@ fn check_metainfo(
             .with("path", &first.path)
             .with("count", report.failures().count()));
     }
-    Ok(check_coverage(dir, &report)?.saturating_add(bytes.len() as u64))
+    Ok(check_coverage(dir, &report, pinned)?.saturating_add(bytes.len() as u64))
+}
+
+/// Harman manifests list hardware variants (`FM2-H-N-EU-AU-MLE`) in `variant`,
+/// which the app cannot know, so the brand token is compared only with
+/// variants shaped like one (`AU57X`).
+fn lists_train(metainfo: &Metainfo, current: &vagflash_core::Train) -> bool {
+    use vagflash_core::Region;
+    let brand = current.brand().map(vagflash_core::BrandVariant::as_str);
+    let variant = brand.filter(|_| {
+        metainfo
+            .variants()
+            .iter()
+            .any(|v| (2..=8).contains(&v.len()) && v.bytes().all(|b| b.is_ascii_alphanumeric()))
+    });
+    // The archive may spell the market out instead of using the train token.
+    let matches = |region| {
+        metainfo
+            .accepts(&vagflash_verify::Unit {
+                train: current,
+                variant,
+                region,
+            })
+            .verdict
+            == vagflash_verify::Verdict::Accepted
+    };
+    let markets: &[&str] = match current.region() {
+        Some(Region::Eu | Region::Er) => &["Europe", "EU", "ER", "ECE"],
+        Some(Region::Us | Region::Nar) => &["North America", "US", "NAR", "USA"],
+        _ => &[],
+    };
+    matches(current.region().map(Region::as_str)) || markets.iter().any(|m| matches(Some(m)))
 }
 
 fn check_logo_pack(dir: &Path, size: LogoPackSize) -> CommandResult<()> {
@@ -436,7 +500,8 @@ pub fn stage_drive(
     fs::create_dir_all(dir).map_err(io(dir))?;
     let scratch = dir.with_extension("unpack");
     let result = (|| {
-        let mut firmware_version = None;
+        let mut firmware_package = None;
+        let mut firmware_pinned = false;
         let mut logo_pack = None;
         let mut expected: Vec<(&str, &str)> = Vec::new();
         let mut marks: Vec<ContentMark> = Vec::new();
@@ -459,7 +524,11 @@ pub fn stage_drive(
                 return Err(CommandError::new("firmware_job_changed"));
             }
             if firmware {
-                firmware_version = Some(package.version.as_str());
+                firmware_package = Some((package.id.as_str(), package.version.as_str()));
+                // The hash checks below refuse any file that differs from these pins.
+                firmware_pinned = package.files.iter().all(|f| f.sha256.is_some())
+                    || (package.version == vagflash_core::compat::IMPORT_VERSION
+                        && firmware_digest(content, &record.firmware_target()?).is_some());
             }
             logo_pack = logo_pack.or(package.logo_pack);
             marks.extend(package.identity.iter().cloned());
@@ -491,6 +560,7 @@ pub fn stage_drive(
                             .as_ref()
                             .is_some_and(|digest| !digest.eq_ignore_ascii_case(&hash))
                         || (firmware
+                            && package.version == vagflash_core::compat::IMPORT_VERSION
                             && firmware_digest(content, &record.firmware_target()?)
                                 .is_some_and(|digest| !digest.eq_ignore_ascii_case(&hash)))
                         || record.files.iter().any(|r| {
@@ -572,19 +642,27 @@ pub fn stage_drive(
             )
             .map_err(|_| CommandError::new("station_invalid_base"))?;
         }
-        if let Some(version) = firmware_version {
+        if let Some((id, version)) = firmware_package {
             let expected = if version == vagflash_core::compat::IMPORT_VERSION {
                 record.plan.recipe.target_build.clone()
             } else {
                 vagflash_core::Build::parse(version.trim())
             };
-            check_metainfo(
-                dir,
+            let (train, mu) = firmware_start(
+                &record.plan.recipe,
+                content,
                 &record.train_before,
                 record.mu_before.as_deref(),
+                id,
+            )?;
+            check_metainfo(
+                dir,
+                &train,
+                mu.as_deref(),
                 content,
                 expected.as_ref(),
                 None,
+                firmware_pinned,
             )?;
         }
         if let Some(size) = logo_pack {
@@ -686,9 +764,17 @@ pub struct JobInput<'a> {
 
 /// A drive counts as written only when it holds exactly the staged tree. A
 /// stray `._` file is something the unit reads too, so it fails like a
-/// missing one.
+/// missing one. The exception is `System Volume Information` at the root:
+/// Windows recreates it whenever it mounts the volume and keeps it open, so
+/// no drive written on Windows is without it.
 pub fn written_cleanly(report: &vagflash_elevate::JobReport) -> bool {
-    report.verify.is_clean()
+    let verify = &report.verify;
+    verify.missing.is_empty()
+        && verify.mismatched.is_empty()
+        && verify
+            .unexpected
+            .iter()
+            .all(|u| u.os_junk && u.path.eq_ignore_ascii_case("System Volume Information"))
 }
 
 pub fn drive_job(input: JobInput<'_>) -> CommandResult<Job> {
@@ -866,6 +952,7 @@ mod tests {
             zip.finish().unwrap();
             let result = inspect_firmware(
                 &path,
+                "",
                 &record,
                 &content,
                 tmp.path(),
@@ -877,6 +964,7 @@ mod tests {
                 assert_eq!(
                     inspect_firmware(
                         &wrong,
+                        "",
                         &record,
                         &content,
                         tmp.path(),
@@ -902,6 +990,7 @@ mod tests {
                 assert_eq!(
                     inspect_firmware(
                         &path,
+                        "",
                         &record,
                         &content,
                         tmp.path(),
@@ -919,6 +1008,277 @@ mod tests {
             );
             assert_eq!(fs::read_dir(tmp.path()).unwrap().count(), 1);
         }
+    }
+
+    // Header shape copied from the original MHI2_ER_AUG22_K2161_MU1421 archive:
+    // hardware variants, two regions, vendor with a division, signature trailer.
+    fn k2161_manifest() -> String {
+        use sha1::Digest;
+        let variants = [
+            "FM2-H-N-EU-AU-MLE",
+            "FM2-H-TNL-EU-AU-MLE",
+            "FM2-H-ND-EU-AU-MLE",
+            "FM2-H-TNDL-EU-AU-MLE",
+            "FM2-P-N-EU-AU-MLE",
+            "FM2-P-TNL-EU-AU-MLE",
+            "FM2-P-ND-EU-AU-MLE",
+            "FM2-P-TNDL-EU-AU-MLE",
+            "FM2-H-N-RW-AU-MLE",
+            "FM2-H-ND-RW-AU-MLE",
+            "FM2-H-TNL-RW-AU-MLE",
+            "FM2-H-TNDL-RW-AU-MLE",
+            "FM2-P-N-RW-AU-MLE",
+            "FM2-P-ND-RW-AU-MLE",
+            "FM2-P-TNL-RW-AU-MLE",
+            "FM2-P-TNDL-RW-AU-MLE",
+        ];
+        let trains = [
+            "P1056", "S1056", "P1064", "S1064", "P2116", "S2116", "P2133", "S2133", "K2140",
+            "S2140", "P2148", "S2148", "K2150", "K2152", "K2154", "K2155", "K2156", "S2156",
+            "K2159", "K2161",
+        ]
+        .map(|b| format!("MHI2_ER_AUG22_{b}*"))
+        .join(",");
+        let mut head = String::from(
+            "#####\r\n# This is the description file for the Software Update of Audi components\r\n#####\r\n\r\n[common]\r\nrelease = \"MHI2_ER_AUG22_K2161\"\r\nMUVersion = \"1421\"\r\nvendor = \"HARMAN (HAD)\"\r\n",
+        );
+        for (i, v) in variants.iter().enumerate() {
+            let n = if i == 0 {
+                String::new()
+            } else {
+                (i + 1).to_string()
+            };
+            head.push_str(&format!("variant{n} = \"{v}\"\r\n"));
+        }
+        head.push_str(&format!(
+            "region = \"Europe\"\r\nregion2 = \"RoW\"\r\nMaxParallelDevices = \"2\"\r\nSupportedTrains = \"{trains}\"\r\n\r\n"
+        ));
+        let tail = "\r\n[File]\r\nFileName = \"app.bin\"\r\nFileSize = \"3\"\r\nCheckSum = \"a9993e364706816aba3e25717850c26c9cd0d89d\"\r\n";
+        let hash = sha1::Sha1::digest(format!("{head}{tail}").as_bytes());
+        let hex: String = hash.iter().map(|b| format!("{b:02x}")).collect();
+        let mut text = format!("{head}MetafileChecksum = \"{hex}\"\r\n{tail}[Signature]\r\n");
+        for i in 1..=8 {
+            text.push_str(&format!("signature{i} = \"{}\"\r\n", "0f".repeat(16)));
+        }
+        text
+    }
+
+    #[test]
+    fn harman_manifest_accepts_listed_trains_whatever_the_hardware_variant() {
+        let manifest = k2161_manifest();
+        let metainfo = Metainfo::parse(&manifest);
+        assert!(metainfo.valid_metafile_checksum(manifest.as_bytes()));
+        let lists = |t: &str| lists_train(&metainfo, &vagflash_core::Train::parse(t).unwrap());
+        for train in [
+            "MHI2_ER_AUG22_S2116",
+            "MHI2_ER_AUG22_P2116",
+            "MHI2_ER_AUG22_K2156",
+            "MHI2_ER_AUG22_K2161",
+        ] {
+            assert!(lists(train), "{train}");
+        }
+        assert!(!lists("MHI2_ER_AUG22_K3346"));
+        assert!(!lists("MHI2_ER_AU57X_K2161"));
+        assert!(!lists("MHI2_US_AUG22_S2116"));
+        let brand = Metainfo::parse(&manifest.replace("FM2-H-N-EU-AU-MLE", "AU57X"));
+        let brand_lists = |t: &str| lists_train(&brand, &vagflash_core::Train::parse(t).unwrap());
+        assert!(!brand_lists("MHI2_ER_AUG22_S2116"));
+    }
+
+    #[test]
+    #[ignore = "requires metainfo2.txt from the original K2161 archive in VAG_K2161_MANIFEST"]
+    fn original_k2161_manifest_lists_s2116_p2116_and_k2156() {
+        let path = std::path::PathBuf::from(std::env::var_os("VAG_K2161_MANIFEST").unwrap());
+        let bytes = fs::read(path).unwrap();
+        let metainfo = Metainfo::parse(&String::from_utf8_lossy(&bytes));
+        assert!(metainfo.odd_lines().is_empty());
+        assert!(metainfo.valid_metafile_checksum(&bytes));
+        for train in [
+            "MHI2_ER_AUG22_S2116",
+            "MHI2_ER_AUG22_P2116",
+            "MHI2_ER_AUG22_K2156",
+        ] {
+            assert!(
+                lists_train(&metainfo, &vagflash_core::Train::parse(train).unwrap()),
+                "{train}"
+            );
+        }
+    }
+
+    #[test]
+    #[ignore = "requires the unpacked original K2161 tree in VAG_K2161_DIR"]
+    fn original_k2161_tree_is_accepted_only_when_pinned() {
+        let dir = std::path::PathBuf::from(std::env::var_os("VAG_K2161_DIR").unwrap());
+        let metainfo = Metainfo::read(&dir.join("metainfo2.txt")).unwrap();
+        let report = metainfo.verify(&dir);
+        assert!(report.is_ok());
+        let listed: std::collections::HashSet<_> =
+            report.files.iter().map(|f| dir.join(&f.path)).collect();
+        let mut unlisted = Vec::new();
+        let mut folders = vec![dir.clone()];
+        while let Some(folder) = folders.pop() {
+            for entry in fs::read_dir(&folder).unwrap() {
+                let path = entry.unwrap().path();
+                if path.is_dir() {
+                    folders.push(path);
+                } else if path != dir.join("metainfo2.txt") && !listed.contains(&path) {
+                    unlisted.push(path.strip_prefix(&dir).unwrap().to_owned());
+                }
+            }
+        }
+        assert_eq!(unlisted.len(), 15, "{unlisted:#?}");
+        check_coverage(&dir, &report, true).unwrap();
+        assert_eq!(
+            check_coverage(&dir, &report, false).unwrap_err().code,
+            "firmware_unlisted"
+        );
+    }
+
+    #[test]
+    fn original_k2161_header_imports_for_s2116() {
+        use super::super::{
+            plan::{Goal, plan_for},
+            record::JobRecord,
+        };
+        use std::io::Write;
+        let content = vagflash_catalog::compile::load(
+            &Path::new(env!("CARGO_MANIFEST_DIR")).join("../../catalog/data"),
+        )
+        .content;
+        let car = crate::garage::Car {
+            id: "test".into(),
+            name: "test".into(),
+            brand: None,
+            model: None,
+            year: None,
+            train: "MHI2_ER_AUG22_S2116".into(),
+            mu_version: Some("MU0333".into()),
+            hardware_part_number: None,
+            hardware_version: None,
+            navigation: None,
+            nav_button: None,
+            component_versions: Default::default(),
+            notes: String::new(),
+            created: String::new(),
+            updated: String::new(),
+        };
+        let plan = plan_for(&content, &car, &[Goal::Firmware], false).unwrap();
+        let mut record = JobRecord::new(
+            "id".into(),
+            car.id.clone(),
+            car.train.clone(),
+            vec![Goal::Firmware],
+            false,
+            plan,
+            "",
+        );
+        record.mu_before = car.mu_version.clone();
+        record.validate_recipe(&content, &car).unwrap();
+        let tmp = tempfile::tempdir().unwrap();
+        let path = tmp
+            .path()
+            .join("MHI2_ER_AUG22_K2161_MU1421 (A4-A5-Q5-Q7).zip");
+        for (manifest, expected) in [
+            (k2161_manifest(), None),
+            (
+                k2161_manifest().replace("HARMAN (HAD)", "Delphi"),
+                Some("firmware_manifest_hash"),
+            ),
+        ] {
+            let mut zip = zip::ZipWriter::new(fs::File::create(&path).unwrap());
+            for (name, data) in [
+                ("metainfo2.txt", manifest.as_bytes()),
+                ("app.bin", b"abc".as_slice()),
+            ] {
+                zip.start_file(name, zip::write::SimpleFileOptions::default())
+                    .unwrap();
+                zip.write_all(data).unwrap();
+            }
+            zip.finish().unwrap();
+            let result = inspect_firmware(
+                &path,
+                "",
+                &record,
+                &content,
+                tmp.path(),
+                &AtomicBool::new(false),
+            );
+            assert_eq!(result.as_ref().err().map(|e| e.code.as_str()), expected);
+        }
+        let manifest = k2161_manifest();
+        let mut zip = zip::ZipWriter::new(fs::File::create(&path).unwrap());
+        for (name, data) in [
+            ("metainfo2.txt", manifest.as_bytes()),
+            ("app.bin", b"abc".as_slice()),
+            (
+                "IOC/Main/21/default/V850app_MQB.bin",
+                b"not listed".as_slice(),
+            ),
+        ] {
+            zip.start_file(name, zip::write::SimpleFileOptions::default())
+                .unwrap();
+            zip.write_all(data).unwrap();
+        }
+        zip.finish().unwrap();
+        let pin = firmware_digest(&content, "MHI2_ER_AUG22_K2161").unwrap();
+        let inspect = |sha: &str| {
+            inspect_firmware(
+                &path,
+                sha,
+                &record,
+                &content,
+                tmp.path(),
+                &AtomicBool::new(false),
+            )
+        };
+        assert_eq!(inspect("").unwrap_err().code, "firmware_unlisted");
+        assert_eq!(
+            inspect(&"0".repeat(64)).unwrap_err().code,
+            "firmware_unlisted"
+        );
+        inspect(&pin.to_ascii_uppercase()).unwrap();
+    }
+
+    #[test]
+    fn each_chained_firmware_starts_from_the_build_before_it() {
+        let content = vagflash_catalog::compile::load(
+            &Path::new(env!("CARGO_MANIFEST_DIR")).join("../../catalog/data"),
+        )
+        .content;
+        let package = |id: &str, version: &str| {
+            serde_json::json!({
+                "id": id, "kind": "firmware", "version": version, "reason": "goal",
+                "files": [], "medium": {"role": "firmware", "filesystem": "fat32", "mode": "format"}
+            })
+        };
+        let recipe: vagflash_core::compat::Recipe = serde_json::from_value(serde_json::json!({
+            "packages": [package("a", "P0249T"), package("b", "P0252T"), package("c", "P0253T")],
+            "procedures": [],
+            "warnings": []
+        }))
+        .unwrap();
+        let start = |id| {
+            firmware_start(
+                &recipe,
+                &content,
+                "MST2_EU_VW_ZR_P0245T",
+                Some("MU0245"),
+                id,
+            )
+        };
+        assert_eq!(
+            start("a").unwrap(),
+            ("MST2_EU_VW_ZR_P0245T".into(), Some("MU0245".into()))
+        );
+        assert_eq!(
+            start("b").unwrap(),
+            ("MST2_EU_VW_ZR_P0249T".into(), Some("MU0249".into()))
+        );
+        assert_eq!(
+            start("c").unwrap(),
+            ("MST2_EU_VW_ZR_P0252T".into(), Some("MU0252".into()))
+        );
+        assert_eq!(start("missing").unwrap_err().code, "firmware_job_changed");
     }
 
     #[test]
@@ -1003,8 +1363,15 @@ mod tests {
             );
             fs::write(tmp.path().join("metainfo2.txt"), manifest).unwrap();
             let target = Train::parse(release).unwrap();
-            let result =
-                check_metainfo(tmp.path(), installed, None, &content, target.build(), None);
+            let result = check_metainfo(
+                tmp.path(),
+                installed,
+                None,
+                &content,
+                target.build(),
+                None,
+                false,
+            );
             assert_eq!(result.unwrap_err().code, code, "{installed} to {release}");
         }
     }
@@ -1048,6 +1415,25 @@ mod tests {
     }
 
     #[test]
+    fn system_volume_information_at_the_root_is_tolerated() {
+        use vagflash_media::{Unexpected, VerifyReport};
+        let with = |path: &str| vagflash_elevate::JobReport {
+            verify: VerifyReport {
+                unexpected: vec![Unexpected {
+                    path: path.into(),
+                    is_dir: true,
+                    os_junk: true,
+                }],
+                ..VerifyReport::default()
+            },
+            ..vagflash_elevate::JobReport::default()
+        };
+        assert!(written_cleanly(&with("System Volume Information")));
+        assert!(!written_cleanly(&with("Toolbox/System Volume Information")));
+        assert!(!written_cleanly(&with(".Spotlight-V100")));
+    }
+
+    #[test]
     fn os_junk_names() {
         for name in ["__MACOSX", ".DS_Store", "._metainfo2.txt"] {
             assert!(is_os_junk(name), "{name}");
@@ -1080,6 +1466,83 @@ mod tests {
         check_identity(dir.path(), &[mark("V3.6.0")]).unwrap();
         check_identity(&root, &[mark("V3.6.0")]).unwrap();
         check_identity(&root, &[]).unwrap();
+    }
+
+    fn gracenote_marks(version: &str) -> Vec<ContentMark> {
+        let content = vagflash_catalog::compile::load(
+            &Path::new(env!("CARGO_MANIFEST_DIR")).join("../../catalog/data"),
+        )
+        .content;
+        let id = format!("mhi2_gracenote2_eu_{version}");
+        content
+            .packages
+            .into_iter()
+            .find(|p| p.id == id)
+            .unwrap()
+            .identity
+    }
+
+    #[test]
+    fn gracenote_releases_are_told_apart_by_their_own_files() {
+        let dir = tempfile::tempdir().unwrap();
+        let root = dir.path();
+        // The two files as they are in the v25 archive.
+        fs::create_dir_all(root.join("Gracenote2/Database/0/default")).unwrap();
+        fs::create_dir_all(root.join("Gracenote2/Version/0/default")).unwrap();
+        fs::write(
+            root.join("Gracenote2/Database/0/default/rev.txt"),
+            "Revision gdb-EU-0010-1.1.1.3392-20241019 GNSDK4Auto.\n",
+        )
+        .unwrap();
+        fs::write(
+            root.join("Gracenote2/Version/0/default/gracenote.json"),
+            "{\n\t\"gracenote\":{\n\t\t\"version\":25,\n\t\t\"sparePartNumber\":\"V03959800GL\",\n\t}\n}\n",
+        )
+        .unwrap();
+        check_identity(root, &gracenote_marks("v25")).unwrap();
+        for other in ["v24", "v26"] {
+            let marks = gracenote_marks(other);
+            assert_eq!(marks.len(), 2, "{other}");
+            assert_eq!(
+                check_identity(root, &marks).unwrap_err().code,
+                "archive_wrong_release",
+                "{other}"
+            );
+        }
+        fs::remove_file(root.join("Gracenote2/Version/0/default/gracenote.json")).unwrap();
+        assert!(check_identity(root, &gracenote_marks("v25")).is_err());
+    }
+
+    #[test]
+    #[ignore = "requires an original Gracenote archive in VAG_GRACENOTE_ZIP and its version (v24, v25, v26) in VAG_GRACENOTE_VERSION"]
+    fn original_gracenote_archive_matches_its_catalog_marks() {
+        let path = std::path::PathBuf::from(std::env::var_os("VAG_GRACENOTE_ZIP").unwrap());
+        let version = std::env::var("VAG_GRACENOTE_VERSION").unwrap();
+        let name = path.file_name().unwrap().to_str().unwrap().to_owned();
+        let root = tempfile::tempdir().unwrap();
+        crate::prepare::fetch::preflight(
+            root.path(),
+            &path,
+            &name,
+            &"0".repeat(64),
+            &gracenote_marks(&version),
+            |_| false,
+        )
+        .unwrap();
+        let other = if version == "v24" { "v25" } else { "v24" };
+        assert_eq!(
+            crate::prepare::fetch::preflight(
+                root.path(),
+                &path,
+                &name,
+                &"1".repeat(64),
+                &gracenote_marks(other),
+                |_| false,
+            )
+            .unwrap_err()
+            .code,
+            "archive_wrong_release"
+        );
     }
 
     #[test]

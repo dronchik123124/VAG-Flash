@@ -115,8 +115,15 @@ pub fn check_cache(
                 {
                     Ok(())
                 } else {
-                    super::stage::inspect_firmware(&path, record, content, cache.root(), cancel)
-                        .map(|_| ())
+                    super::stage::inspect_firmware(
+                        &path,
+                        &entry.sha256,
+                        record,
+                        content,
+                        cache.root(),
+                        cancel,
+                    )
+                    .map(|_| ())
                 }
             } else {
                 preflight(
