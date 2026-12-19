@@ -50,14 +50,16 @@ pub fn matches_brand(train: &Train, brand: Brand) -> bool {
     let Some(variant) = train.brand() else {
         return false;
     };
-    let code = match brand {
-        Brand::Volkswagen => "VW",
-        Brand::Skoda => "SK",
-        Brand::Audi => "AU",
-        Brand::Seat => "SE",
-        Brand::Cupra => "CU",
+    let codes: &[&str] = match brand {
+        Brand::Volkswagen => &["VW"],
+        Brand::Skoda => &["SK"],
+        Brand::Audi => &["AU"],
+        Brand::Seat => &["SE"],
+        // Cupra cars on MIB2 run SEAT trains (SE, SEG11); no CU train is known.
+        Brand::Cupra => &["CU", "SE"],
     };
-    variant.as_str().to_ascii_uppercase().starts_with(code)
+    let variant = variant.as_str().to_ascii_uppercase();
+    codes.iter().any(|code| variant.starts_with(code))
 }
 
 pub fn check_unit(train: &Train, brand: Option<Brand>) -> Result<(), Refusal> {
@@ -206,6 +208,19 @@ mod tests {
 
     fn train(s: &str) -> Train {
         Train::parse(s).unwrap()
+    }
+
+    #[test]
+    fn cupra_runs_seat_trains() {
+        for unit in ["MHI2_ER_SEG11_P4709", "MST2_EU_SE_ZR_P0478T"] {
+            assert!(matches_brand(&train(unit), Brand::Cupra), "{unit}");
+            assert!(matches_brand(&train(unit), Brand::Seat), "{unit}");
+        }
+        assert!(!matches_brand(&train("MHI2_ER_VWG11_P2125"), Brand::Cupra));
+        assert!(!matches_brand(
+            &train("MHI2_ER_SEG11_P4709"),
+            Brand::Volkswagen
+        ));
     }
 
     #[test]
