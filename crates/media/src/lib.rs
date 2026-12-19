@@ -4,6 +4,7 @@
 mod aligned;
 mod backup;
 mod block;
+mod cache;
 mod capacity;
 mod clean;
 mod drives;
@@ -23,6 +24,7 @@ pub use backup::{
     verify_saved_backup,
 };
 pub use block::{BlockDevice, ImageFile, MemoryDevice};
+pub use cache::WriteBack;
 pub use capacity::{CAPACITY_BLOCK_SIZE, CAPACITY_BLOCKS, CapacityReport, check_capacity};
 pub use clean::{CleanReport, CleanStage, VolumeIdentity, clean_volume, read_identity};
 pub use drives::{
@@ -40,6 +42,8 @@ pub use mbr::{
 };
 pub use mounted::{copy_tree, sweep_junk, verify_tree};
 pub use raw::RawDevice;
+#[cfg(windows)]
+pub use raw::flush_and_dismount;
 pub use verify::{Mismatch, MismatchKind, Unexpected, VerifyReport, verify_volume};
 pub use writer::{
     MAX_FILE_SIZE, TreePlan, TreeTarget, check_name, hash_tree, plan_tree, plan_tree_for,

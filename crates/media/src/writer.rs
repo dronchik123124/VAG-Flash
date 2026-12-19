@@ -274,6 +274,8 @@ pub fn write_tree<D: BlockDevice>(
             }
         }
     }
+    // Empties the sector cache too, so the check that follows reads the card.
+    volume.flush()?;
     Ok(manifest)
 }
 
@@ -281,16 +283,20 @@ pub fn write_tree<D: BlockDevice>(
 pub(crate) mod tests {
     use super::*;
     use crate::block::{ImageFile, MemoryDevice};
+    use crate::cache::tests::Counting;
     use crate::fat::tests::{extract_partition, fsck};
-    use crate::fat::{FormatOptions, VolumeLabel, format_fat32, open_volume};
+    use crate::fat::{
+        FormatOptions, VolumeLabel, format_fat32, open_volume, open_volume_for_reading,
+    };
     use crate::mbr::{Partition, write_partition_table};
+    use crate::verify::verify_volume;
 
     const GIB: u64 = 1 << 30;
 
     pub(crate) fn formatted(size: u64) -> (MemoryDevice, Partition) {
         let mut device = MemoryDevice::new(size, 512).unwrap();
         let partition = write_partition_table(&mut device, [1, 2, 3, 4]).unwrap();
-        let options = FormatOptions::new(VolumeLabel::new("VAGFIX_TB").unwrap(), 7);
+        let options = FormatOptions::new(VolumeLabel::new("VFLASH_TB").unwrap(), 7);
         format_fat32(&mut device, &partition, &options).unwrap();
         (device, partition)
     }
@@ -342,6 +348,39 @@ pub(crate) mod tests {
             .collect();
         names.sort();
         names
+    }
+
+    #[test]
+    fn file_data_and_fat_updates_reach_the_device_in_long_runs() {
+        let staging = tempfile::tempdir().unwrap();
+        let data: Vec<u8> = (0..8u32 << 20).map(|i| (i % 251) as u8).collect();
+        put(staging.path(), "Big/payload.bin", &data);
+        put(staging.path(), "metainfo2.txt", b"[common]\n");
+        let plan = plan_tree(staging.path()).unwrap();
+        let small = |writes: &[usize]| writes.iter().filter(|&&n| n < 32 * 1024).count();
+
+        // Writes passed straight through, as before the cache: every new
+        // 32 KiB cluster costs four 512-byte FAT writes.
+        let (device, partition) = formatted(4 * GIB);
+        let mut device = Counting::new(device);
+        let volume = open_volume_for_reading(&mut device, &partition).unwrap();
+        write_tree(&volume, &plan, |_, _| {}).unwrap();
+        volume.unmount().unwrap();
+        assert!(small(&device.writes) > 1000, "{}", small(&device.writes));
+
+        let (device, partition) = formatted(4 * GIB);
+        let mut device = Counting::new(device);
+        let volume = open_volume(&mut device, &partition).unwrap();
+        let written = write_tree(&volume, &plan, |_, _| {}).unwrap();
+        assert!(
+            verify_volume(&volume, &written, |_, _| {})
+                .unwrap()
+                .is_clean()
+        );
+        volume.unmount().unwrap();
+        assert!(small(&device.writes) <= 32, "{:?}", device.writes);
+        let volume = open_volume(&mut device.inner, &partition).unwrap();
+        assert_eq!(read_back(&volume, "Big/payload.bin"), data);
     }
 
     #[test]
@@ -412,7 +451,7 @@ pub(crate) mod tests {
         let image_path = dir.path().join("disk.img");
         let mut image = ImageFile::create(&image_path, GIB, 512).unwrap();
         let partition = write_partition_table(&mut image, [1, 2, 3, 4]).unwrap();
-        let mut options = FormatOptions::new(VolumeLabel::new("VAGFIX_MAP").unwrap(), 9);
+        let mut options = FormatOptions::new(VolumeLabel::new("VFLASH_MAP").unwrap(), 9);
         options.cluster_size = 4096;
         format_fat32(&mut image, &partition, &options).unwrap();
         let volume = open_volume(&mut image, &partition).unwrap();

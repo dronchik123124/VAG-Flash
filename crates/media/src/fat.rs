@@ -2,6 +2,7 @@ use fatfs::{FatType, FileSystem, FormatVolumeOptions, FsOptions, StdIoWrapper};
 
 use crate::aligned::{Aligned, DeviceRange};
 use crate::block::BlockDevice;
+use crate::cache::WriteBack;
 use crate::error::{LabelError, MediaError};
 use crate::mbr::Partition;
 
@@ -14,19 +15,36 @@ const FATS: u64 = 2;
 const FAT32_MIN_CLUSTERS: u64 = 65_525;
 const FAT32_MAX_CLUSTERS: u64 = 0x0FFF_FFF4;
 
-pub type Volume<D> = FileSystem<StdIoWrapper<DeviceRange<D>>>;
-pub type VolumeDir<'a, D> = fatfs::Dir<
-    'a,
-    StdIoWrapper<DeviceRange<D>>,
-    fatfs::DefaultTimeProvider,
-    fatfs::LossyOemCpConverter,
->;
-pub type VolumeEntry<'a, D> = fatfs::DirEntry<
-    'a,
-    StdIoWrapper<DeviceRange<D>>,
-    fatfs::DefaultTimeProvider,
-    fatfs::LossyOemCpConverter,
->;
+type Io<D> = StdIoWrapper<DeviceRange<WriteBack<D>>>;
+pub type VolumeDir<'a, D> =
+    fatfs::Dir<'a, Io<D>, fatfs::DefaultTimeProvider, fatfs::LossyOemCpConverter>;
+pub type VolumeEntry<'a, D> =
+    fatfs::DirEntry<'a, Io<D>, fatfs::DefaultTimeProvider, fatfs::LossyOemCpConverter>;
+
+/// A mounted FAT32 volume behind a write-back sector cache. Call `unmount`
+/// when done: it marks the volume clean and writes the cache out, and reports
+/// errors that a plain drop can only ignore.
+pub struct Volume<D: BlockDevice> {
+    fs: FileSystem<Io<D>>,
+    cache: WriteBack<D>,
+}
+
+impl<D: BlockDevice> std::ops::Deref for Volume<D> {
+    type Target = FileSystem<Io<D>>;
+
+    fn deref(&self) -> &Self::Target {
+        &self.fs
+    }
+}
+
+impl<D: BlockDevice> Volume<D> {
+    pub fn unmount(self) -> Result<(), fatfs::Error<std::io::Error>> {
+        let Self { fs, mut cache } = self;
+        fs.unmount()?;
+        // fatfs writes the clean flag in unmount without flushing its storage.
+        cache.flush().map_err(fatfs::Error::Io)
+    }
+}
 
 /// An 11-byte FAT volume label, as stored in the boot sector.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -180,12 +198,32 @@ pub fn open_volume<D: BlockDevice>(
     device: D,
     partition: &Partition,
 ) -> Result<Volume<D>, MediaError> {
-    let range = DeviceRange::new(Aligned::new(device), partition.offset(), partition.len())?;
+    mount(WriteBack::new(device), partition)
+}
+
+/// Like `open_volume`, but writes are not held back, for devices that refuse
+/// them.
+pub(crate) fn open_volume_for_reading<D: BlockDevice>(
+    device: D,
+    partition: &Partition,
+) -> Result<Volume<D>, MediaError> {
+    mount(WriteBack::reads_only(device), partition)
+}
+
+fn mount<D: BlockDevice>(
+    cache: WriteBack<D>,
+    partition: &Partition,
+) -> Result<Volume<D>, MediaError> {
+    let range = DeviceRange::new(
+        Aligned::new(cache.clone()),
+        partition.offset(),
+        partition.len(),
+    )?;
     let fs = FileSystem::new(range, FsOptions::new().update_accessed_date(false))?;
     if fs.fat_type() != FatType::Fat32 {
         return Err(MediaError::NotFat32);
     }
-    Ok(fs)
+    Ok(Volume { fs, cache })
 }
 
 #[cfg(test)]
@@ -201,7 +239,7 @@ pub(crate) mod tests {
 
     fn options(cluster_size: u32) -> FormatOptions {
         FormatOptions {
-            label: VolumeLabel::new("VAGFIX_FW").unwrap(),
+            label: VolumeLabel::new("VFLASH_FW").unwrap(),
             cluster_size,
             volume_id: 0x1234_ABCD,
         }
@@ -281,10 +319,10 @@ pub(crate) mod tests {
         assert_eq!(fs.fat_type(), FatType::Fat32);
         assert_eq!(fs.cluster_size(), 32 * 1024);
         assert_eq!(fs.volume_id(), 0x1234_ABCD);
-        assert_eq!(fs.volume_label(), "VAGFIX_FW");
+        assert_eq!(fs.volume_label(), "VFLASH_FW");
         assert_eq!(
             fs.read_volume_label_from_root_dir().unwrap().as_deref(),
-            Some("VAGFIX_FW")
+            Some("VFLASH_FW")
         );
         assert_eq!(fs.root_dir().iter().count(), 0);
         fs.unmount().unwrap();
@@ -354,13 +392,13 @@ pub(crate) mod tests {
 
     #[test]
     fn labels_are_validated() {
-        for good in ["VAGFIX_FW", "A", "MAP 2024", "TOOLBOX-1", "ABCDEFGHIJK"] {
+        for good in ["VFLASH_FW", "A", "MAP 2024", "TOOLBOX-1", "ABCDEFGHIJK"] {
             assert_eq!(VolumeLabel::new(good).unwrap().as_str(), good);
         }
         let cases = [
             ("", LabelError::Empty),
             ("ABCDEFGHIJKL", LabelError::TooLong),
-            ("vagfix", LabelError::InvalidCharacter),
+            ("vflash", LabelError::InvalidCharacter),
             ("FW.1", LabelError::InvalidCharacter),
             ("A/B", LabelError::InvalidCharacter),
             ("КАРТА", LabelError::InvalidCharacter),
