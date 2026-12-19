@@ -27,7 +27,11 @@ class BrowserImportState {
   async start(request: ImportRequest): Promise<boolean> {
     if (this.running || !inTauri) return false;
     this.jobId = request.jobId ?? null;
-    this.view = initialView(request.fileName, request.size);
+    this.view = initialView(
+      request.fileName,
+      request.size,
+      (request.chooseOnly ?? false) || request.sourceId.startsWith('local_')
+    );
     this.error = null;
     this.running = true;
     const channel = new Channel<ImportEventView>();
@@ -64,6 +68,7 @@ class BrowserImportState {
 
   async chooseFile(): Promise<void> {
     if (!this.running) return;
+    if (this.view) this.view = { ...this.view, local: true };
     try {
       unwrap(await commands.browserImportChooseFile(m['library.import_choose_title']()));
     } catch (error) {

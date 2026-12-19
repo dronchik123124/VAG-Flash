@@ -38,6 +38,8 @@
             name: f.name,
             version: p.version,
             size: f.size,
+            // The catalog gives the firmware archive only as rounded text.
+            about: p.kind === 'firmware' ? (job.recipe.firmware_size ?? null) : null,
             record: job.files.find((r) => r.package === p.id && r.name === f.name) ?? null
           }))
         )
@@ -144,7 +146,11 @@
           />
         {:else if !file.record}
           <span class="muted">
-            {file.size === null ? m['prepare.size_unknown']() : size(file.size)}
+            {file.size !== null
+              ? size(file.size)
+              : file.about
+                ? m['prepare.mirror_size']({ size: file.about })
+                : m['prepare.size_unknown']()}
           </span>
         {/if}
         {#if !file.record && !prepare.downloading && !prepare.pending.some((item) => fileKey(item.package, item.file) === file.key)}
@@ -188,36 +194,33 @@
           {#if item.error}
             <span class="error">{errorMessage(item.error.code, item.error.params)}</span>
           {/if}
-          <div class="actions">
-            {#if !first?.source.startsWith('local_')}
-              <Button
-                size="sm"
-                disabled={browserImport.running}
-                onclick={() => void importFile(item, first?.source ?? '', true)}
-              >
-                {m['library.import_choose_file']()}
-              </Button>
-            {/if}
-            {#each item.browser as source (source.source)}
-              <Button
-                size="sm"
-                icon={ExternalLink}
-                disabled={browserImport.running}
-                onclick={() => void importFile(item, source.source)}
-              >
-                {source.source.startsWith('local_')
-                  ? m['library.import_choose_file']()
-                  : m['prepare.pending_open']({
-                      source:
-                        source.source === 'mibsolution'
-                          ? 'MIB Solution'
-                          : source.source === 'mibvault'
-                            ? 'MIB Vault'
-                            : source.source
-                    })}
-              </Button>
-            {/each}
-          </div>
+          <!-- While an import runs, its panel below holds the only controls. -->
+          {#if !browserImport.running}<div class="actions">
+              {#if !first?.source.startsWith('local_')}
+                <Button size="sm" onclick={() => void importFile(item, first?.source ?? '', true)}>
+                  {m['library.import_choose_file']()}
+                </Button>
+              {/if}
+              {#each item.browser as source (source.source)}
+                <Button
+                  size="sm"
+                  icon={ExternalLink}
+                  disabled={browserImport.running}
+                  onclick={() => void importFile(item, source.source)}
+                >
+                  {source.source.startsWith('local_')
+                    ? m['library.import_choose_file']()
+                    : m['prepare.pending_open']({
+                        source:
+                          source.source === 'mibsolution'
+                            ? 'MIB Solution'
+                            : source.source === 'mibvault'
+                              ? 'MIB Vault'
+                              : source.source
+                      })}
+                </Button>
+              {/each}
+            </div>{/if}
         </li>
       {/each}
     </ul>

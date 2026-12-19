@@ -55,7 +55,9 @@
   aria-labelledby="import-title"
   aria-busy={view.phase === 'checking' || view.phase === 'inspecting'}
 >
-  <h2 id="import-title">{m['library.import_title']()}</h2>
+  <h2 id="import-title">
+    {view.local ? m['library.import_title_local']() : m['library.import_title']()}
+  </h2>
 
   {#if view.fallback && waiting}
     <Alert tone="info" title={m['library.import_fallback']()} />

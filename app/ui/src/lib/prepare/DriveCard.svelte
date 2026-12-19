@@ -244,12 +244,15 @@
     {/if}
 
     {#if work && busy}
-      <ProgressBar
-        label={work.phase === 'staging'
+      {@const busyLabel =
+        work.phase === 'staging'
           ? m['prepare.staging']()
           : work.phase === 'identity'
             ? m['prepare.identity_reading']()
             : stageLabel(work.stage)}
+      <p role="status">{busyLabel}</p>
+      <ProgressBar
+        label={busyLabel}
         value={work.total > 0 ? work.done : undefined}
         max={work.total > 0 ? work.total : undefined}
       />

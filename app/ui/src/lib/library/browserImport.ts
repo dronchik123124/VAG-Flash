@@ -19,6 +19,8 @@ export interface ImportView {
   file: string;
   size: number | null;
   phase: ImportPhase;
+  /** The user picked the file on disk instead of downloading it. */
+  local: boolean;
   fallback: boolean;
   downloaded: number;
   checkingName: string;
@@ -30,11 +32,12 @@ export interface ImportView {
   result: ImportResult | null;
 }
 
-export function initialView(file: string, size: number | null): ImportView {
+export function initialView(file: string, size: number | null, local = false): ImportView {
   return {
     file,
     size,
     phase: 'waiting',
+    local,
     fallback: false,
     downloaded: 0,
     checkingName: '',

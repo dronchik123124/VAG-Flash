@@ -442,6 +442,16 @@
         >
           {m['prepare.back']()}
         </Button>
+        {#if job.stage === 'steps' || job.stage === 'done'}
+          <Button
+            variant="primary"
+            icon={ArrowRight}
+            disabled={prepare.writing}
+            onclick={() => (prepare.step = 'steps')}
+          >
+            {m['prepare.next']()}
+          </Button>
+        {/if}
       </div>
     </section>
   {:else if prepare.step === 'steps' && job}

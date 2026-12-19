@@ -115,6 +115,9 @@
           </li>
         {/each}
       </ul>
+      {#if recipe.drives.some( (d, i) => recipe.drives.some((o, j) => j < i && o.roles.some( (r) => d.roles.includes(r) )) )}
+        <p class="muted">{m['prepare.drives_own_root']()}</p>
+      {/if}
     </section>
   {/if}
 
@@ -153,6 +156,12 @@
   h3,
   p {
     margin: 0;
+  }
+
+  .muted {
+    color: var(--color-text-muted);
+    font-size: var(--font-size-sm);
+    line-height: var(--line-height-sm);
   }
 
   h3 {

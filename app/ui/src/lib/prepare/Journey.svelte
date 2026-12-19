@@ -1,4 +1,5 @@
 <script lang="ts">
+  import ChevronRight from '@lucide/svelte/icons/chevron-right';
   import Button from '#lib/components/Button.svelte';
   import { openExternal } from '#lib/external.ts';
   import { m } from '#lib/paraglide/messages.js';
@@ -33,6 +34,7 @@
       <li aria-current={i === confirmed && !stopped ? 'step' : undefined}>
         <details open={i === confirmed && !stopped}>
           <summary>
+            <ChevronRight class="marker" size={14} aria-hidden="true" />
             {release.train}
             {release.mu ?? ''} ·
             {i < confirmed
@@ -94,6 +96,20 @@
   }
   summary {
     cursor: pointer;
+  }
+  /* WebKit draws its own disclosure triangle, which read as a stray glyph. */
+  li > details > summary {
+    list-style: none;
+  }
+  li > details > summary::-webkit-details-marker {
+    display: none;
+  }
+  li > details > summary :global(.marker) {
+    vertical-align: middle;
+    transition: transform var(--duration-normal) var(--ease-out);
+  }
+  li > details[open] > summary :global(.marker) {
+    transform: rotate(90deg);
   }
   li {
     margin-block: var(--space-2);

@@ -51,7 +51,8 @@
 <Page title={m['nav.library']()} subtitle={m['library.subtitle']()}>
   <LogoPicker />
   <RadioBuilder />
-  {#if browserImport.view}
+  <!-- A finished import of a Prepare job belongs to that job's Download step. -->
+  {#if browserImport.view && (browserImport.running || browserImport.jobId === null)}
     <BrowserImportPanel
       view={browserImport.view}
       error={browserImport.error}

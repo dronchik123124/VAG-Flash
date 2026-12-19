@@ -57,7 +57,7 @@ function job(overrides: Partial<JobView> = {}): JobView {
         {
           index: 0,
           roles: ['toolbox'],
-          label: 'VAGFIX_TB',
+          label: 'VFLASH_TB',
           filesystem: 'fat32',
           mode: 'format',
           cluster_size: null,
@@ -90,7 +90,7 @@ function job(overrides: Partial<JobView> = {}): JobView {
       procedures: []
     },
     files: [{ package: 'tb', name: 'tb.zip', size: 10, sha256: 'ab', verified: true }],
-    drives: [{ index: 0, label: 'VAGFIX_TB', size: 100, manual: false, verified: true, at: 'x' }],
+    drives: [{ index: 0, label: 'VFLASH_TB', size: 100, manual: false, verified: true, at: 'x' }],
     steps_done: [],
     created: 'x',
     updated: 'x',

@@ -13,11 +13,20 @@ import { m } from '#lib/paraglide/messages.js';
 import { browserImport } from '#lib/library/browserImport.svelte.ts';
 import { initialView } from '#lib/library/browserImport.ts';
 import PreparePage from '../../routes/(app)/prepare/+page.svelte';
+import LibraryPage from '../../routes/(app)/library/+page.svelte';
+import { library } from '#lib/library/library.svelte.ts';
 import DownloadStep from './DownloadStep.svelte';
-import { prepare, type RecipeView } from './prepare.svelte.ts';
+import RecipePanel from './RecipePanel.svelte';
+import { prepare, type JobView, type RecipeView } from './prepare.svelte.ts';
 
 vi.mock('$app/navigation', () => ({ goto: vi.fn() }));
 vi.mock('$app/paths', () => ({ resolve: (path: string) => path }));
+vi.mock('@tauri-apps/api/core', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@tauri-apps/api/core')>()),
+  Channel: class {
+    onmessage: (message: unknown) => void = () => undefined;
+  }
+}));
 vi.mock('#lib/ipc/index.ts', async (importOriginal) => ({
   ...(await importOriginal<typeof import('#lib/ipc/index.ts')>()),
   inTauri: true
@@ -154,6 +163,8 @@ it('adds a unit, displays the recommendation, and plans the selected firmware go
   editor.unmount();
   const card = render(CarCard, { car, onedit: vi.fn(), ondelete: vi.fn() });
   expect((await screen.findAllByText(/K2161/)).length).toBeGreaterThan(0);
+  const statusLine = card.container.querySelector('p.status')?.textContent ?? '';
+  expect(statusLine).toMatch(/\S \u00b7 MHI2_/);
   expect(status).toHaveBeenCalledWith(car.id);
   await user.click(screen.getByRole('button', { name: m['garage.prepare']() }));
   card.unmount();
@@ -230,6 +241,7 @@ it.each(['en', 'uk'] as const)(
     const start = vi.spyOn(browserImport, 'start').mockResolvedValue(false);
     const refresh = vi.spyOn(prepare, 'refreshFiles').mockResolvedValue();
     render(DownloadStep);
+    expect(screen.getByText(m['prepare.mirror_size']({ size: '2 GB' }))).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: /MIB Solution/ }));
     expect(start).toHaveBeenCalledWith(
       expect.objectContaining({ jobId: 'job', sourceId: 'mibsolution', chooseOnly: false })
@@ -567,3 +579,114 @@ it.each(['en', 'uk'] as const)(
     expect(prepare.step).toBe('steps');
   }
 );
+
+it('keeps a failed Prepare import off Library and clears it when the job is left', () => {
+  vi.spyOn(library, 'load').mockResolvedValue();
+  const failed = () => {
+    browserImport.view = { ...initialView('K2161.7z', null), phase: 'failed' };
+    browserImport.error = new IpcError({
+      code: 'firmware_train',
+      params: { train, release: target }
+    });
+  };
+  failed();
+  browserImport.jobId = 'job-1';
+  const page = render(LibraryPage);
+  expect(screen.queryByRole('heading', { name: m['library.import_title']() })).toBeNull();
+  page.unmount();
+  prepare.job = { id: 'job-1' } as JobView;
+  prepare.reset();
+  expect(browserImport.view).toBeNull();
+  expect(browserImport.error).toBeNull();
+  failed();
+  browserImport.jobId = null;
+  render(LibraryPage);
+  expect(screen.getByRole('heading', { name: m['library.import_title']() })).toBeVisible();
+});
+
+it('stays on Drives after the last card so its capacity result is seen', async () => {
+  prepare.job = { id: 'job-1', stage: 'drives' } as JobView;
+  prepare.step = 'drives';
+  vi.spyOn(commands, 'prepareWriteDrive').mockResolvedValue({
+    status: 'ok',
+    data: {
+      job: { id: 'job-1', stage: 'steps' } as JobView,
+      verified: true,
+      result: {
+        missing: [],
+        mismatched: [],
+        unexpected: [],
+        ejected: true,
+        capacity_checked: true,
+        capacity_bytes: 124_900_000_000
+      }
+    }
+  });
+  const drive = {
+    id: 'disk4',
+    os_path: '/dev/rdisk4',
+    model: 'SD card',
+    size: 124_900_000_000,
+    vendor: null,
+    bus: 'sd' as const,
+    label: null,
+    mount_points: []
+  };
+  await prepare.write(0, drive, true);
+  expect(prepare.job.stage).toBe('steps');
+  expect(prepare.step).toBe('drives');
+  expect(prepare.drives[0]?.result?.capacity_checked).toBe(true);
+});
+
+it('says why a car cannot be saved instead of disabling Save silently', async () => {
+  const user = userEvent.setup();
+  vi.spyOn(commands, 'decodeTrain').mockResolvedValue({
+    status: 'ok',
+    data: {
+      canonical: train,
+      prefix: 'MHI2',
+      family: 'mib2_high',
+      supplier: 'harman_aisin',
+      region: 'ER',
+      brand: 'AUG22',
+      platform: null,
+      build: 'S2116',
+      raw_parts: []
+    }
+  });
+  const save = vi.spyOn(commands, 'garageCreate').mockResolvedValue({ status: 'ok', data: car });
+  render(CarEditor);
+  await user.type(screen.getByRole('textbox', { name: /^Train/ }), train);
+  await user.type(screen.getByRole('textbox', { name: /^Year/ }), '1800');
+  expect(await screen.findByText(/Enter a year between/)).toBeInTheDocument();
+  const button = await screen.findByRole('button', { name: 'Save car' });
+  await waitFor(() => {
+    expect(button).toBeEnabled();
+  });
+  await user.click(button);
+  expect(screen.getByText(m['garage.name_required']())).toBeInTheDocument();
+  expect(save).not.toHaveBeenCalled();
+});
+
+it('explains why two extras packages need two cards', () => {
+  const extras = (index: number, id: string) => ({
+    index,
+    roles: ['extras' as const],
+    label: index === 0 ? 'VFLASH_EXT' : 'VFLASH_EXT2',
+    filesystem: 'fat32' as const,
+    mode: 'format' as const,
+    cluster_size: null,
+    packages: [id],
+    required_size: 0,
+    max_size: null,
+    sizes_complete: false,
+    writable: true
+  });
+  const one = render(RecipePanel, { recipe: { ...recipe, drives: [extras(0, 'poi')] } });
+  expect(screen.queryByText(m['prepare.drives_own_root']())).toBeNull();
+  one.unmount();
+  render(RecipePanel, {
+    recipe: { ...recipe, drives: [extras(0, 'poi'), extras(1, 'gracenote')] }
+  });
+  expect(screen.getByText(m['prepare.drives_own_root']())).toBeInTheDocument();
+});

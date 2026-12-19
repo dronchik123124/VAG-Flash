@@ -22,6 +22,7 @@ import {
   type StepView_Serialize as StepView
 } from '#lib/ipc/index.ts';
 import { confirmed, type Drive } from '#lib/drives/drives.svelte.ts';
+import { browserImport } from '#lib/library/browserImport.svelte.ts';
 import { keepGoals, stepOfStage, toggleGoal, type WizardStep } from './wizard.ts';
 
 export type { DownloadEvent, JobView, PendingFile, RecipeView, StepView };
@@ -155,6 +156,7 @@ class PrepareState {
   private goalsRequest = 0;
 
   reset(): void {
+    if (this.job && browserImport.jobId === this.job.id) browserImport.dismiss();
     this.goalsRequest++;
     this.mapId = null;
     this.step = 'unit';
@@ -313,6 +315,9 @@ class PrepareState {
     const before = this.job?.stage;
     this.job = job;
     this.recipe = job.recipe;
+    // After the last card is written the user still needs to see its result
+    // (capacity check, verification) before moving on to the in-car steps.
+    if (before === 'drives' && job.stage === 'steps' && this.step === 'drives') return;
     if (before !== job.stage) this.step = stepOfStage(job.stage);
   }
 
@@ -449,6 +454,7 @@ class PrepareState {
     cardBackup = false
   ): Promise<void> {
     if (!this.job) return;
+    const jobId = this.job.id;
     const identity = this.drives[index]?.identity ?? null;
     this.drives = { ...this.drives, [index]: { ...work(index), drive, identity } };
     const onStage = new Channel<{ done: number; total: number }>();
@@ -461,7 +467,7 @@ class PrepareState {
     try {
       const result = unwrap(
         await commands.prepareWriteDrive(
-          this.job.id,
+          jobId,
           index,
           confirmed(drive),
           { capacity_check: capacityCheck, identity, card_backup: cardBackup },
@@ -483,6 +489,13 @@ class PrepareState {
         w.error = asIpcError(error);
         w.phase = 'failed';
         w.running = false;
+      }
+      // The backend drops the earlier record of this drive before writing.
+      // update() ignores the answer if the user has left this job meanwhile.
+      try {
+        this.update(unwrap(await commands.prepareGet(jobId)));
+      } catch {
+        // The write error above is the one the user needs to see.
       }
     }
   }

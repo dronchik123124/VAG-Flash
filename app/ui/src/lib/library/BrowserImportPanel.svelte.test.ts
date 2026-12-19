@@ -29,6 +29,14 @@ describe('BrowserImportPanel', () => {
     expect(oncancel).toHaveBeenCalledOnce();
   });
 
+  it('does not call a file picked on disk a browser download', () => {
+    setup({ ...initialView('K2161.7z', null, true), phase: 'inspecting' });
+    expect(
+      screen.getByRole('heading', { name: 'Import a file from this computer' })
+    ).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Download in your browser' })).toBeNull();
+  });
+
   it('leaves the size out when the catalog has none', () => {
     setup(initialView('maps.7z', null));
     expect(screen.getByRole('status')).toHaveTextContent(/^Waiting for maps\.7z$/);
