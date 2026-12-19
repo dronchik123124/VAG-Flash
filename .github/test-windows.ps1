@@ -13,7 +13,13 @@ function Test-Installation([string]$version) {
         }
         Start-Sleep -Seconds 1
     }
-    if ($i -eq 90) { throw "Expected $version in $folder, found $actual" }
+    if ($i -eq 90) {
+        Get-Process -Name '*-installer*', 'vagflash-app' -ErrorAction SilentlyContinue |
+            Select-Object ProcessName, MainWindowTitle, Responding | Format-Table
+        Get-ChildItem "$env:LOCALAPPDATA/VAG Flash*" -Filter 'vagflash-app.exe' -Recurse |
+            Select-Object FullName, @{Name='Version'; Expression={$_.VersionInfo.ProductVersion}} | Format-Table
+        throw "Expected $version in $folder, found $actual"
+    }
 
     $app = Start-Process -FilePath $exe -PassThru
     try {

@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { spawn } from 'node:child_process';
+import { execFileSync, spawn } from 'node:child_process';
 import { once } from 'node:events';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -14,6 +14,15 @@ const windows = 'VAG-Flash-setup.exe';
 const file = process.platform === 'win32' ? windows : mac;
 const bytes = readFileSync(assetPath(file));
 const signature = readFileSync(assetPath(file + '.sig'), 'utf8').trim();
+
+// The Windows updater exits as soon as it starts NSIS. Run outside Cargo's
+// process tree so the installer can finish after the test process exits.
+const build = execFileSync('cargo', [
+  'test', '--locked', '-p', 'vagflash-app', '--lib', '--no-run', '--message-format=json'
+], { encoding: 'utf8', maxBuffer: 32 * 1024 * 1024, stdio: ['ignore', 'pipe', 'inherit'] });
+const binaries = build.trim().split('\n').map(line => JSON.parse(line))
+  .filter(event => event.target?.name === 'vagflash_app' && event.profile?.test && event.executable);
+assert.equal(binaries.length, 1);
 
 // Draft assets need authentication. Only the loopback fixture replaces their URLs.
 const server = createServer((req, res) => {
@@ -33,9 +42,8 @@ try {
     if (name === file) assert.equal(asset.signature, signature);
     asset.url = `http://127.0.0.1:${port}/${name}`;
   }
-  const test = spawn('cargo', [
-    'test', '--locked', '-p', 'vagflash-app', '--lib',
-    'updates::tests::signed_desktop_update', '--', '--ignored', '--exact', '--nocapture'
+  const test = spawn(binaries[0].executable, [
+    'updates::tests::signed_desktop_update', '--ignored', '--exact', '--nocapture'
   ], { stdio: 'inherit', env: { ...process.env, VAGFLASH_TEST_PORT: String(port) } });
   const [code] = await once(test, 'exit');
   assert.equal(code, 0);
