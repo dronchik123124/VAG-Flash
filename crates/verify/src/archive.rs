@@ -442,6 +442,15 @@ pub fn list(src: &ArchiveSource) -> Result<Vec<Member>, ArchiveError> {
     Ok(members)
 }
 
+/// The sizes come from the archive's own headers, so a crafted archive can
+/// declare more than a u64 holds; a plain sum would wrap in release builds
+/// and let it past [`check_space`].
+fn total_size(members: &[Member]) -> u64 {
+    members
+        .iter()
+        .fold(0u64, |total, m| total.saturating_add(m.size))
+}
+
 pub fn check_space(required: u64, available: u64) -> Result<(), ArchiveError> {
     let required = required.saturating_add(required.div_ceil(100) * SPACE_MARGIN_PERCENT);
     if available < required {
@@ -553,7 +562,7 @@ pub fn extract(
     cancel: &AtomicBool,
 ) -> Result<Extracted, ArchiveError> {
     let members = list(src)?;
-    let total: u64 = members.iter().map(|m| m.size).sum();
+    let total = total_size(&members);
     let base = nearest_existing(staging);
     let available = fs4::available_space(base).map_err(io_err(base))?;
     check_space(total, available)?;
@@ -719,6 +728,18 @@ mod tests {
             })
         ));
         assert!(check_space(0, 0).is_ok());
+    }
+
+    #[test]
+    fn declared_sizes_that_overflow_are_not_room_enough() {
+        let member = |size| Member {
+            path: PathBuf::from("part.bin"),
+            size,
+            is_dir: false,
+        };
+        let members = [member(1 << 63), member(1 << 63)];
+        assert_eq!(total_size(&members), u64::MAX);
+        assert!(check_space(total_size(&members), 1 << 40).is_err());
     }
 
     #[test]
