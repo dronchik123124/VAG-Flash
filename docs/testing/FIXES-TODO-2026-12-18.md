@@ -234,7 +234,7 @@ Fixed the same night: `crates/media/src/cache.rs` puts a write-back sector cache
 - The unit itself: the K2161 card was not tried in a car.
 - Other Harman builds for the signature and unlisted-file rules.
 - The other disclosure lists (for example "Compatibility and sources") still use the native WebKit triangle. It is a standard marker, not the stray glyph from F14, but it looks different from the new chevron.
-- Owner decisions: F5 commit split, F6 `verified` flags.
+- Owner decisions: F5 commit split. F6 decided 2026-12-19: `verified: true` only for `audi_rsdb`, `logos/audi-rsdb` and `after-update/mhi2`, the entries run on the owner's Q5 MHI2Q.
 - ~~Open the v26 Gracenote archive and run the opt-in test on it.~~ Done 2026-12-19: SHA-256 matches, the opt-in test passes; v26 wraps its files in one folder (see `docs/SOURCES.md`).
 - Gracenote from the settings menu is reported only by Audi owners. The VW, Skoda and SEAT paths in the procedure are the ones each maker documents for map updates. Check one on a unit.
 

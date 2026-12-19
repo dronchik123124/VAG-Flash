@@ -39,3 +39,5 @@ sources:
   - source: driver_top
     url: https://driver.top/exp/470587/
 checked: 2026-12-15
+# Verified on the owner's Audi Q5 MHI2Q (owner decision F6, 2026-12-19).
+verified: true

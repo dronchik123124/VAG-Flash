@@ -60,5 +60,6 @@ sources:
   - source: mibwiki_mirror
     url: https://github.com/LateAlways/mibwiki-mirror/blob/main/docs/General%20information/RadioStationLogo%20%20RSDB/index.md
 checked: 2026-12-16
-verified: false
+# Verified on the owner's Audi Q5 MHI2Q (owner decision F6, 2026-12-19).
+verified: true
 todo: "No universal requirement to reinstall personal POIs was established."
