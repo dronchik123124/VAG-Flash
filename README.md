@@ -13,7 +13,7 @@ Identify the unit, pick what to install, insert the drives. VAG Flash finds the 
 ![Platforms](https://img.shields.io/badge/platforms-Windows%20%7C%20macOS-informational)
 ![Built with Rust and Tauri](https://img.shields.io/badge/built%20with-Rust%20%2B%20Tauri%202-orange)
 
-[Handbook](https://dronchik123124.github.io/VAG-Flash/en/) · [Ukrainian handbook](https://dronchik123124.github.io/VAG-Flash/uk/) · [Sources](docs/SOURCES.md) · [Roadmap](#roadmap) · [Contributing](#contributing)
+[Handbook](https://dronchik123124.github.io/VAG-Flash/en/) · [Ukrainian handbook](https://dronchik123124.github.io/VAG-Flash/uk/) · [GitHub Wiki](https://github.com/dronchik123124/VAG-Flash/wiki) · [Sources](docs/SOURCES.md) · [Roadmap](#roadmap) · [Contributing](#contributing)
 
 </div>
 
@@ -25,7 +25,7 @@ Identify the unit, pick what to install, insert the drives. VAG Flash finds the 
 
 ## User guide
 
-[Walk through the app](https://dronchik123124.github.io/VAG-Flash/en/app/) or [browse the procedures](https://dronchik123124.github.io/VAG-Flash/en/#catalog). The [Ukrainian edition](https://dronchik123124.github.io/VAG-Flash/uk/app/) follows the same example.
+[Walk through the app](https://dronchik123124.github.io/VAG-Flash/en/app/) or [browse the procedures](https://dronchik123124.github.io/VAG-Flash/en/#catalog). The [Ukrainian edition](https://dronchik123124.github.io/VAG-Flash/uk/app/) follows the same example. On GitHub, open the [Wiki](https://github.com/dronchik123124/VAG-Flash/wiki) for the illustrated walkthrough, [installation and compatibility](https://github.com/dronchik123124/VAG-Flash/wiki/EN-Start) and [frequently asked questions](https://github.com/dronchik123124/VAG-Flash/wiki/EN-FAQ).
 
 [![Garage compares the Škoda MST2 update route and an Audi MHI2Q with no confirmed route](docs/site/screens/dark.webp)](https://dronchik123124.github.io/VAG-Flash/en/app/#car)
 

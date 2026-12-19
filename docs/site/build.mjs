@@ -2,6 +2,8 @@ import { copyFileSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'no
 import { basename, dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+import { buildWiki, wikiLink } from './wiki.mjs';
+
 const source = dirname(fileURLToPath(import.meta.url));
 const root = resolve(source, '../..');
 const output = join(root, 'target/site');
@@ -71,6 +73,11 @@ function generate(lang) {
       .join('');
   const image = (id) => (lang === 'uk' && ['qr', 'garage'].includes(id) ? 'uk' + id : id);
 
+  const index = Object.entries(groups).map(([key, topics]) => [
+    label(key),
+    topics.flatMap((topic) => catalog.procedures.filter((p) => p.id.startsWith(topic + '/')))
+  ]);
+
   function page(path, heading, body, atRoot = false) {
     const base = atRoot ? 'en/' : '../'.repeat(path.split('/').filter(Boolean).length);
     const assets = atRoot ? '' : base + '../';
@@ -94,6 +101,7 @@ function generate(lang) {
 </div></header>
 <main class="wrap">${body}</main>
 <footer class="wrap bar"><a href="#top">${label('top')}</a><span>${label('catalog')} ${escape(catalog.version)}</span>
+<a href="${wikiLink(lang, path)}">GitHub Wiki</a>
 <a href="https://github.com/dronchik123124/VAG-Flash">GitHub</a></footer>
 </body></html>
 `;
@@ -121,12 +129,16 @@ function generate(lang) {
     });
   }
 
+  function stepType(s) {
+    return `${escape(m.steps['kind_' + s.type])}${s.duration ? ' · ' + escape(m.steps.duration.replace('{minutes}', s.duration)) : ''}`;
+  }
+
   function steps(list) {
     return `<ol class="steps">${list
       .map((s) => {
         const condition = limits(s.when);
         return `<li class="${escape(s.type)}">
-      <div class="type">${escape(m.steps['kind_' + s.type])}${s.duration ? ' · ' + escape(m.steps.duration.replace('{minutes}', s.duration)) : ''}</div>
+      <div class="type">${stepType(s)}</div>
       ${condition ? `<p class="condition">${label('only')} · ${condition}</p>` : ''}
       <p>${fill(s.text)}</p>${s.detail ? `<p class="muted">${fill(s.detail)}</p>` : ''}
       ${s.menu?.length ? `<p class="menu">${s.menu.map(escape).join(' › ')}</p>` : ''}
@@ -136,7 +148,7 @@ function generate(lang) {
       .join('')}</ol>`;
   }
 
-  function procedure(p) {
+  function sectionsFor(p) {
     const sections = [];
     const visited = new Set();
     function add(q) {
@@ -147,7 +159,7 @@ function generate(lang) {
       sections.push([
         pre ? q.id.replace('/', '-') : 'steps',
         pre ? label('before') + ' · ' + title(q) : escape(m.steps.part_steps),
-        pre ? `<a href="../../${q.id}/">${title(q)}</a>` : '',
+        pre ? q : null,
         q.steps
       ]);
     }
@@ -159,10 +171,16 @@ function generate(lang) {
       sections.push([
         part,
         escape(m.steps['part_' + part]),
-        shared ? `<a href="../../${shared.id}/">${title(shared)}</a>` : '',
+        shared,
         shared?.steps ?? section.steps
       ]);
     }
+    return sections;
+  }
+
+  function procedure(p) {
+    const sections = sectionsFor(p);
+    const link = (q) => (q ? `<a href="../../${q.id}/">${title(q)}</a>` : '');
     return `<article class="reader">
       <a href="../../#catalog">‹ ${label('reference')}</a>
       <h1>${title(p)}</h1>
@@ -170,7 +188,7 @@ function generate(lang) {
       <p>${limits(p.applies_to) || label('general')}</p>
       <div class="notice">${label('scope')} ${p.verified ? '' : label('unverified')}</div>
       <nav class="jump">${sections.map(([id, name]) => `<a href="#${id}">${name}</a>`).join('')}</nav>
-      ${sections.map(([id, name, link, list]) => `<section id="${id}"><h2>${name}</h2>${link}${steps(list)}</section>`).join('')}
+      ${sections.map(([id, name, q, list]) => `<section id="${id}"><h2>${name}</h2>${link(q)}${steps(list)}</section>`).join('')}
       <h2>${label('source')}</h2><p>${links(p.sources.map((s) => s.url))}</p>
       <p class="muted">${label('checked')} · <time>${escape(p.checked)}</time></p>
     </article>`;
@@ -178,12 +196,9 @@ function generate(lang) {
 
   function landing(atRoot) {
     const prefix = atRoot ? 'en/' : '';
-    const index = Object.entries(groups)
-      .map(([key, topics]) => {
-        const rows = topics.flatMap((topic) =>
-          catalog.procedures.filter((p) => p.id.startsWith(topic + '/'))
-        );
-        return `<section class="group"><h3>${label(key)}</h3><div>${rows
+    const entries = index
+      .map(([name, rows]) => {
+        return `<section class="group"><h3>${name}</h3><div>${rows
           .map(
             (p) =>
               `<a class="entry" href="${prefix}${p.id}/"><strong>${title(p)}</strong>
@@ -197,7 +212,7 @@ function generate(lang) {
     <a href="${prefix}app/#car"><img src="${atRoot ? '' : '../'}screens/${image('garage')}.webp" alt="${label('garage_title')}"></a></section>
     <h2>${label('walk')}</h2><nav class="chapters">${contents(prefix + 'app/')}</nav>
     <h2 id="catalog">${label('reference')} <small>${procedures.size}</small></h2>
-    <p class="notice">${label('risk')}</p>${index}`;
+    <p class="notice">${label('risk')}</p>${entries}`;
     save(atRoot ? '' : lang, page('', label('title'), home, atRoot));
   }
   landing(false);
@@ -223,6 +238,21 @@ function generate(lang) {
     if (!/^[a-z0-9-]+\/[a-z0-9-]+$/.test(p.id)) throw Error('Unexpected guide ID');
     save(lang + '/' + p.id, page(p.id + '/', title(p), procedure(p)));
   }
+  return {
+    lang,
+    other,
+    label,
+    image,
+    chapter,
+    index,
+    title,
+    limits,
+    fill,
+    sectionsFor,
+    stepType,
+    language: escape(m.settings['language_' + lang]),
+    expertLabel: escape(m.prepare.recipe_expert_only)
+  };
 }
 
 rmSync(output, { recursive: true, force: true });
@@ -234,5 +264,6 @@ for (const name of [...Object.values(chapters).flat(), 'ukgarage', 'ukqr']) {
   const file = `screens/${name}.webp`;
   copyFileSync(join(source, file), join(output, file));
 }
-for (const lang of ['en', 'uk']) generate(lang);
+const editions = ['en', 'uk'].map(generate);
+buildWiki(join(root, 'target/wiki'), editions, { chapters, expert, escape, links, catalog });
 console.log(`${procedures.size} guides in English and Ukrainian in ${relative(root, output)}`);

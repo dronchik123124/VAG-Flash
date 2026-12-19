@@ -34,6 +34,11 @@ jobs:
       - run: cargo xtask catalog build --out-dir target/site-input
       - run: node docs/site/build.mjs
       - run: node --test docs/site/site.test.mjs
+      - uses: actions/upload-artifact@v7
+        with:
+          name: handbook-wiki
+          path: target/wiki/*.md
+          if-no-files-found: error
       - uses: actions/upload-pages-artifact@v5
         with:
           path: target/site
