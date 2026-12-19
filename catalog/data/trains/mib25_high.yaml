@@ -138,9 +138,10 @@ builds:
     kind: "P"
     number: "3662"
     mu_version: "MU1418"
-    firmware: {}
+    firmware: {"latest": true}
     sources:
       - url: "https://mibultimate.com/firmware"
       - url: "https://mib-helper.com/show.php?all=firmwares"
-    checked: "2026-12-16"
+      - url: "https://mib-helper.com/index.php?train=MHI2_US_VWG13_P3662"
+    checked: "2026-12-19"
     verified: false

@@ -179,13 +179,14 @@ builds:
     kind: "P"
     number: "0476T"
     mu_version: "MU0476"
-    firmware: {"series": "04xx"}
+    firmware: {"series": "04xx", "latest": true}
     sources:
       - url: "https://mibvault.com/firmware/MST2_CN_SK_ZR_P0476T"
       - url: "https://github.com/LateAlways/mibwiki-mirror/blob/main/docs/General%20information/Latest%20firmware%20version/index.md"
       - url: "https://mibultimate.com/firmware"
       - url: "https://vagupdate.com/vag-infotainment-firmware-database-vagfrmser"
-    checked: "2026-12-16"
+      - url: "https://mib-helper.com/index.php?train=MST2_CN_SK_ZR_P0476T"
+    checked: "2026-12-19"
     verified: false
   - train: "MST2_CN_VW_PQ"
     kind: "P"
@@ -233,14 +234,15 @@ builds:
     kind: "P"
     number: "0367T"
     mu_version: "MU0367"
-    firmware: {"series": "03xx", "archive_size": "524 MB"}
+    firmware: {"series": "03xx", "archive_size": "524 MB", "latest": true}
     sources:
       - url: "https://mibvault.com/firmware/MST2_CN_VW_PQ_P0367T"
       - url: "https://github.com/LateAlways/mibwiki-mirror/blob/main/docs/General%20information/Latest%20firmware%20version/index.md"
       - url: "https://mibultimate.com/firmware"
       - url: "https://vagupdate.com/vag-infotainment-firmware-database-vagfrmser"
       - url: "https://mibvault.com/files/MST2%20-TechniSat%20Preh/Firmware/VW_PQ/CN"
-    checked: "2026-12-16"
+      - url: "https://mib-helper.com/index.php?train=MST2_CN_VW_PQ_P0367T"
+    checked: "2026-12-19"
     verified: false
   - train: "MST2_CN_VW_PQ"
     kind: "P"
@@ -265,13 +267,14 @@ builds:
     number: "0478T"
     mu_version: "MU0478"
     software_part_number: "3G0919360JM"
-    firmware: {"series": "04xx", "archive_size": "537 MB"}
+    firmware: {"series": "04xx", "archive_size": "537 MB", "latest": true}
     sources:
       - url: "https://mibvault.com/firmware/MST2_CN_VW_PQ_P0478T"
       - url: "https://github.com/LateAlways/mibwiki-mirror/blob/main/docs/General%20information/Latest%20firmware%20version/index.md"
       - url: "https://mibultimate.com/firmware"
       - url: "https://mibvault.com/files/MST2%20-TechniSat%20Preh/Firmware/VW_PQ/CN"
-    checked: "2026-12-16"
+      - url: "https://mib-helper.com/index.php?train=MST2_CN_VW_PQ_P0478T"
+    checked: "2026-12-19"
     verified: false
   - train: "MST2_CN_VW_PQ"
     kind: "R"
@@ -285,27 +288,29 @@ builds:
     kind: "P"
     number: "0253T"
     mu_version: "MU0253"
-    firmware: {"series": "02xx", "archive_size": "478 MB"}
+    firmware: {"series": "02xx", "archive_size": "478 MB", "latest": true}
     sources:
       - url: "https://mibvault.com/firmware/MST2_CN_VW_ZR_P0253T"
       - url: "https://github.com/LateAlways/mibwiki-mirror/blob/main/docs/General%20information/Latest%20firmware%20version/index.md"
       - url: "https://mibultimate.com/firmware"
       - url: "https://vagupdate.com/vag-infotainment-firmware-database-vagfrmser"
       - url: "https://mibvault.com/files/MST2%20-TechniSat%20Preh/Firmware/VW_ZR/CN"
-    checked: "2026-12-16"
+      - url: "https://mib-helper.com/index.php?train=MST2_CN_VW_ZR_P0253T"
+    checked: "2026-12-19"
     verified: false
   - train: "MST2_CN_VW_ZR"
     kind: "P"
     number: "0367T"
     mu_version: "MU0367"
-    firmware: {"series": "03xx", "archive_size": "661 MB"}
+    firmware: {"series": "03xx", "archive_size": "661 MB", "latest": true}
     sources:
       - url: "https://mibvault.com/firmware/MST2_CN_VW_ZR_P0367T"
       - url: "https://github.com/LateAlways/mibwiki-mirror/blob/main/docs/General%20information/Latest%20firmware%20version/index.md"
       - url: "https://mibultimate.com/firmware"
       - url: "https://vagupdate.com/vag-infotainment-firmware-database-vagfrmser"
       - url: "https://mibvault.com/files/MST2%20-TechniSat%20Preh/Firmware/VW_ZR/CN"
-    checked: "2026-12-16"
+      - url: "https://mib-helper.com/index.php?train=MST2_CN_VW_ZR_P0367T"
+    checked: "2026-12-19"
     verified: false
   - train: "MST2_CN_VW_ZR"
     kind: "P"
@@ -323,7 +328,7 @@ builds:
     number: "0478T"
     mu_version: "MU0478"
     software_part_number: "3G0919360JJ"
-    firmware: {"series": "04xx", "archive_size": "675 MB"}
+    firmware: {"series": "04xx", "archive_size": "675 MB", "latest": true}
     sources:
       - url: "https://mibvault.com/firmware/MST2_CN_VW_ZR_P0478T"
       - url: "https://github.com/LateAlways/mibwiki-mirror/blob/main/docs/General%20information/Latest%20firmware%20version/index.md"
@@ -331,7 +336,7 @@ builds:
       - url: "https://vagupdate.com/vag-infotainment-firmware-database-vagfrmser"
       - url: "https://mibvault.com/files/MST2%20-TechniSat%20Preh/Firmware/VW_ZR/CN"
       - url: "https://mib-helper.com/index.php?train=MST2_CN_VW_ZR_P0478T"
-    checked: "2026-12-16"
+    checked: "2026-12-19"
     verified: false
   - train: "MST2_EU_SE_PQ"
     kind: "P"
@@ -396,28 +401,30 @@ builds:
     number: "0369T"
     mu_version: "MU0369"
     software_part_number: "5F0919360AL"
-    firmware: {"series": "03xx", "archive_size": "3.0 GB"}
+    firmware: {"series": "03xx", "archive_size": "3.0 GB", "latest": true}
     sources:
       - url: "https://mibvault.com/firmware/MST2_EU_SE_PQ_P0369T"
       - url: "https://github.com/LateAlways/mibwiki-mirror/blob/main/docs/General%20information/Latest%20firmware%20version/index.md"
       - url: "https://mibultimate.com/firmware"
       - url: "https://vagupdate.com/vag-infotainment-firmware-database-vagfrmser"
       - url: "https://mibvault.com/files/MST2%20-TechniSat%20Preh/Firmware/SEAT_PQ"
-    checked: "2026-12-16"
+      - url: "https://mib-helper.com/index.php?train=MST2_EU_SE_PQ_P0369T"
+    checked: "2026-12-19"
     verified: false
   - train: "MST2_EU_SE_PQ"
     kind: "P"
     number: "0478T"
     mu_version: "MU0478"
     software_part_number: "5F0919360AK"
-    firmware: {"series": "04xx", "archive_size": "3.0 GB"}
+    firmware: {"series": "04xx", "archive_size": "3.0 GB", "latest": true}
     sources:
       - url: "https://mibvault.com/firmware/MST2_EU_SE_PQ_P0478T"
       - url: "https://github.com/LateAlways/mibwiki-mirror/blob/main/docs/General%20information/Latest%20firmware%20version/index.md"
       - url: "https://mibultimate.com/firmware"
       - url: "https://vagupdate.com/vag-infotainment-firmware-database-vagfrmser"
       - url: "https://mibvault.com/files/MST2%20-TechniSat%20Preh/Firmware/SEAT_PQ"
-    checked: "2026-12-16"
+      - url: "https://mib-helper.com/index.php?train=MST2_EU_SE_PQ_P0478T"
+    checked: "2026-12-19"
     verified: false
   - train: "MST2_EU_SE_ZR"
     kind: "E"
@@ -561,14 +568,15 @@ builds:
     number: "0369T"
     mu_version: "MU0369"
     software_part_number: "5F0919360T"
-    firmware: {"series": "03xx", "archive_size": "3.2 GB"}
+    firmware: {"series": "03xx", "archive_size": "3.2 GB", "latest": true}
     sources:
       - url: "https://mibvault.com/firmware/MST2_EU_SE_ZR_P0369T"
       - url: "https://github.com/LateAlways/mibwiki-mirror/blob/main/docs/General%20information/Latest%20firmware%20version/index.md"
       - url: "https://mibultimate.com/firmware"
       - url: "https://vagupdate.com/vag-infotainment-firmware-database-vagfrmser"
       - url: "https://mibvault.com/files/MST2%20-TechniSat%20Preh/Firmware/SEAT_ZR"
-    checked: "2026-12-16"
+      - url: "https://mib-helper.com/index.php?train=MST2_EU_SE_ZR_P0369T"
+    checked: "2026-12-19"
     verified: false
   - train: "MST2_EU_SE_ZR"
     kind: "P"
@@ -634,14 +642,15 @@ builds:
     number: "0480T"
     mu_version: "MU0480"
     software_part_number: "5FA919360AP"
-    firmware: {"series": "04xx", "archive_size": "3.3 GB"}
+    firmware: {"series": "04xx", "archive_size": "3.3 GB", "latest": true}
     sources:
       - url: "https://mibvault.com/firmware/MST2_EU_SE_ZR_P0480T"
       - url: "https://github.com/LateAlways/mibwiki-mirror/blob/main/docs/General%20information/Latest%20firmware%20version/index.md"
       - url: "https://mibultimate.com/firmware"
       - url: "https://vagupdate.com/vag-infotainment-firmware-database-vagfrmser"
       - url: "https://mibvault.com/files/MST2%20-TechniSat%20Preh/Firmware/SEAT_ZR"
-    checked: "2026-12-16"
+      - url: "https://mib-helper.com/index.php?train=MST2_EU_SE_ZR_P0480T"
+    checked: "2026-12-19"
     verified: false
   - train: "MST2_EU_SE_ZR"
     kind: "P"
@@ -669,14 +678,15 @@ builds:
     number: "0516T"
     mu_version: "MU0516"
     software_part_number: "5F0919360AM"
-    firmware: {"series": "05xx", "archive_size": "3.4 GB"}
+    firmware: {"series": "05xx", "archive_size": "3.4 GB", "latest": true}
     sources:
       - url: "https://mibvault.com/firmware/MST2_EU_SE_ZR_P0516T"
       - url: "https://github.com/LateAlways/mibwiki-mirror/blob/main/docs/General%20information/Latest%20firmware%20version/index.md"
       - url: "https://mibultimate.com/firmware"
       - url: "https://vagupdate.com/vag-infotainment-firmware-database-vagfrmser"
       - url: "https://mibvault.com/files/MST2%20-TechniSat%20Preh/Firmware/SEAT_ZR"
-    checked: "2026-12-16"
+      - url: "https://mib-helper.com/index.php?train=MST2_EU_SE_ZR_P0516T"
+    checked: "2026-12-19"
     verified: false
   - train: "MST2_EU_SE_ZR"
     kind: "R"
@@ -691,14 +701,15 @@ builds:
     kind: "P"
     number: "0138T"
     mu_version: "MU0138"
-    firmware: {"series": "01xx", "archive_size": "2.5 GB"}
+    firmware: {"series": "01xx", "archive_size": "2.5 GB", "latest": true}
     sources:
       - url: "https://mibvault.com/firmware/MST2_EU_SK_PQ_P0138T"
       - url: "https://github.com/LateAlways/mibwiki-mirror/blob/main/docs/General%20information/Latest%20firmware%20version/index.md"
       - url: "https://mibultimate.com/firmware"
       - url: "https://vagupdate.com/vag-infotainment-firmware-database-vagfrmser"
       - url: "https://mibvault.com/files/MST2%20-TechniSat%20Preh/Firmware/SKODA_PQ"
-    checked: "2026-12-16"
+      - url: "https://mib-helper.com/index.php?train=MST2_EU_SK_PQ_P0138T"
+    checked: "2026-12-19"
     verified: false
   - train: "MST2_EU_SK_PQ"
     kind: "P"
@@ -774,14 +785,15 @@ builds:
     kind: "P"
     number: "0138T"
     mu_version: "MU0138"
-    firmware: {"series": "01xx", "archive_size": "2.8 GB"}
+    firmware: {"series": "01xx", "archive_size": "2.8 GB", "latest": true}
     sources:
       - url: "https://mibvault.com/firmware/MST2_EU_SK_ZR_P0138T"
       - url: "https://github.com/LateAlways/mibwiki-mirror/blob/main/docs/General%20information/Latest%20firmware%20version/index.md"
       - url: "https://mibultimate.com/firmware"
       - url: "https://vagupdate.com/vag-infotainment-firmware-database-vagfrmser"
       - url: "https://mibvault.com/files/MST2%20-TechniSat%20Preh/Firmware/SKODA_ZR/EU"
-    checked: "2026-12-16"
+      - url: "https://mib-helper.com/index.php?train=MST2_EU_SK_ZR_P0138T"
+    checked: "2026-12-19"
     verified: false
   - train: "MST2_EU_SK_ZR"
     kind: "P"
@@ -827,14 +839,15 @@ builds:
     kind: "P"
     number: "0253T"
     mu_version: "MU0253"
-    firmware: {"series": "02xx", "archive_size": "3.4 GB"}
+    firmware: {"series": "02xx", "archive_size": "3.4 GB", "latest": true}
     sources:
       - url: "https://mibvault.com/firmware/MST2_EU_SK_ZR_P0253T"
       - url: "https://github.com/LateAlways/mibwiki-mirror/blob/main/docs/General%20information/Latest%20firmware%20version/index.md"
       - url: "https://mibultimate.com/firmware"
       - url: "https://vagupdate.com/vag-infotainment-firmware-database-vagfrmser"
       - url: "https://mibvault.com/files/MST2%20-TechniSat%20Preh/Firmware/SKODA_ZR/EU"
-    checked: "2026-12-16"
+      - url: "https://mib-helper.com/index.php?train=MST2_EU_SK_ZR_P0253T"
+    checked: "2026-12-19"
     verified: false
   - train: "MST2_EU_SK_ZR"
     kind: "P"
@@ -862,13 +875,14 @@ builds:
     kind: "P"
     number: "0369T"
     mu_version: "MU0369"
-    firmware: {"series": "03xx", "archive_size": "3.3 GB"}
+    firmware: {"series": "03xx", "archive_size": "3.3 GB", "latest": true}
     sources:
       - url: "https://mibvault.com/firmware/MST2_EU_SK_ZR_P0369T"
       - url: "https://github.com/LateAlways/mibwiki-mirror/blob/main/docs/General%20information/Latest%20firmware%20version/index.md"
       - url: "https://mibultimate.com/firmware"
       - url: "https://mibvault.com/files/MST2%20-TechniSat%20Preh/Firmware/SKODA_ZR/EU"
-    checked: "2026-12-16"
+      - url: "https://mib-helper.com/index.php?train=MST2_EU_SK_ZR_P0369T"
+    checked: "2026-12-19"
     verified: false
   - train: "MST2_EU_SK_ZR"
     kind: "P"
@@ -977,14 +991,15 @@ builds:
     kind: "P"
     number: "0138T"
     mu_version: "MU0138"
-    firmware: {"series": "01xx", "archive_size": "2.6 GB"}
+    firmware: {"series": "01xx", "archive_size": "2.6 GB", "latest": true}
     sources:
       - url: "https://mibvault.com/firmware/MST2_EU_VW_PQ_P0138T"
       - url: "https://github.com/LateAlways/mibwiki-mirror/blob/main/docs/General%20information/Latest%20firmware%20version/index.md"
       - url: "https://mibultimate.com/firmware"
       - url: "https://vagupdate.com/vag-infotainment-firmware-database-vagfrmser"
       - url: "https://mibvault.com/files/MST2%20-TechniSat%20Preh/Firmware/VW_PQ/EU"
-    checked: "2026-12-16"
+      - url: "https://mib-helper.com/index.php?train=MST2_EU_VW_PQ_P0138T"
+    checked: "2026-12-19"
     verified: false
   - train: "MST2_EU_VW_PQ"
     kind: "P"
@@ -1143,26 +1158,28 @@ builds:
     number: "0480T"
     mu_version: "MU0480"
     software_part_number: "3G0919360QT"
-    firmware: {"series": "04xx", "archive_size": "3.1 GB"}
+    firmware: {"series": "04xx", "archive_size": "3.1 GB", "latest": true}
     sources:
       - url: "https://mibvault.com/firmware/MST2_EU_VW_PQ_P0480T"
       - url: "https://github.com/LateAlways/mibwiki-mirror/blob/main/docs/General%20information/Latest%20firmware%20version/index.md"
       - url: "https://mibultimate.com/firmware"
       - url: "https://vagupdate.com/vag-infotainment-firmware-database-vagfrmser"
       - url: "https://mibvault.com/files/MST2%20-TechniSat%20Preh/Firmware/VW_PQ/EU"
-    checked: "2026-12-16"
+      - url: "https://mib-helper.com/index.php?train=MST2_EU_VW_PQ_P0480T"
+    checked: "2026-12-19"
     verified: false
   - train: "MST2_EU_VW_PQ"
     kind: "R"
     number: "0604T"
     mu_version: "MU0604"
-    firmware: {"series": "06xx", "archive_size": "3.1 GB"}
+    firmware: {"series": "06xx", "archive_size": "3.1 GB", "latest": true}
     sources:
       - url: "https://github.com/LateAlways/mibwiki-mirror/blob/main/docs/General%20information/Latest%20firmware%20version/index.md"
       - url: "https://mibultimate.com/firmware"
       - url: "https://vagupdate.com/vag-infotainment-firmware-database-vagfrmser"
       - url: "https://mibvault.com/files/MST2%20-TechniSat%20Preh/Firmware/VW_PQ/EU"
-    checked: "2026-12-16"
+      - url: "https://mib-helper.com/index.php?train=MST2_EU_VW_PQ_R0604T"
+    checked: "2026-12-19"
     verified: false
   - train: "MST2_EU_VW_ZR"
     kind: "P"
@@ -1177,14 +1194,15 @@ builds:
     number: "0140T"
     mu_version: "MU0140"
     software_part_number: "3G0919360P"
-    firmware: {"series": "01xx", "archive_size": "2.9 GB"}
+    firmware: {"series": "01xx", "archive_size": "2.9 GB", "latest": true}
     sources:
       - url: "https://mibvault.com/firmware/MST2_EU_VW_ZR_P0140T"
       - url: "https://github.com/LateAlways/mibwiki-mirror/blob/main/docs/General%20information/Latest%20firmware%20version/index.md"
       - url: "https://mibultimate.com/firmware"
       - url: "https://vagupdate.com/vag-infotainment-firmware-database-vagfrmser"
       - url: "https://mibvault.com/files/MST2%20-TechniSat%20Preh/Firmware/VW_ZR/EU"
-    checked: "2026-12-16"
+      - url: "https://mib-helper.com/index.php?train=MST2_EU_VW_ZR_P0140T"
+    checked: "2026-12-19"
     verified: false
   - train: "MST2_EU_VW_ZR"
     kind: "P"
@@ -1229,14 +1247,15 @@ builds:
     kind: "P"
     number: "0254T"
     mu_version: "MU0254"
-    firmware: {"series": "02xx", "archive_size": "3.5 GB"}
+    firmware: {"series": "02xx", "archive_size": "3.5 GB", "latest": true}
     sources:
       - url: "https://mibvault.com/firmware/MST2_EU_VW_ZR_P0254T"
       - url: "https://github.com/LateAlways/mibwiki-mirror/blob/main/docs/General%20information/Latest%20firmware%20version/index.md"
       - url: "https://mibultimate.com/firmware"
       - url: "https://vagupdate.com/vag-infotainment-firmware-database-vagfrmser"
       - url: "https://mibvault.com/files/MST2%20-TechniSat%20Preh/Firmware/VW_ZR/EU"
-    checked: "2026-12-16"
+      - url: "https://mib-helper.com/index.php?train=MST2_EU_VW_ZR_P0254T"
+    checked: "2026-12-19"
     verified: false
   - train: "MST2_EU_VW_ZR"
     kind: "P"
@@ -1383,13 +1402,14 @@ builds:
     kind: "P"
     number: "0253T"
     mu_version: "MU0253"
-    firmware: {"series": "02xx"}
+    firmware: {"series": "02xx", "latest": true}
     sources:
       - url: "https://mibvault.com/firmware/MST2_ROA_VW_PQ_P0253T"
       - url: "https://github.com/LateAlways/mibwiki-mirror/blob/main/docs/General%20information/Latest%20firmware%20version/index.md"
       - url: "https://mibultimate.com/firmware"
       - url: "https://vagupdate.com/vag-infotainment-firmware-database-vagfrmser"
-    checked: "2026-12-16"
+      - url: "https://mib-helper.com/index.php?train=MST2_ROA_VW_PQ_P0253T"
+    checked: "2026-12-19"
     verified: false
   - train: "MST2_ROA_VW_PQ"
     kind: "P"
@@ -1404,13 +1424,14 @@ builds:
     kind: "P"
     number: "0367T"
     mu_version: "MU0367"
-    firmware: {"series": "03xx"}
+    firmware: {"series": "03xx", "latest": true}
     sources:
       - url: "https://mibvault.com/firmware/MST2_ROA_VW_PQ_P0367T"
       - url: "https://github.com/LateAlways/mibwiki-mirror/blob/main/docs/General%20information/Latest%20firmware%20version/index.md"
       - url: "https://mibultimate.com/firmware"
       - url: "https://vagupdate.com/vag-infotainment-firmware-database-vagfrmser"
-    checked: "2026-12-16"
+      - url: "https://mib-helper.com/index.php?train=MST2_ROA_VW_PQ_P0367T"
+    checked: "2026-12-19"
     verified: false
   - train: "MST2_ROA_VW_PQ"
     kind: "P"
@@ -1439,13 +1460,14 @@ builds:
     kind: "P"
     number: "0254T"
     mu_version: "MU0254"
-    firmware: {"series": "02xx"}
+    firmware: {"series": "02xx", "latest": true}
     sources:
       - url: "https://mibvault.com/firmware/MST2_ROA_VW_ZR_P0254T"
       - url: "https://github.com/LateAlways/mibwiki-mirror/blob/main/docs/General%20information/Latest%20firmware%20version/index.md"
       - url: "https://mibultimate.com/firmware"
       - url: "https://vagupdate.com/vag-infotainment-firmware-database-vagfrmser"
-    checked: "2026-12-16"
+      - url: "https://mib-helper.com/index.php?train=MST2_ROA_VW_ZR_P0254T"
+    checked: "2026-12-19"
     verified: false
   - train: "MST2_ROA_VW_ZR"
     kind: "P"
@@ -1479,7 +1501,7 @@ builds:
     number: "0253T"
     mu_version: "MU0253"
     software_part_number: "3G0919360DP"
-    firmware: {"series": "02xx", "archive_size": "996 MB"}
+    firmware: {"series": "02xx", "archive_size": "996 MB", "latest": true}
     sources:
       - url: "https://mibvault.com/firmware/MST2_US_VW_PQ_P0253T"
       - url: "https://github.com/LateAlways/mibwiki-mirror/blob/main/docs/General%20information/Latest%20firmware%20version/index.md"
@@ -1487,7 +1509,8 @@ builds:
       - url: "https://vagupdate.com/vag-infotainment-firmware-database-vagfrmser"
       - url: "https://mibvault.com/files/MST2%20-TechniSat%20Preh/Firmware/VW_PQ/US"
       - url: "https://static.nhtsa.gov/odi/tsbs/2019/MC-10164235-0001.pdf"
-    checked: "2026-12-16"
+      - url: "https://mib-helper.com/index.php?train=MST2_US_VW_PQ_P0253T"
+    checked: "2026-12-19"
     verified: false
     todo: "TSB 2055729/2 applies only to the specified MY2016 US models with PR code 7UQ or I7B and software below 0253."
   - train: "MST2_US_VW_PQ"
@@ -1519,14 +1542,15 @@ builds:
     number: "0478T"
     mu_version: "MU0478"
     software_part_number: "3G0919360JP"
-    firmware: {"series": "04xx", "archive_size": "937 MB"}
+    firmware: {"series": "04xx", "archive_size": "937 MB", "latest": true}
     sources:
       - url: "https://mibvault.com/firmware/MST2_US_VW_PQ_P0478T"
       - url: "https://github.com/LateAlways/mibwiki-mirror/blob/main/docs/General%20information/Latest%20firmware%20version/index.md"
       - url: "https://mibultimate.com/firmware"
       - url: "https://vagupdate.com/vag-infotainment-firmware-database-vagfrmser"
       - url: "https://mibvault.com/files/MST2%20-TechniSat%20Preh/Firmware/VW_PQ/US"
-    checked: "2026-12-16"
+      - url: "https://mib-helper.com/index.php?train=MST2_US_VW_PQ_P0478T"
+    checked: "2026-12-19"
     verified: false
   - train: "MST2_US_VW_PQ"
     kind: "R"
@@ -1574,13 +1598,14 @@ builds:
     kind: "P"
     number: "0367T"
     mu_version: "MU0367"
-    firmware: {"series": "03xx"}
+    firmware: {"series": "03xx", "latest": true}
     sources:
       - url: "https://mibvault.com/firmware/MST2_US_VW_ZR_P0367T"
       - url: "https://github.com/LateAlways/mibwiki-mirror/blob/main/docs/General%20information/Latest%20firmware%20version/index.md"
       - url: "https://mibultimate.com/firmware"
       - url: "https://vagupdate.com/vag-infotainment-firmware-database-vagfrmser"
-    checked: "2026-12-16"
+      - url: "https://mib-helper.com/index.php?train=MST2_US_VW_ZR_P0367T"
+    checked: "2026-12-19"
     verified: false
   - train: "MST2_EU_VW"
     kind: "E"
@@ -1705,10 +1730,10 @@ builds:
   - train: "MST2_CN_VW"
     kind: "P"
     number: "0976D"
-    firmware: {}
+    firmware: {"latest": true}
     verified: false
-    sources: [{"url": "https://mibultimate.com/firmware"}]
-    checked: "2026-12-16"
+    sources: [{"url": "https://mibultimate.com/firmware"}, {"url": "https://mib-helper.com/index.php?train=MST2_CN_VW_P0976D"}]
+    checked: "2026-12-19"
     mu_version: "MU0976"
   - train: "MST2_EU_AU"
     kind: "K"
@@ -1760,10 +1785,10 @@ builds:
   - train: "MST2_RA_AU"
     kind: "P"
     number: "0630D"
-    firmware: {}
+    firmware: {"latest": true}
     verified: false
-    sources: [{"url": "https://mibultimate.com/firmware"}]
-    checked: "2026-12-16"
+    sources: [{"url": "https://mibultimate.com/firmware"}, {"url": "https://mib-helper.com/index.php?train=MST2_RA_AU_P0630D"}]
+    checked: "2026-12-19"
     mu_version: "MU0758"
   - train: "MST2_US_VW"
     kind: "P"
