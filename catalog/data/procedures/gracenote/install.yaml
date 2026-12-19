@@ -8,23 +8,80 @@ steps:
   - id: card_ready
     type: prepare
     text:
-      en: VAG Flash has formatted the card as FAT32 and put the Gracenote package in its root. The package contains a metainfo2.txt, so the unit installs it like a normal software update. Eject the card safely before you take it out of the computer.
-      uk: VAG Flash відформатував картку у FAT32 і поклав пакет Gracenote в її корінь. Пакет містить metainfo2.txt, тому магнітола встановлює його як звичайне оновлення ПЗ. Безпечно вийміть картку з комп'ютера.
+      en: VAG Flash has formatted the card as FAT32 and put metainfo2.txt and the Gracenote2 folder in its root. The package marks itself as a user update, so the unit's own settings menu can install it. Eject the card safely before you take it out of the computer.
+      uk: VAG Flash відформатував картку у FAT32 і поклав metainfo2.txt та папку Gracenote2 в її корінь. Пакет позначений як оновлення для користувача, тому його можна встановити зі звичайного меню налаштувань магнітоли. Безпечно вийміть картку з комп'ютера.
     sources:
       - https://github.com/LateAlways/mibwiki-mirror/blob/main/docs/General%20information/Parameterization%20Study/Gracenote%20DB/index.md
-  - id: start_update
-    type: car_action
+      - https://mibvault.com/files/MHI2%20-%20HARMAN/Gracenote
+  - id: insert
+    type: prepare
     text:
-      en: Insert the card and start the software update from the unit's own settings, not from the red engineering menu. One user with an Audi unit reports finding it under System maintenance (Systempflege). Confirm the installation and wait until it finishes.
-      uk: Вставте картку та запустіть оновлення ПЗ у власних налаштуваннях магнітоли, а не з червоного інженерного меню. Один користувач з магнітолою Audi повідомляє, що знайшов його в розділі «Обслуговування системи» (Systempflege). Підтвердьте встановлення й дочекайтеся завершення.
+      en: With the ignition on, insert the card into an SD slot of the unit. The update does not start by itself; start it from the menu below.
+      uk: Увімкніть запалювання й вставте картку в слот SD магнітоли. Оновлення не запускається само; запустіть його з меню, описаного нижче.
     sources:
+      - https://static.nhtsa.gov/odi/tsbs/2019/MC-10163842-0001.pdf
+  - id: start_audi
+    type: menu_path
+    text:
+      en: "On an A3, A6 or A7 open MENU, Setup MMI, System Update. On a TT, R8, Q7 or A4 (B9) open MENU, Settings, the left option, System maintenance, System update. Choose the SD card and start the update. Audi documents these menus for map updates; owners report that Gracenote installs from the same menu."
+      uk: "На A3, A6 або A7 відкрийте MENU, Setup MMI, System Update. На TT, R8, Q7 або A4 (B9) відкрийте MENU, Settings, ліву опцію, System maintenance, System update. Виберіть картку SD і запустіть оновлення. Audi описує ці меню для оновлення карт; власники повідомляють, що Gracenote встановлюється з того самого меню."
+    when:
+      trains: ["MHI2_ER_AU*", "MHI2Q_ER_AU*"]
+    sources:
+      - https://static.nhtsa.gov/odi/tsbs/2019/MC-10163842-0001.pdf
       - https://github.com/Mr-MIBonk/M.I.B._More-Incredible-Bash/issues/357
       - https://github.com/Mr-MIBonk/M.I.B._More-Incredible-Bash/discussions/211
+  - id: start_vw
+    type: menu_path
+    text:
+      en: Press MENU, open Setup and, under Version information, press "Update software". Choose the SD card and start the update. Volkswagen documents this menu for map updates; no report yet confirms Gracenote from it.
+      uk: Натисніть MENU, відкрийте Setup і в розділі Version information натисніть "Update software". Виберіть картку SD і запустіть оновлення. Volkswagen описує це меню для оновлення карт; підтверджень для Gracenote поки немає.
+    menu: ["MENU", "Setup", "Version information", "Update software"]
+    when:
+      trains: ["MHI2_ER_VW*"]
+    sources:
+      - https://app-connect.volkswagen.com/mapupdates/manuals/Discover_Pro_Januar_2023.pdf
+  - id: start_skoda
+    type: menu_path
+    text:
+      en: Open Settings, System information and the software update item (the Skoda guide also offers it in the navigation settings under Version information). Choose the SD card and follow the screen. Skoda documents this menu for map updates; no report yet confirms Gracenote from it.
+      uk: Відкрийте Settings, System information і пункт оновлення ПЗ (посібник Skoda також пропонує його в налаштуваннях навігації в розділі Version information). Виберіть картку SD і виконуйте вказівки на екрані. Skoda описує це меню для оновлення карт; підтверджень для Gracenote поки немає.
+    when:
+      trains: ["MHI2_ER_SK*"]
+    sources:
+      - https://updateportal.skoda-auto.com/Download/columbus_MIB_2.pdf
+  - id: start_seat
+    type: menu_path
+    text:
+      en: Press the infotainment key, open Settings, System information and press Update. Follow the screen. SEAT documents this menu for navigation data; no report yet confirms Gracenote from it.
+      uk: Натисніть кнопку інформаційно-розважальної системи, відкрийте Settings, System information і натисніть Update. Виконуйте вказівки на екрані. SEAT описує це меню для навігаційних даних; підтверджень для Gracenote поки немає.
+    menu: ["Settings", "System information", "Update"]
+    when:
+      trains: ["MHI2_ER_SE*"]
+    sources:
+      - https://www.seat.com/datamanual-manual/ateca/my20_w48/en-uk/ATECA_11_19_EN.pdf
+  - id: start_service_mode
+    type: menu_path
+    text:
+      en: If the settings menu does not offer the update, hold MENU for about 5 seconds to open the service mode, open Software update/version, choose the SD card and continue with the update. The MIB wiki lists Gracenote among the packages installed this way.
+      uk: Якщо меню налаштувань не пропонує оновлення, утримуйте MENU приблизно 5 секунд, щоб відкрити сервісний режим, відкрийте Software update/version, виберіть картку SD і продовжіть оновлення. MIB wiki називає Gracenote серед пакетів, які встановлюють у такий спосіб.
+    menu: ["Software update/version", "Update"]
+    sources:
+      - https://github.com/LateAlways/mibwiki-mirror/blob/main/docs/MHI2%20MHI2Q%20Harman%20Aisin/Recovery/Conversion%20&%20Cross-flashing/FW%20Update%20-%20SWDL/MHI2%20Q%20%20screens/index.md
+      - https://github.com/Mr-MIBonk/M.I.B._More-Incredible-Bash/wiki/%22hidden-menus%22---key-combinations
+  - id: wait
+    type: wait
+    text:
+      en: The unit lists Gracenote2 Database and copies about 1.3 GB. Keep the ignition on and leave the card in until the unit reports that the update is finished.
+      uk: Магнітола покаже Gracenote2 Database і скопіює приблизно 1,3 ГБ. Не вимикайте запалювання й не виймайте картку, доки магнітола не повідомить про завершення оновлення.
+    sources:
+      - https://mibvault.com/files/MHI2%20-%20HARMAN/Gracenote
+      - https://static.nhtsa.gov/odi/tsbs/2019/MC-10163842-0001.pdf
   - id: no_downgrade
     type: warning
     text:
-      en: Users report that the unit greys out an older Gracenote version than the one installed. Do not plan to go back to an older database.
-      uk: Користувачі повідомляють, що магнітола не дозволяє встановити стару версію Gracenote поверх новішої. Не плануйте повернення до старішої бази.
+      en: In the service mode the unit marks an older version than the installed one with (D) and greys it out. One owner went back from v23 to an older version through the Audi System maintenance menu. Do not plan to return to an older database.
+      uk: У сервісному режимі магнітола позначає старішу за встановлену версію як (D) і не дає її вибрати. Один власник повернувся з v23 на старішу версію через меню System maintenance на Audi. Не плануйте повернення до старішої бази.
     sources:
       - https://github.com/Mr-MIBonk/M.I.B._More-Incredible-Bash/issues/357
 if_it_fails:
@@ -32,9 +89,18 @@ if_it_fails:
     - id: not_offered
       type: decision
       text:
-        en: If the unit does not offer the update, check that the card is FAT32, that the package files are in the root of the card and that no other files were added after VAG Flash wrote it. An equal or older version is not offered.
-        uk: Якщо магнітола не пропонує оновлення, перевірте, що картка у FAT32, що файли пакета лежать у корені картки й що після запису VAG Flash на ній не з'явилися інші файли. Рівну або старішу версію магнітола не пропонує.
+        en: If no menu offers the update, check that the card is FAT32, that metainfo2.txt and the Gracenote2 folder are in the root of the card and that no other files were added after VAG Flash wrote it. An equal or older version is not offered.
+        uk: Якщо жодне меню не пропонує оновлення, перевірте, що картка у FAT32, що metainfo2.txt і папка Gracenote2 лежать у корені картки й що після запису VAG Flash на ній не з'явилися інші файли. Рівну або старішу версію магнітола не пропонує.
       sources:
+        - https://static.nhtsa.gov/odi/tsbs/2019/MC-10163842-0001.pdf
+        - https://github.com/Mr-MIBonk/M.I.B._More-Incredible-Bash/issues/357
+    - id: interrupted
+      type: decision
+      text:
+        en: Owners report failures with older databases. On one R8, v21 and v22 stopped at 35 percent with "update interrupted". On several Audi units, cover art disappeared after v23 and returned after v22 was installed. Note the error text and the version before you try again.
+        uk: Власники повідомляють про збої зі старішими базами. На одному R8 версії v21 і v22 зупинялися на 35 відсотках з повідомленням "update interrupted". На кількох Audi після v23 зникли обкладинки й повернулися після встановлення v22. Запишіть текст помилки та версію, перш ніж пробувати знову.
+      sources:
+        - https://github.com/Mr-MIBonk/M.I.B._More-Incredible-Bash/discussions/211
         - https://github.com/Mr-MIBonk/M.I.B._More-Incredible-Bash/issues/357
 after_update:
   steps:
@@ -58,9 +124,23 @@ sources:
     url: https://driver.top/exp/470587/
   - source: mibwiki_mirror
     url: https://github.com/LateAlways/mibwiki-mirror/blob/main/docs/General%20information/Parameterization%20Study/Gracenote%20DB/index.md
+  - source: mibwiki_mirror
+    url: https://github.com/LateAlways/mibwiki-mirror/blob/main/docs/MHI2%20MHI2Q%20Harman%20Aisin/Recovery/Conversion%20&%20Cross-flashing/FW%20Update%20-%20SWDL/MHI2%20Q%20%20screens/index.md
   - source: mib_toolbox
     url: https://github.com/Mr-MIBonk/M.I.B._More-Incredible-Bash/issues/357
   - source: mib_toolbox
     url: https://github.com/Mr-MIBonk/M.I.B._More-Incredible-Bash/discussions/211
-checked: 2026-12-11
-todo: "No source gives the update menu path on VW, Skoda or Seat units, so none is written. The 'user settings, not the red menu' wording and Systempflege come from users in M.I.B. issue 357 and discussion 211, both on patched units; nothing confirms the update starts on a stock unit. FAT32 in the root is VAG Flash's firmware-card layout; no source states the card format for Gracenote. The cover-art check is generic, from the wiki's description of Gracenote2. Owner to check on a unit."
+  - source: mib_toolbox_wiki
+    url: https://github.com/Mr-MIBonk/M.I.B._More-Incredible-Bash/wiki/%22hidden-menus%22---key-combinations
+  - source: mibvault
+    url: https://mibvault.com/files/MHI2%20-%20HARMAN/Gracenote
+  - source: nhtsa_tsb
+    url: https://static.nhtsa.gov/odi/tsbs/2019/MC-10163842-0001.pdf
+  - source: vw_guide_discover_pro_2023
+    url: https://app-connect.volkswagen.com/mapupdates/manuals/Discover_Pro_Januar_2023.pdf
+  - source: skoda_update_portal
+    url: https://updateportal.skoda-auto.com/Download/columbus_MIB_2.pdf
+  - source: seat_manual
+    url: https://www.seat.com/datamanual-manual/ateca/my20_w48/en-uk/ATECA_11_19_EN.pdf
+checked: 2026-12-18
+todo: "The package's own metainfo2.txt sets UserSWDL, which is why the settings menu can start it. Gracenote from the settings menu is reported only by Audi owners (M.I.B. issue 357, discussion 211); the VW, Skoda and SEAT paths are the ones each maker documents for map updates and are untested for Gracenote. No source reports Gracenote on a fully stock unit. Owner to check on a unit."

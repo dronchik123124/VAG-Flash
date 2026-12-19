@@ -6,6 +6,7 @@ name:
 version: v25
 files:
   - name: GN2_gdb-EU-v25-EU-0010-1.1.1.3392-20241019_V03959800GL.zip
+    sha256: e82ab7eb831719d2312e4b9f5b044a3af4af1f77e889f6214dda8c006a2b7c02
 sources:
   - source: mibvault
     url: https://mibvault.com/files/MHI2%20-%20HARMAN/Gracenote
@@ -16,7 +17,15 @@ medium:
   filesystem: fat32
   mode: format
 procedure: gracenote/install
-expect: [metainfo2.txt]
+# The archive holds metainfo2.txt and a Gracenote2/ tree; rev.txt names the
+# database build, gracenote.json the part number the unit reports.
+# Checked against the downloaded archive (pinned SHA-256) on 2026-12-18.
+expect: [metainfo2.txt, Gracenote2]
+identity:
+  - path: Gracenote2/Database/0/default/rev.txt
+    contains: gdb-EU-0010-1.1.1.3392-20241019
+  - path: Gracenote2/Version/0/default/gracenote.json
+    contains: V03959800GL
 citations:
   - source: mibvault
     url: https://mibvault.com/files/MHI2%20-%20HARMAN/Gracenote
@@ -24,4 +33,4 @@ citations:
     url: https://github.com/LateAlways/mibwiki-mirror/blob/main/docs/General%20information/Parameterization%20Study/Gracenote%20DB/index.md
   - source: mib_toolbox
     url: https://github.com/Mr-MIBonk/M.I.B._More-Incredible-Bash/issues/357
-checked: 2026-12-15
+checked: 2026-12-18

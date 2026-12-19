@@ -15,10 +15,7 @@ Status values: **up** (reachable and working), **limited** (works with login, ra
 
 ## 2026-12-15 source review
 
-- [Firmware routing and exact train evidence](research/firmware.md) records the requested MIB Solution priority, MIB Vault fallback and limits of build comparisons.
-- [Audi Q5 and 5F](research/audi.md) records the owner's successful procedures, missing public archives and the working local reference.
-- [MST2](research/mst2.md) supersedes the activation catalog match. The Technisat/Preh match is contradicted by the documentation. Do not use that package on T units.
-- [Gracenote and MH2p](research/gracenote-mh2p.md) records package and source checks.
+- MST2 activation: the Technisat/Preh match is contradicted by the documentation. Do not use that package on T units.
 
 The owner confirms permission to use FM-DX data for this project. This does not establish an open license for third parties or rights to other providers' images. The [logo repository](https://github.com/dronchik123124/VAG-Flash-logos) already contains 351 images at local revision `3296973`. All passed `cargo xtask logos check` with provenance. A local checkout alone does not establish a downloadable release.
 
@@ -33,6 +30,8 @@ The owner confirms permission to use FM-DX data for this project. This does not 
 | Audi SD Creator / Mirror Server | Official Audi updates | link only | Dealer-only ([TSB MC-10254057](https://static.nhtsa.gov/odi/tsbs/2024/MC-10254057-0001.pdf)). |
 
 Known pitfall: at least one archive file was labelled with a different build than the `release` field inside its `metainfo2.txt` ([#1027](https://github.com/Mr-MIBonk/M.I.B._More-Incredible-Bash/issues/1027)). VAG Flash always trusts `metainfo2.txt` over the file name.
+
+Original Harman archives do not match their own manifest exactly (checked 2026-12-18 on `MHI2_ER_AUG22_K2161_MU1421`, the archive whose SHA-256 is pinned in the catalog). The manifest `variant` keys list hardware variants (`FM2-H-N-EU-AU-MLE` and 15 more), not the train's brand token, and `vendor` reads `HARMAN (HAD)`. The `[Signature]` section after `MetafileChecksum` is excluded from that checksum. Fifteen files sit outside every `Dir` section: `MMX2/img_ver.txt`, ten `IOC/Main/21/default/V850*` images, `RCC/rcc_version_info.txt`, `RCC/flashlock_supported` and the RCC `prescript.sh` and `postscript.sh`. All listed payload hashes pass. VAG Flash accepts unlisted files only when the whole archive matches a catalog SHA-256; a modified or unpinned archive with extra files is still refused.
 
 ## Unit and train lookup
 
@@ -60,7 +59,9 @@ No project publishes a machine-readable compatibility list. VAG Flash keeps its 
 
 Release assets as seen through the GitHub API on 2026-12-05: M.I.B. V3.6.0 has no release assets, so its download is the source archive GitHub builds for the tag; jilleb/mib2-toolbox v4.1 has one zip asset without a `digest`; olli991 v1.5.1 has one zip asset with a `sha256:` `digest`, which VAG Flash uses as the expected hash when the catalog has none.
 
-Because the M.I.B. V3.6.0 download is a source archive without a published hash, a file cached or picked by hand is also checked by content: its `VERSION` file reads `V3.6.0 "QR Edition"` ([raw file at the tag](https://raw.githubusercontent.com/Mr-MIBonk/M.I.B._More-Incredible-Bash/V3.6.0/VERSION), read 2026-12-17), so an archive of another tag is refused even when its folder layout matches. No such marker is known for the Gracenote packages, which therefore still rely on name and size only.
+Because the M.I.B. V3.6.0 download is a source archive without a published hash, a file cached or picked by hand is also checked by content: its `VERSION` file reads `V3.6.0 "QR Edition"` ([raw file at the tag](https://raw.githubusercontent.com/Mr-MIBonk/M.I.B._More-Incredible-Bash/V3.6.0/VERSION), read 2026-12-17), so an archive of another tag is refused even when its folder layout matches. Gracenote EU v24–v26 use the SHA-256 of each complete ZIP as the version marker.
+
+The M.I.B. V3.6.0 source archive lists `Launcher/final/hashes.txt` in its `metainfo2.txt` with a hash that does not match the file, and sets `skipFileCopyCrc="true"` (checked 2026-12-18 on the GitHub tag archive). The unit skips the per-file check for such a package, so VAG Flash reports it as unverified by manifest rather than damaged.
 
 Because of the non-commercial clauses on M.I.B. and the MH2p kits, VAG Flash downloads these from upstream at the user's request and never bundles them.
 
@@ -92,6 +93,8 @@ Map releases come out twice a year, around June and November. The best release t
 | [SEAT](https://www.seat.co.uk/owners/about-my-car/map-updates/how-to-update-navi-system) / [CUPRA](https://www.cupra.com/en/owners/navigation-map-updates/how-to-update) owner pages | Navi System, Navi System Plus | Free |
 | myAudi | Audi | Login + VIN |
 
+On 2026-12-18 a full download of P470 from navigation-maps.volkswagen.com matched the catalog length. The SHA-256 in the catalog was measured locally. The project extractor read 1,322 files totaling 18,268,468,537 bytes and all four expected paths were present.
+
 Direct hosts as checked on 2026-12-05 (HEAD requests, no listing on any of them, no published checksums): `navigation-maps.volkswagen.com` serves `P470_N60S5MIBH3_EU.7z` (15,343,840,520 bytes) and `DiscoverMedia2_EU-AS_2710_V24.7z` (17,893,328,354 bytes) under `/vw-maps/Update_25_26/`; the Lighthouse Labs CDN returns the same length, date and ETag under the same `/vw-maps/` path. The Škoda Azure container still holds only the previous releases (`STD2_2610_EU_AS_2026.zip`, `HIGH2_P450_EU_202625.zip`). `infotainment-cdn.skoda-auto.com` did not answer. The catalog map entries use these two VW files.
 
 Checked on 2026-12-11: `OI_P177_EU_202630_Offline_Update.zip` sits in the same Škoda Azure container and behind `download.updateportal.skoda-auto.com/maps/` (31,362,367,193 bytes, Last-Modified 2026-08-19, same ETag on both); the VW host returns 404 for it. Neither host has a `robots.txt`. One range request for the last 4 MiB read the zip's central directory: 6,959 entries, `PACKAGE.SLIST` and the `MIB31_EU.ROOT` and `MIB31_EU*.UR*` folders at the root, largest file 1,077,792,768 bytes, so the archive root is the stick root. MHI3 and MPR3 units use `P1420_MIB3_EU.7z` on the VW host (28,662,623,347 bytes, 2025-05-27), which is not in the catalog yet.
@@ -117,7 +120,7 @@ No Ukrainian or OpenStreetMap-based map product exists for MIB units. MIB3 map d
 | [SCDB.info](https://www.scdb.info/en/plugin-vw/) | Speed cameras, monthly | Paid, private use only | Cannot be bundled. Users can buy it and let VAG Flash write the file they downloaded. |
 | [POIbase](https://www.poibase.com/en/compatible-systems/vw/) | POI and cameras | Account | Notes which units support personal POI. |
 | mibspeedcam | Cameras including Ukraine | unclear | Closed in July 2026. |
-| [chefranov.name/poi](https://chefranov.name/poi/) | Ukrainian POI and speed cameras, about 49,000 points in 35 categories, zips for Audi, MIB2 High, MIB2 Standard (Technisat and Delphi), RNS 510 and Garmin | The page says "use as you like, free"; no formal license. The author allows VAG FIX to download and install the packages (confirmed to the repository owner on 2026-12-06) | Up, 29.10.2026 build seen on 2026-12-06. `robots.txt` allows everything. In the catalog as `chefranov_poi_high` (VW, SEAT, Skoda MHI2 trains), `chefranov_poi_audi` (Audi and Porsche MHI2 trains, not tried on a unit) and `chefranov_poi_tsd`, downloaded automatically, with no size or checksum because the files change at the same address. Direct links: `/poi/audi.zip`, `/poi/mib-high.zip`, `/poi/mib-tsd.zip`, `/poi/rns-510.zip`, `/poi/garmin.zip`. The package formats below were checked against its HIGH and TSD files. |
+| [chefranov.name/poi](https://chefranov.name/poi/) | Ukrainian POI and speed cameras, about 49,000 points in 35 categories, zips for Audi, MIB2 High, MIB2 Standard (Technisat and Delphi), RNS 510 and Garmin | The page says "use as you like, free"; no formal license. The author allows VAG Flash to download and install the packages (confirmed to the repository owner on 2026-12-06) | Up, 29.10.2026 build seen on 2026-12-06. `robots.txt` allows everything. In the catalog as `chefranov_poi_high` (VW, SEAT, Skoda MHI2 trains), `chefranov_poi_audi` (Audi and Porsche MHI2 trains, not tried on a unit) and `chefranov_poi_tsd`, downloaded automatically, with no size or checksum because the files change at the same address. Direct links: `/poi/audi.zip`, `/poi/mib-high.zip`, `/poi/mib-tsd.zip`, `/poi/rns-510.zip`, `/poi/garmin.zip`. The package formats below were checked against its HIGH and TSD files. |
 
 The official Ukrainian camera list (426 cameras from 2026-08-20) is published as addresses and road kilometres, not coordinates.
 
@@ -184,6 +187,22 @@ Read from the guide "Mod Database SQLite radio logos stations" (Mich795, v1.01, 
 
 
 ## Gracenote databases
+
+On 2026-12-18 the v24 and v25 archives were downloaded from the MEGA links on the [MIB wiki page](https://github.com/LateAlways/mibwiki-mirror/blob/main/docs/General%20information/Parameterization%20Study/Gracenote%20DB/index.md). Both match the catalog's SHA-256. Neither file was committed.
+
+- Layout: `metainfo2.txt` plus `Gracenote2/Database/0/default/` (five `.gdb` files, `hashes.txt`, `rev.txt`), `Gracenote2/InfoFile/0/default/Update.txt` and `Gracenote2/Version/0/default/gracenote.json`. Unpacked size: about 1.3 GB.
+- `rev.txt` reads `Revision gdb-EU-0010-<build>-<date> GNSDK4Auto.`. `gracenote.json` holds `"version"` and `"sparePartNumber"`: `V03959800GK` for v24, `V03959800GL` for v25, and `GM` for v26 according to its file name. The catalog uses both strings as identity marks.
+- `metainfo2.txt` starts with a signed Audi navigation header (`MIB1/MIB2 navigation database`). A second `[common]` follows with `release = "Gracenote2"`, `skipCheckSignatureAndVariant`, `UserSWDL = "true"`, `skipFileCopyCrc` and `skipMetaCRC`, for the variants `FM2-H/P`, `FMQ-H/P` and `QC2-H/P` in Europe. There is no brand field. `UserSWDL` is why the normal settings update menu can offer it.
+- Menu paths, each checked against the document's own text on 2026-12-18:
+  - Audi: [TSB 2037809/4](https://static.nhtsa.gov/odi/tsbs/2019/MC-10163842-0001.pdf) gives MENU > Setup MMI > System Update for A3/A6/A7, and MENU > Settings > left option > System maintenance > System update for TT/R8/Q7/B9 A4. The update does not start by itself, and the files must be in the card root.
+  - Skoda: the [Columbus MIB2 guide](https://updateportal.skoda-auto.com/Download/columbus_MIB_2.pdf) gives Settings > information about the system > actualization of SW, or NAV settings > Information about version > actualization (SD/USB). It asks for FAT32, or exFAT above 32 GB, with files in the root.
+  - SEAT: the [Ateca MY20 manual](https://www.seat.com/datamanual-manual/ateca/my20_w48/en-uk/ATECA_11_19_EN.pdf) gives Settings > System information > Update.
+  - VW: the Discover Pro guide already in the catalog.
+  - All four are documented for maps only. Only Audi owners report Gracenote from the settings menu (M.I.B. issue 357, discussion 211).
+  - The [MIB wiki SWDL page](https://github.com/LateAlways/mibwiki-mirror/blob/main/docs/MHI2%20MHI2Q%20Harman%20Aisin/Recovery/Conversion%20&%20Cross-flashing/FW%20Update%20-%20SWDL/MHI2%20Q%20%20screens/index.md) lists Gracenote among the packages installed through the service mode.
+- MIB Vault allows a few downloads a day without an account; after that it asks for one and gives a time for the next free slot.
+
+On 2026-12-18 the “Verify & trust” panel in the [Harman directory](https://mibvault.com/files/MHI2%20-%20HARMAN/Gracenote) supplied the three SHA-256 values recorded in [the catalog](../catalog/data/packages/gracenote/). These identify exact mirror archives. They do not establish publisher authenticity or vehicle compatibility. A repacked ZIP, including one from another mirror, must fail if its bytes differ.
 
 Checked 2026-12-08 and again 2026-12-11, public pages only, nothing downloaded. The single list of package names is the MIB wiki mirror page [Gracenote DB](https://github.com/LateAlways/mibwiki-mirror/blob/main/docs/General%20information/Parameterization%20Study/Gracenote%20DB/index.md) (mirror page last changed 2026-07-31). No source gives a size, a checksum, a direct URL or a date; the packages' own `metainfo2.txt` has no file checks (harman-f, [M.I.B. discussion 211](https://github.com/Mr-MIBonk/M.I.B._More-Incredible-Bash/discussions/211)). Redistribution terms are not stated anywhere; the catalog holds links only.
 

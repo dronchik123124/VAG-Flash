@@ -161,6 +161,25 @@ fn gracenote_for_mhi2_and_mhi2q_but_not_mib2_standard() {
 }
 
 #[test]
+fn gracenote_names_the_update_menu_of_each_brand() {
+    let content = content();
+    for (train, brand, menu) in [
+        ("MHI2_ER_VWG11_K4526", Brand::Volkswagen, "vw"),
+        ("MHI2_ER_SKG11_P3304", Brand::Skoda, "skoda"),
+        ("MHI2_ER_SEG11_P4709", Brand::Seat, "seat"),
+        ("MHI2_ER_AU57x_K3663", Brand::Audi, "audi"),
+        ("MHI2Q_ER_AUG22_P5092", Brand::Audi, "audi"),
+    ] {
+        let keys = render(&content, &car(train, brand), &[Goal::Gracenote], false);
+        let starts: Vec<&str> = keys
+            .iter()
+            .filter_map(|k| k.strip_prefix("gracenote/install/steps/start_"))
+            .collect();
+        assert_eq!(starts, [menu, "service_mode"], "{train}");
+    }
+}
+
+#[test]
 fn mib3_maps_and_logos_by_supplier() {
     let content = content();
     let lg = car("MOI3_EU_VW_R9690L", Brand::Volkswagen);
@@ -1084,4 +1103,72 @@ fn release_evidence_says_who_vouches_for_it() {
         let urls: Vec<_> = release.evidence.iter().map(|e| e.url.clone()).collect();
         assert_eq!(urls, release.sources, "{}", release.train);
     }
+}
+
+#[test]
+fn european_gracenote_releases_have_distinct_archive_pins() {
+    let content = content();
+    let mut pins = std::collections::BTreeSet::new();
+    for version in ["v24", "v25", "v26"] {
+        let id = format!("mhi2_gracenote2_eu_{version}");
+        let package = content.packages.iter().find(|p| p.id == id).unwrap();
+        assert_eq!(package.version, version);
+        let [file] = package.files.as_slice() else {
+            panic!("expected one ZIP for {id}");
+        };
+        assert!(file.name.starts_with(&format!("GN2_gdb-EU-{version}-")));
+        let digest = file.sha256.as_ref().unwrap();
+        assert!(pins.insert(digest.to_ascii_lowercase()), "{id}");
+    }
+}
+
+#[tokio::test]
+#[ignore = "requires the complete VW P470 archive in VAG_P470_ARCHIVE"]
+async fn large_map_import_matches_for_watched_and_selected_files() {
+    use tokio::sync::mpsc;
+    use vagflash_fetch::import::{
+        Command, Expected, ImportOptions, wait_for_download, wait_for_selection,
+    };
+
+    let content = content();
+    let package = content
+        .packages
+        .iter()
+        .find(|p| p.id == "mhi2_maps_eu_p470")
+        .unwrap();
+    let file = &package.files[0];
+    let source = std::path::PathBuf::from(std::env::var_os("VAG_P470_ARCHIVE").unwrap());
+    let folder = tempfile::tempdir().unwrap();
+    let mut opts = ImportOptions::new(
+        folder.path(),
+        Expected {
+            name: file.name.clone(),
+            size: file.size,
+            sha256: file.sha256.clone(),
+            pattern: None,
+        },
+    );
+    opts.baseline = Some(Vec::new());
+    let saved = folder.path().join(&file.name);
+    std::fs::copy(&source, &saved).unwrap();
+    let (tx, mut rx) = mpsc::channel(1);
+    let watched = tokio::time::timeout(
+        std::time::Duration::from_secs(600),
+        wait_for_download(&opts, &mut rx, &mut |_| {}),
+    )
+    .await
+    .unwrap()
+    .unwrap();
+    tx.send(Command::ChooseFile(source)).await.unwrap();
+    let picked = tokio::time::timeout(
+        std::time::Duration::from_secs(600),
+        wait_for_selection(&opts, &mut rx, &mut |_| {}),
+    )
+    .await
+    .unwrap()
+    .unwrap();
+    assert!(watched.verified && !watched.chosen);
+    assert!(picked.verified && picked.chosen);
+    assert_eq!(watched.sha256, picked.sha256);
+    assert_eq!(watched.size, picked.size);
 }

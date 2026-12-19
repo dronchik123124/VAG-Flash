@@ -7,6 +7,7 @@ version: P470
 files:
   - name: P470_N60S5MIBH3_EU.7z
     size: 15343840520
+    sha256: 4a390301e165a011c3b038c5f17ec42786d6caeb7edb3d176abeed6b6fbb8fd6
 sources:
   - source: vw_maps_files
     url: https://navigation-maps.volkswagen.com/vw-maps/Update_25_26/P470_N60S5MIBH3_EU.7z
@@ -31,6 +32,6 @@ citations:
     url: https://navigation-maps.volkswagen.com/vw-maps/Update_25_26/P470_N60S5MIBH3_EU.7z
   - source: vw_guide_discover_pro_2023
     url: https://app-connect.volkswagen.com/mapupdates/manuals/Discover_Pro_Januar_2023.pdf
-checked: 2026-12-16
+checked: 2026-12-18
 verified: false
-todo: "Size is the Content-Length from a HEAD request on 2026-12-05 (Last-Modified 2026-08-19); no checksum is published. The train patterns assume ER is the European region code; owner to confirm. The guide asks for a card of at least 64 GB (2023) or 32 GB (2020); min_size counts unpacked files only. Confirm the card and unit together."
+todo: "SHA-256 measured on the full VW archive on 2026-12-18. The train patterns assume ER is the European region code; owner to confirm. The guide asks for a card of at least 64 GB (2023) or 32 GB (2020); min_size counts unpacked files only. Confirm the card and unit together."

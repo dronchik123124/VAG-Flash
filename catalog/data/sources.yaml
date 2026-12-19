@@ -374,7 +374,7 @@
   checked: 2026-12-16
   robots_allowed: true
   notes: "Ukrainian POI and speed cameras, about 49,000 points in 35 categories, rebuilt every few months (29.10.2026 at the check). Zips per platform: audi.zip, mib-high.zip, mib-tsd.zip (three releases: High, Standard Delphi, Standard TechniSat), rns-510.zip, garmin.zip. The page says the data is free to use however you like. The author allows VAG Flash to download and install the packages (confirmed to the repository owner on 2026-12-06). robots.txt allows everything. The catalog pins observed digests for the October release. Review changed files before updating the pins."
-- id: vagfix_poi
+- id: vagflash_poi
   name: "VAG Flash monthly POI releases"
   url: "https://github.com/dronchik123124/VAG-Flash/releases"
   kind: dataset
@@ -482,6 +482,15 @@
   checked: 2026-11-30
   robots_allowed: true
   notes: "Ukrainian. Server-rendered, all comments in the first page load. All rights reserved: summarise and link, ask before embedding photos (t.me/Drivertop), do not store commenter names. Related posts: /blog/702844/, /exp/564904/, /exp/629003/, /blog/517032/, /blog/591074/."
+- id: seat_manual
+  name: "SEAT owner's manuals"
+  url: "https://www.seat.com/datamanual-manual/"
+  kind: official
+  access: link_only
+  status: up
+  checked: 2026-12-18
+  robots_allowed: false
+  notes: "Ateca MY20 manual (11/19): Settings > System information, Update installs navigation data from the memory card. Read, not redistributed."
 - id: seatcupra
   name: "seatcupra.net forums"
   url: "https://www.seatcupra.net/forums/"
