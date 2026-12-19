@@ -325,10 +325,10 @@ fn main_steps_first_then_each_section_once() {
     assert_eq!(
         texts,
         [
-            "Insert VAGFIX_FW.",
+            "Insert VFLASH_FW.",
             "Choose P0300.",
             "Unit MHI2_ER_XXX00_P0100.",
-            "Install Example toolbox 1.10 from VAGFIX_TB.",
+            "Install Example toolbox 1.10 from VFLASH_TB.",
             "Recover.",
             "Write down P0300.",
             "Restore {presets}.",
@@ -381,7 +381,7 @@ fn ukrainian() {
     let steps = s.render(&["toolbox/install"], false, Language::Uk).unwrap();
     assert_eq!(
         steps[0].text,
-        "Встановіть Приклад тулбокса 1.10 з VAGFIX_TB."
+        "Встановіть Приклад тулбокса 1.10 з VFLASH_TB."
     );
     assert_eq!(steps[0].procedure_title, "Назва toolbox/install");
 }

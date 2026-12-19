@@ -146,7 +146,7 @@ mod tests {
         });
         job.drives.push(DriveRecord {
             index: 0,
-            label: Some("VAGFIX_TB".into()),
+            label: Some("VFLASH_TB".into()),
             size: Some(31_037_849_600),
             manual: false,
             verified: true,
@@ -176,7 +176,7 @@ mod tests {
         for leak in [
             "car-uuid-should-not-leak",
             "0b6a3f1e",
-            "VAGFIX_TB",
+            "VFLASH_TB",
             "31037849600",
             "/Users",
             "C:\\",

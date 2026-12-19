@@ -133,7 +133,7 @@ mod tests {
     fn values(v: Variable) -> Option<String> {
         match v {
             Variable::Train => Some("MHI2_ER_XXX00_P0100".to_owned()),
-            Variable::FirmwareLabel => Some("VAGFIX_FW".to_owned()),
+            Variable::FirmwareLabel => Some("VFLASH_FW".to_owned()),
             _ => None,
         }
     }
@@ -142,7 +142,7 @@ mod tests {
     fn fills_variables_and_escapes() {
         assert_eq!(
             fill("Train {train} on {firmware_label}.", values).unwrap(),
-            "Train MHI2_ER_XXX00_P0100 on VAGFIX_FW."
+            "Train MHI2_ER_XXX00_P0100 on VFLASH_FW."
         );
         assert_eq!(fill("{{train}} {{", values).unwrap(), "{train} {");
         assert_eq!(fill("a }} b", values).unwrap(), "a } b");

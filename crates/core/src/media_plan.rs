@@ -15,10 +15,10 @@ const LABEL_MAX: usize = 11;
 
 pub fn role_label(role: MediumRole) -> &'static str {
     match role {
-        MediumRole::Toolbox => "VAGFIX_TB",
-        MediumRole::Firmware => "VAGFIX_FW",
-        MediumRole::Maps => "VAGFIX_MAP",
-        MediumRole::Extras => "VAGFIX_EXT",
+        MediumRole::Toolbox => "VFLASH_TB",
+        MediumRole::Firmware => "VFLASH_FW",
+        MediumRole::Maps => "VFLASH_MAP",
+        MediumRole::Extras => "VFLASH_EXT",
     }
 }
 
@@ -191,7 +191,7 @@ pub fn media_plan_with_roots(
     MediaPlan { drives }
 }
 
-/// `VAGFIX_FW`, then `VAGFIX_FW2`, `VAGFIX_FW3`, cut to fit 11 characters.
+/// `VFLASH_FW`, then `VFLASH_FW2`, `VFLASH_FW3`, cut to fit 11 characters.
 fn numbered(base: &str, n: usize) -> String {
     if n <= 1 {
         return base.to_owned();
@@ -341,11 +341,11 @@ mod tests {
         assert_eq!(
             summary(&plan),
             [
-                (Some("VAGFIX_FW"), vec!["fw1"]),
-                (Some("VAGFIX_FW2"), vec!["fw2"]),
-                (Some("VAGFIX_TB"), vec!["tb"]),
-                (Some("VAGFIX_MAP"), vec!["maps"]),
-                (Some("VAGFIX_EXT"), vec!["poi", "logos"]),
+                (Some("VFLASH_FW"), vec!["fw1"]),
+                (Some("VFLASH_FW2"), vec!["fw2"]),
+                (Some("VFLASH_TB"), vec!["tb"]),
+                (Some("VFLASH_MAP"), vec!["maps"]),
+                (Some("VFLASH_EXT"), vec!["poi", "logos"]),
             ]
         );
         assert_eq!(plan.drives[4].roles, [MediumRole::Extras]);
@@ -412,15 +412,15 @@ mod tests {
         maps.medium.filesystem = Filesystem::Exfat;
         let plan = media_plan(&recipe(vec![maps]), &[]);
         assert_eq!(plan.drives[0].cluster_size, None);
-        assert_eq!(plan.drives[0].label.as_deref(), Some("VAGFIX_MAP"));
+        assert_eq!(plan.drives[0].label.as_deref(), Some("VFLASH_MAP"));
     }
 
     #[test]
     fn labels_stay_within_eleven_characters() {
-        assert_eq!(numbered("VAGFIX_MAP", 1), "VAGFIX_MAP");
-        assert_eq!(numbered("VAGFIX_MAP", 2), "VAGFIX_MAP2");
-        assert_eq!(numbered("VAGFIX_MAP", 12), "VAGFIX_MA12");
-        assert_eq!(numbered("VAGFIX_FW", 10), "VAGFIX_FW10");
+        assert_eq!(numbered("VFLASH_MAP", 1), "VFLASH_MAP");
+        assert_eq!(numbered("VFLASH_MAP", 2), "VFLASH_MAP2");
+        assert_eq!(numbered("VFLASH_MAP", 12), "VFLASH_MA12");
+        assert_eq!(numbered("VFLASH_FW", 10), "VFLASH_FW10");
         for role in [
             MediumRole::Toolbox,
             MediumRole::Firmware,
@@ -447,7 +447,7 @@ mod tests {
             sharing("tb", &[MediumRole::Firmware]),
         ];
         let plan = media_plan(&recipe(packages.clone()), &both);
-        assert_eq!(summary(&plan), [(Some("VAGFIX_FW"), vec!["fw", "tb"])]);
+        assert_eq!(summary(&plan), [(Some("VFLASH_FW"), vec!["fw", "tb"])]);
         assert_eq!(
             plan.drives[0].roles,
             [MediumRole::Firmware, MediumRole::Toolbox]

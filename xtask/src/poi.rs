@@ -66,7 +66,7 @@ pub fn run(command: Command, root: &Path) -> Result<()> {
 }
 
 const PAUSE_BETWEEN_QUERIES: Duration = Duration::from_secs(10);
-const USER_AGENT: &str = concat!("vagfix-poi-build/", env!("CARGO_PKG_VERSION"));
+const USER_AGENT: &str = concat!("vagflash-poi-build/", env!("CARGO_PKG_VERSION"));
 
 fn build(args: BuildArgs, root: &Path) -> Result<()> {
     let date = match &args.date {
@@ -442,7 +442,7 @@ impl CatalogEntry<'_> {
             citations.push_str("  - source: open_charge_map\n    url: https://openchargemap.org/site/about/terms\n");
         }
         format!(
-            "id: {id}\nkind: poi\nname:\n  en: Ukraine POI and speed cameras ({label})\n  uk: POI та камери швидкості України ({label})\nversion: \"{version}\"\nfiles:\n  - name: {file}\n    size: {size}\n    sha256: {sha256}\nsources:\n  - source: vagfix_poi\n    url: {repository}/releases/download/{tag}/{file}\ncompatible:\n  trains: [\"{trains}\"]\nmedium:\n  role: extras\n  filesystem: fat32\n  mode: format\ncitations:\n{citations}checked: {checked}\ntodo: \"Built by cargo xtask poi build, {points} points. Not tried on a real unit yet, and the catalog has no install procedure for it.\"\n",
+            "id: {id}\nkind: poi\nname:\n  en: Ukraine POI and speed cameras ({label})\n  uk: POI та камери швидкості України ({label})\nversion: \"{version}\"\nfiles:\n  - name: {file}\n    size: {size}\n    sha256: {sha256}\nsources:\n  - source: vagflash_poi\n    url: {repository}/releases/download/{tag}/{file}\ncompatible:\n  trains: [\"{trains}\"]\nmedium:\n  role: extras\n  filesystem: fat32\n  mode: format\ncitations:\n{citations}checked: {checked}\ntodo: \"Built by cargo xtask poi build, {points} points. Not tried on a real unit yet, and the catalog has no install procedure for it.\"\n",
             id = self.id,
             label = self.label,
             file = self.file,

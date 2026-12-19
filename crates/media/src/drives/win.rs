@@ -190,7 +190,7 @@ mod tests {
         let volumes = vec![
             volume(0, "Windows", r"C:\"),
             volume(1, "Data", r"D:\"),
-            volume(2, "VAGFIX_FW", r"E:\"),
+            volume(2, "VFLASH_FW", r"E:\"),
             volume(3, "VW_MAP", r"F:\"),
             volume(4, "Backup", r"G:\"),
             volume(5, "", r"H:\"),
@@ -248,7 +248,7 @@ mod tests {
                 removable: true,
                 internal: false,
                 is_system: false,
-                label: Some("VAGFIX_FW".into()),
+                label: Some("VFLASH_FW".into()),
                 mount_points: vec![r"E:\".into()],
             }
         );

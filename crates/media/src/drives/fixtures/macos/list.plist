@@ -89,11 +89,11 @@
 					<key>DeviceIdentifier</key>
 					<string>disk4s1</string>
 					<key>MountPoint</key>
-					<string>/Volumes/VAGFIX_FW</string>
+					<string>/Volumes/VFLASH_FW</string>
 					<key>Size</key>
 					<integer>31036801024</integer>
 					<key>VolumeName</key>
-					<string>VAGFIX_FW</string>
+					<string>VFLASH_FW</string>
 				</dict>
 			</array>
 			<key>Size</key>

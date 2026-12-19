@@ -243,8 +243,8 @@ mod tests {
                 removable: true,
                 internal: false,
                 is_system: false,
-                label: Some("VAGFIX_FW".into()),
-                mount_points: vec!["/Volumes/VAGFIX_FW".into()],
+                label: Some("VFLASH_FW".into()),
+                mount_points: vec!["/Volumes/VFLASH_FW".into()],
             }
         );
         let sd = get(&drives, "disk5");
