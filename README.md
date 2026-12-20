@@ -9,16 +9,15 @@
 Identify the unit, pick what to install, insert the drives. VAG Flash finds the right firmware, toolbox, maps, POI and station logos, verifies them, writes clean drives and walks you through the update step by step.
 
 [![License: GPL-3.0](https://img.shields.io/badge/license-GPL--3.0-blue)](LICENSE)
-![Status: in development](https://img.shields.io/badge/status-in%20development-yellow)
 ![Platforms](https://img.shields.io/badge/platforms-Windows%20%7C%20macOS-informational)
 ![Built with Rust and Tauri](https://img.shields.io/badge/built%20with-Rust%20%2B%20Tauri%202-orange)
 
-[Handbook](https://dronchik123124.github.io/VAG-Flash/en/) · [Ukrainian handbook](https://dronchik123124.github.io/VAG-Flash/uk/) · [GitHub Wiki](https://github.com/dronchik123124/VAG-Flash/wiki) · [Sources](docs/SOURCES.md) · [Roadmap](#roadmap) · [Contributing](#contributing)
+[Releases](https://github.com/dronchik123124/VAG-Flash/releases) · [Handbook](https://dronchik123124.github.io/VAG-Flash/en/) · [Ukrainian handbook](https://dronchik123124.github.io/VAG-Flash/uk/) · [GitHub Wiki](https://github.com/dronchik123124/VAG-Flash/wiki) · [Sources](docs/SOURCES.md) · [Roadmap](#roadmap) · [Contributing](#contributing)
 
 </div>
 
 > [!IMPORTANT]
-> VAG Flash is in active development. There is no release to download yet. Unit identification, the garage, the recipe engine, downloads and drive preparation work on macOS. Draft installers and signed updates have passed automated checks on macOS and Windows. See the [roadmap](#roadmap) for progress.
+> Check [GitHub Releases](https://github.com/dronchik123124/VAG-Flash/releases) for the latest Windows and macOS installers. Read the [first-launch instructions](#installing) before opening the app. Availability depends on the exact software train, hardware and region.
 
 > [!WARNING]
 > Modifying an infotainment unit can void your warranty and, if something goes wrong, leave the unit unusable. VAG Flash is built to reduce that risk, not remove it. You act at your own risk. VAG Flash is not affiliated with or endorsed by Volkswagen AG or any of its brands.
@@ -51,17 +50,17 @@ VAG Flash gathers that knowledge into one app that does the tedious parts for yo
 
 ## Supported units
 
-Planned for 1.0:
+The table summarizes family coverage. Check the specific goals in Prepare for your unit.
 
 | Family | Typical systems | Firmware | Toolbox | Maps | POI | Logos |
 |---|---|:---:|:---:|:---:|:---:|:---:|
-| MIB2 High / MIB2.5 (Harman MHI2, MHI2Q) | VW Discover Pro, Škoda Columbus, SEAT Navi System Plus, Audi MMI (MIB2) | ● | ● | ● | ● ¹ | ● |
+| MIB2 High / MIB2.5 (Harman MHI2, MHI2Q) | VW Discover Pro, Škoda Columbus, SEAT Navi System Plus, Audi MMI (MIB2) | ● ¹ | ● | ● | ● ¹ | ● |
 | MIB2 Standard, Technisat/Preh (MST2) | VW Discover Media, Composition Media, Škoda Amundsen, Bolero, SEAT Navi System | ● | ● | ● | ● | ● |
 | MIB3 | VW, Škoda, SEAT, CUPRA and Audi MIB3 | - ³ | - | ● | - | ● ² |
 | Audi MMI 3G / 3G+ | Audi 2009-2018, VW Touareg RNS-850 | - ⁴ | ● | link ⁴ | ? | - |
 | Audi MIB2+ (MH2p) | Audi A6, A7, A8, Q8, e-tron, Q3, Q7 (2019+) | ? | ● | ? | - | ● |
 
-¹ MHI2 only; MIB2.5 units do not support personal POI. ² Official logo database only; the MIB3 database cannot be modified. ³ There is no owner download: MIB3 firmware comes over the air or from a workshop. ⁴ Audi supplies MMI 3G firmware and maps through dealers only. ? means no public source has been found yet.
+¹ Selected MHI2 trains only. MHI2Q has no confirmed firmware route and does not support personal POI. ² Official logo database only; the MIB3 database cannot be modified. ³ There is no owner download: MIB3 firmware comes over the air or from a workshop. ⁴ Audi supplies MMI 3G firmware and maps through dealers only. ? means no public source has been found yet.
 
 MST2 Delphi has separate checks for navigation, POI, radio data and logos. It has no confirmed firmware route. MIB1, MHS2 and MS2p are recognised but have no preparation flow.
 
@@ -82,7 +81,7 @@ The catalog is a signed data bundle maintained in this repository and updated se
 
 ## Installing
 
-Releases are published on the [releases page](https://github.com/dronchik123124/VAG-Flash/releases) once 1.0 is out. The builds are not signed with a paid Apple or Microsoft certificate, so the system asks for one extra confirmation on first launch.
+Choose the latest stable desktop version on the [releases page](https://github.com/dronchik123124/VAG-Flash/releases). If no desktop installer is listed, a public build is not yet available. The macOS app is ad-hoc signed and the Windows installer is unsigned. Only proceed if you trust the source.
 
 **macOS** (`VAG-Flash.dmg`, Apple silicon and Intel): open the image and drag VAG Flash to Applications. Open it once; macOS says it cannot verify the app. Go to System Settings, Privacy & Security, scroll down to the message about VAG Flash and click **Open Anyway**, then confirm with your password. Later launches open normally.
 
@@ -122,7 +121,7 @@ See [building the handbook](docs/site/README.md) for local preview and publicati
 | M5 | Ukrainian POI and station logos, Gracenote | Package builders tested. Gracenote Europe v24-v26 ZIPs pinned by SHA-256. |
 | M6 | AI assistant and knowledge pipeline | Key management, real screen photos, prompts and a knowledge draft reviewed on macOS. |
 | M7 | MIB3, Audi MMI 3G / 3G+, Audi MIB2+ | In progress (exFAT writing through the system formatter, MIB3 offline maps and official logos, MMI3G-Toolkit and MH2p ModKit cards from their web builders written; none tried on a unit) |
-| M8 | Installers without paid signing (macOS ad-hoc signed), auto-update, documentation site: release 1.0 | In progress. [Draft installation and signed update](https://github.com/dronchik123124/VAG-Flash/actions/runs/50529561031) tested on macOS and Windows. [Bilingual guides](https://dronchik123124.github.io/VAG-Flash/) and in-app QR codes implemented. [Keyboard and VoiceOver checks](docs/testing/accessibility.md) on macOS. Windows CI runs axe on the desktop app. Public release pending. |
+| M8 | Installers without paid signing (macOS ad-hoc signed), auto-update, documentation site: release 1.0 | [Installation and signed update](https://github.com/dronchik123124/VAG-Flash/actions/runs/50529561031) tested on macOS and Windows. [Bilingual guides](https://dronchik123124.github.io/VAG-Flash/) and in-app QR codes implemented. [Keyboard and VoiceOver checks](docs/testing/accessibility.md) on macOS. Windows CI runs axe on the desktop app. See the [release checklist](docs/RELEASING.md). |
 
 ## Contributing
 

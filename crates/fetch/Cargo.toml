@@ -17,8 +17,8 @@ serde_json = "1.0.154"
 sha2 = "0.11.3"
 thiserror = "2.0.21"
 tokio = { version = "1.54.1", features = ["fs", "io-util", "macros", "rt", "sync", "time"] }
-vagflash-catalog = { version = "0.1.0", path = "../catalog" }
-vagflash-core = { version = "0.1.0", path = "../core" }
+vagflash-catalog = { version = "1.0.0", path = "../catalog" }
+vagflash-core = { version = "1.0.0", path = "../core" }
 
 [dev-dependencies]
 serde_json = "1.0.154"

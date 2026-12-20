@@ -13,7 +13,7 @@ crate-type = ["staticlib", "cdylib", "rlib"]
 
 [build-dependencies]
 tauri-build = { version = "2.8", features = [] }
-vagflash-catalog = { version = "0.1.0", path = "../../crates/catalog", features = ["compile"] }
+vagflash-catalog = { version = "1.0.0", path = "../../crates/catalog", features = ["compile"] }
 
 [dependencies]
 base64 = "0.21.7"
@@ -31,15 +31,15 @@ serde_json = "1"
 sys-locale = "0.3"
 thiserror = "2"
 keyring-core = "1.1.0"
-vagflash-ai = { version = "0.1.0", path = "../../crates/ai" }
-vagflash-catalog = { version = "0.1.0", path = "../../crates/catalog", features = ["specta", "update"] }
-vagflash-content = { version = "0.1.0", path = "../../crates/content" }
-vagflash-core = { version = "0.1.0", path = "../../crates/core" }
-vagflash-fetch = { version = "0.1.0", path = "../../crates/fetch" }
-vagflash-guide = { version = "0.1.0", path = "../../crates/guide" }
-vagflash-elevate = { version = "0.1.0", path = "../../crates/elevate" }
-vagflash-media = { version = "0.1.0", path = "../../crates/media" }
-vagflash-verify = { version = "0.1.0", path = "../../crates/verify" }
+vagflash-ai = { version = "1.0.0", path = "../../crates/ai" }
+vagflash-catalog = { version = "1.0.0", path = "../../crates/catalog", features = ["specta", "update"] }
+vagflash-content = { version = "1.0.0", path = "../../crates/content" }
+vagflash-core = { version = "1.0.0", path = "../../crates/core" }
+vagflash-fetch = { version = "1.0.0", path = "../../crates/fetch" }
+vagflash-guide = { version = "1.0.0", path = "../../crates/guide" }
+vagflash-elevate = { version = "1.0.0", path = "../../crates/elevate" }
+vagflash-media = { version = "1.0.0", path = "../../crates/media" }
+vagflash-verify = { version = "1.0.0", path = "../../crates/verify" }
 tokio = { version = "1.54.1", features = ["sync", "time"] }
 tracing = "0.1.44"
 tracing-subscriber = { version = "0.3.23", default-features = false, features = ["fmt", "ansi", "std"] }
@@ -65,4 +65,4 @@ rusqlite = { version = "0.43", features = ["bundled"] }
 image = { version = "0.25.10", default-features = false, features = ["png"] }
 tokio = { version = "1.54.1", features = ["macros", "net", "rt-multi-thread"] }
 zip = { version = "9.9.0", default-features = false, features = ["deflate-flate2-zlib-rs"] }
-vagflash-catalog = { version = "0.1.0", path = "../../crates/catalog", features = ["compile"] }
+vagflash-catalog = { version = "1.0.0", path = "../../crates/catalog", features = ["compile"] }

@@ -21,7 +21,7 @@ thiserror = "2"
 [dev-dependencies]
 quick-xml = "0.42"
 tempfile = "3.27.0"
-vagflash-verify = { version = "0.1.0", path = "../verify" }
+vagflash-verify = { version = "1.0.0", path = "../verify" }
 
 [lints]
 workspace = true

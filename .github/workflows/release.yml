@@ -37,12 +37,23 @@ jobs:
       - run: pnpm -C app/ui install --frozen-lockfile
       - run: pnpm -C app/ui build
       - run: cargo test --workspace --locked
-      - run: cargo xtask catalog build
+      - name: Build the same catalog on both platforms
+        shell: bash
+        run: cargo xtask catalog build --version "$(cat catalog/VERSION)"
       - name: Sign the embedded catalog
         env:
           VAGFLASH_CATALOG_KEY: ${{ secrets.VAGFLASH_CATALOG_KEY }}
           VAGFLASH_CATALOG_KEY_PASSWORD: ${{ secrets.VAGFLASH_CATALOG_KEY_PASSWORD }}
         run: cargo xtask catalog sign
+      - name: Keep the signed catalog for the catalog release
+        if: runner.os == 'macOS'
+        uses: actions/upload-artifact@v7
+        with:
+          name: signed-catalog
+          path: |
+            target/catalog/catalog.json
+            target/catalog/catalog.json.minisig
+          if-no-files-found: error
       - run: cargo xtask writer
         if: runner.os == 'Windows'
       - name: Bundle application and sign updates

@@ -67,7 +67,7 @@ jobs:
             gh release upload "${TAG}" "${files[@]}" --clobber
             gh release edit "${TAG}" --notes-file "$dir/release-notes.md"
           else
-            gh release create "${TAG}" "${files[@]}" \
+            gh release create "${TAG}" "${files[@]}" --latest=false \
               --title "POI ${TAG#poi-}" \
               --notes-file "$dir/release-notes.md"
           fi
