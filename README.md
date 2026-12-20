@@ -39,7 +39,7 @@ VAG Flash gathers that knowledge into one app that does the tedious parts for yo
 
 ## What it does
 
-- **Identifies your unit by its software train**, for example `MHI2_ER_VWG11_P3301`, and shows where to find it on your car's screen. Car model and year alone cannot tell you which unit is fitted.
+- **Identifies your unit by its software train**, for example `MHI2_ER_VWG11_P3301`, and shows where to find it on your car's screen. The garage fills in the brand when the train matches a single brand. You can change it before saving.
 - **Builds a recipe** of exactly what fits that unit: firmware, the matching toolbox, maps, POI, station logos. Compatibility rules are deterministic and data-driven, never guessed.
 - **Downloads from several sources** with resume, mirror fallback and a browser-assisted mode for hosts that need a login or limit downloads.
 - **Checks packages** against available catalog checksums, archive contents and firmware manifests. The checks depend on the package. A matching checksum alone cannot establish manufacturer origin.

@@ -34,6 +34,18 @@ vi.mock('#lib/ipc/index.ts', async (importOriginal) => ({
 
 const train = 'MHI2_ER_AUG22_S2116';
 const target = 'MHI2_ER_AUG22_K2161';
+const audi = {
+  canonical: train,
+  prefix: 'MHI2',
+  family: 'mib2_high',
+  supplier: 'harman_aisin',
+  region: 'ER',
+  brand: 'AUG22',
+  suggested_brand: 'audi' as const,
+  platform: null,
+  build: 'S2116',
+  raw_parts: []
+};
 const car: Car = {
   id: 'test',
   name: 'Test Audi',
@@ -91,6 +103,62 @@ afterEach(async () => {
   vi.restoreAllMocks();
 });
 
+it('updates the brand from the train until the user chooses one', async () => {
+  const user = userEvent.setup();
+  const vw = {
+    ...audi,
+    canonical: 'MHI2_ER_VWG11_K4526',
+    brand: 'VWG11',
+    suggested_brand: 'volkswagen' as const,
+    build: 'K4526'
+  };
+  const seat = {
+    ...audi,
+    canonical: 'MHI2_ER_SEG11_P4709',
+    brand: 'SEG11',
+    suggested_brand: null,
+    build: 'P4709'
+  };
+  vi.spyOn(commands, 'decodeTrain').mockImplementation((input) => {
+    const data = [vw, audi, seat].find((unit) => unit.canonical === input);
+    return Promise.resolve(
+      data
+        ? { status: 'ok', data }
+        : { status: 'error', error: { code: 'train_missing_brand', params: {} } }
+    );
+  });
+  render(CarEditor);
+  const brand = screen.getByRole('combobox', { name: 'Brand' });
+  const field = screen.getByRole('textbox', { name: /^Train/ });
+  await user.click(field);
+  await user.paste(vw.canonical);
+  expect(brand).toHaveValue('volkswagen');
+  expect(screen.getByText('VWG11')).toBeInTheDocument();
+  await user.keyboard('{Control>}a{/Control}');
+  await user.paste('MHI2_ER');
+  expect(brand).toHaveValue('');
+  await user.clear(field);
+  await user.paste(train);
+  expect(brand).toHaveValue('audi');
+  await user.clear(field);
+  expect(brand).toHaveValue('');
+  await user.paste(seat.canonical);
+  expect(brand).toHaveValue('');
+  await user.selectOptions(brand, 'cupra');
+  await user.clear(field);
+  await user.paste(vw.canonical);
+  expect(brand).toHaveValue('cupra');
+});
+
+it('keeps the saved brand when decoding a car on open', async () => {
+  vi.spyOn(garage, 'get').mockResolvedValue({ ...car, brand: 'skoda', mu_version: null });
+  vi.spyOn(commands, 'prepareList').mockResolvedValue({ status: 'ok', data: [] });
+  vi.spyOn(commands, 'decodeTrain').mockResolvedValue({ status: 'ok', data: audi });
+  render(CarEditor, { id: car.id });
+  expect(await screen.findByText('AUG22')).toBeInTheDocument();
+  expect(screen.getByRole('combobox', { name: 'Brand' })).toHaveValue('skoda');
+});
+
 it('adds a unit, displays the recommendation, and plans the selected firmware goal', async () => {
   const user = userEvent.setup();
   catalog.info = { version: 'test', origin: 'embedded' };
@@ -105,20 +173,7 @@ it('adds a unit, displays the recommendation, and plans the selected firmware go
       checked: '2026-12-16'
     }
   ];
-  vi.spyOn(commands, 'decodeTrain').mockResolvedValue({
-    status: 'ok',
-    data: {
-      canonical: train,
-      prefix: 'MHI2',
-      family: 'mib2_high',
-      supplier: 'harman_aisin',
-      region: 'ER',
-      brand: 'AUG22',
-      platform: null,
-      build: 'S2116',
-      raw_parts: []
-    }
-  });
+  vi.spyOn(commands, 'decodeTrain').mockResolvedValue({ status: 'ok', data: audi });
   vi.spyOn(commands, 'checkMuVersion').mockResolvedValue({ status: 'ok', data: 'MU0333' });
   const save = vi.spyOn(commands, 'garageCreate').mockResolvedValue({ status: 'ok', data: car });
   const status = vi.spyOn(commands, 'prepareGoals').mockResolvedValue({
@@ -159,7 +214,9 @@ it('adds a unit, displays the recommendation, and plans the selected firmware go
   await user.type(screen.getByRole('textbox', { name: /^MU version/ }), 'MU0333');
   expect(await screen.findByText('S2116')).toBeInTheDocument();
   await user.click(screen.getByRole('button', { name: 'Save car' }));
-  expect(save).toHaveBeenCalledWith(expect.objectContaining({ train, mu_version: 'MU0333' }));
+  expect(save).toHaveBeenCalledWith(
+    expect.objectContaining({ train, mu_version: 'MU0333', brand: 'audi' })
+  );
   editor.unmount();
   const card = render(CarCard, { car, onedit: vi.fn(), ondelete: vi.fn() });
   expect((await screen.findAllByText(/K2161/)).length).toBeGreaterThan(0);
@@ -343,6 +400,7 @@ it('saves the Touran with independent NAV and hardware fields', async () => {
       supplier: 'delphi',
       region: 'EU',
       brand: 'VW',
+      suggested_brand: 'volkswagen',
       platform: null,
       build: 'E0220D',
       raw_parts: []
@@ -367,6 +425,7 @@ it('saves the Touran with independent NAV and hardware fields', async () => {
   expect(save).toHaveBeenCalledWith(
     expect.objectContaining({
       name: 'Touran',
+      brand: 'volkswagen',
       train: canonical,
       mu_version: 'MU0624',
       hardware_part_number: '3Q0035846',
@@ -640,20 +699,7 @@ it('stays on Drives after the last card so its capacity result is seen', async (
 
 it('says why a car cannot be saved instead of disabling Save silently', async () => {
   const user = userEvent.setup();
-  vi.spyOn(commands, 'decodeTrain').mockResolvedValue({
-    status: 'ok',
-    data: {
-      canonical: train,
-      prefix: 'MHI2',
-      family: 'mib2_high',
-      supplier: 'harman_aisin',
-      region: 'ER',
-      brand: 'AUG22',
-      platform: null,
-      build: 'S2116',
-      raw_parts: []
-    }
-  });
+  vi.spyOn(commands, 'decodeTrain').mockResolvedValue({ status: 'ok', data: audi });
   const save = vi.spyOn(commands, 'garageCreate').mockResolvedValue({ status: 'ok', data: car });
   render(CarEditor);
   await user.type(screen.getByRole('textbox', { name: /^Train/ }), train);

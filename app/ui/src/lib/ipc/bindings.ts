@@ -424,6 +424,7 @@ export type DecodedTrain_Deserialize = {
 	supplier: string,
 	region?: string | null,
 	brand?: string | null,
+	suggested_brand?: Brand | null,
 	platform?: string | null,
 	build?: string | null,
 	/**  Parts kept as written because the layout of this family is not confirmed. */
@@ -439,6 +440,7 @@ export type DecodedTrain_Serialize = {
 	supplier: string,
 	region: string | null,
 	brand: string | null,
+	suggested_brand: Brand | null,
 	platform: string | null,
 	build: string | null,
 	/**  Parts kept as written because the layout of this family is not confirmed. */

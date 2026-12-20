@@ -48,6 +48,7 @@
   let { id }: { id?: string } = $props();
 
   let form = $state<CarForm>(emptyForm());
+  let brandPinned = $state(false);
   let loadError = $state<string | null>(null);
   let saveError = $state<string | null>(null);
   let saving = $state(false);
@@ -81,6 +82,7 @@
     if (id === undefined || !inTauri) return;
     try {
       form = fromCar(await garage.get(id));
+      brandPinned = form.brand !== '';
     } catch (error) {
       loadError =
         error instanceof IpcError ? errorMessage(error.code, error.params) : m['error.unknown']();
@@ -114,6 +116,10 @@
     return () => {
       current = false;
     };
+  });
+
+  $effect(() => {
+    if (!brandPinned) form.brand = decoded?.suggested_brand ?? '';
   });
 
   $effect(() => {
@@ -224,7 +230,12 @@
               onblur={() => (touched.name = true)}
             />
             <div class="row">
-              <Select label={m['garage.brand']()} options={brandOptions} bind:value={form.brand} />
+              <Select
+                label={m['garage.brand']()}
+                options={brandOptions}
+                bind:value={form.brand}
+                onchange={() => (brandPinned = true)}
+              />
               <TextField label={m['garage.model']()} bind:value={form.model} autocomplete="off" />
               <TextField
                 label={m['garage.year']()}

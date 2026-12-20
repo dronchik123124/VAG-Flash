@@ -1,6 +1,8 @@
 //! Live decoding of what the user types on the identification screen.
 
 use serde::Serialize;
+use vagflash_catalog::{engine, types::Brand};
+use vagflash_core::status::matches_brand;
 use vagflash_core::{HardwarePartNumber, MuVersion, ParseError, Train, TrainPart};
 
 use crate::error::{CommandError, CommandResult};
@@ -15,6 +17,7 @@ pub struct DecodedTrain {
     pub supplier: String,
     pub region: Option<String>,
     pub brand: Option<String>,
+    pub suggested_brand: Option<Brand>,
     pub platform: Option<String>,
     pub build: Option<String>,
     /// Parts kept as written because the layout of this family is not confirmed.
@@ -49,6 +52,17 @@ fn train_error(error: &ParseError) -> CommandError {
     }
 }
 
+fn suggested_brand(train: &Train) -> Option<Brand> {
+    use Brand::{Audi, Cupra, Seat, Skoda, Volkswagen};
+
+    let mut brands = [Volkswagen, Skoda, Seat, Cupra, Audi]
+        .into_iter()
+        .filter(|&brand| matches_brand(train, engine::brand(brand)));
+    let first = brands.next()?;
+    // SE trains can belong to either SEAT or CUPRA.
+    brands.next().is_none().then_some(first)
+}
+
 pub fn decode(input: &str) -> CommandResult<DecodedTrain> {
     let train = Train::parse(input).map_err(|e| train_error(&e))?;
     let supplier = serde_json::to_value(train.supplier())
@@ -62,6 +76,7 @@ pub fn decode(input: &str) -> CommandResult<DecodedTrain> {
         supplier,
         region: train.region().map(|r| r.as_str().to_owned()),
         brand: train.brand().map(|b| b.as_str().to_owned()),
+        suggested_brand: suggested_brand(&train),
         platform: train.platform().map(|p| p.as_str().to_owned()),
         build: train.build().map(ToString::to_string),
         raw_parts: train.raw_parts().to_vec(),
@@ -103,8 +118,26 @@ mod tests {
         assert_eq!(t.family, "mib2_standard");
         assert_eq!(t.supplier, "technisat_preh");
         assert_eq!(t.region.as_deref(), Some("EU"));
+        assert_eq!(t.suggested_brand, Some(Brand::Volkswagen));
         assert_eq!(t.platform.as_deref(), Some("ZR"));
         assert_eq!(t.build.as_deref(), Some("P0480T"));
+    }
+
+    #[test]
+    fn suggests_only_a_unique_brand_and_keeps_the_variant() {
+        let vw = decode("MHI2_ER_VWG11_K4526").unwrap();
+        assert_eq!(vw.brand.as_deref(), Some("VWG11"));
+        assert_eq!(vw.suggested_brand, Some(Brand::Volkswagen));
+        for (input, expected) in [
+            ("MST2_EU_SK_ZR_P0478T", Some(Brand::Skoda)),
+            ("MHI2_ER_AUG22_S2116", Some(Brand::Audi)),
+            ("MHI2_ER_SEG11_P4709", None),
+            ("MST2_EU_SE_ZR_P0478T", None),
+            ("MHI2_ER_XX_K4526", None),
+            ("HNav_EU_K0257_6_D1", None),
+        ] {
+            assert_eq!(decode(input).unwrap().suggested_brand, expected, "{input}");
+        }
     }
 
     #[test]
