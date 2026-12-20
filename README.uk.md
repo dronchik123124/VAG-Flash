@@ -19,16 +19,16 @@
 </div>
 
 > [!IMPORTANT]
-> Найновіші інсталятори для Windows і macOS шукайте на сторінці [GitHub Releases](https://github.com/dronchik123124/VAG-Flash/releases). Перед першим запуском прочитайте [інструкцію зі встановлення](#встановлення). Доступність оновлень залежить від конкретної гілки програмного забезпечення (трейну), обладнання та регіону.
+> [Завантажте останню стабільну версію](https://github.com/dronchik123124/VAG-Flash/releases/latest) для Windows (`VAG-Flash-setup.exe`) або macOS (`VAG-Flash.dmg`). Перед першим запуском прочитайте [інструкцію зі встановлення](#встановлення). Доступність оновлень залежить від конкретної гілки програмного забезпечення (трейну), обладнання та регіону.
 
 > [!WARNING]
 > Втручання в роботу мультимедійної системи може призвести до втрати гарантії. Якщо щось піде не так, пристрій може вийти з ладу. VAG Flash зменшує цей ризик, але повністю усунути його неможливо. Ви дієте на власний ризик. VAG Flash не пов’язаний із Volkswagen AG чи її брендами й не має їхнього офіційного схвалення.
 
 ## Посібник користувача
 
-[Ознайомтеся із застосунком](https://dronchik123124.github.io/VAG-Flash/uk/app/) або [перегляньте каталог процедур](https://dronchik123124.github.io/VAG-Flash/uk/#catalog). В [англійській версії](https://dronchik123124.github.io/VAG-Flash/en/app/) розглянуто той самий приклад. У [GitHub Wiki](https://github.com/dronchik123124/VAG-Flash/wiki) є ілюстрована інструкція, відомості про [встановлення й сумісність](https://github.com/dronchik123124/VAG-Flash/wiki/EN-Start) та [відповіді на поширені запитання](https://github.com/dronchik123124/VAG-Flash/wiki/EN-FAQ).
+[Ознайомтеся із застосунком](https://dronchik123124.github.io/VAG-Flash/uk/app/) або [перегляньте каталог процедур](https://dronchik123124.github.io/VAG-Flash/uk/#catalog). В [англійській версії](https://dronchik123124.github.io/VAG-Flash/en/app/) розглянуто той самий приклад. У [GitHub Wiki](https://github.com/dronchik123124/VAG-Flash/wiki) є ілюстрована інструкція, відомості про [встановлення й сумісність](https://github.com/dronchik123124/VAG-Flash/wiki/UK-Start) та [відповіді на поширені запитання](https://github.com/dronchik123124/VAG-Flash/wiki/UK-FAQ).
 
-[![Гараж показує доступне оновлення для Škoda MST2 і відсутність підтвердженого способу оновлення для Audi MHI2Q](docs/site/screens/dark.webp)](https://dronchik123124.github.io/VAG-Flash/uk/app/#car)
+[![Гараж показує доступне оновлення для Škoda MST2 і відсутність підтвердженого способу оновлення для Audi MHI2Q](docs/site/screens/ukgarage.webp)](https://dronchik123124.github.io/VAG-Flash/uk/app/#car)
 
 У розділі **«Інструкції»** або на етапі **«Підготовка» → «Кроки»** розгорніть пункт **«Відкрити інструкцію на телефоні»**. Відскануйте QR-код, щоб відкрити поточну процедуру вибраною мовою. На сайті показано всі варіанти. Звірте цільову версію та мітки носіїв у розділі «Підготовка». Для роботи без інтернету виберіть у застосунку **«Друк або PDF»**.
 
@@ -126,6 +126,8 @@ flowchart LR
 | M8 | Інсталятори без платного підпису (на macOS — ad hoc), автоматичне оновлення й сайт документації для версії 1.0 | [Встановлення та підписане оновлення](https://github.com/dronchik123124/VAG-Flash/actions/runs/50529561031) перевірено на macOS і Windows. Додано [двомовні інструкції](https://dronchik123124.github.io/VAG-Flash/) та QR-коди в застосунку. На macOS [перевірено керування клавіатурою й VoiceOver](docs/testing/accessibility.md). У Windows система CI запускає axe для настільного застосунку. Див. [контрольний список для випуску](docs/RELEASING.md). |
 
 ## Як долучитися
+
+[Повідомити про помилку, сумісність або ідею](https://github.com/dronchik123124/VAG-Flash/issues/new/choose) · [Поставити запитання](https://github.com/dronchik123124/VAG-Flash/discussions/categories/q-a) · [Як підготувати зміни](CONTRIBUTING.md)
 
 Будемо раді вашій допомозі. Навіть без знання Rust ви можете зробити важливий внесок.
 

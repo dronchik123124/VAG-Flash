@@ -1,0 +1,36 @@
+name: Bug report
+description: Report a problem with the desktop app, downloads or media preparation.
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        This report is public. Remove VINs, serial numbers, account details, API keys and local paths.
+        Do not repeat a write or an in-car update to reproduce a problem.
+  - type: input
+    id: environment
+    attributes:
+      label: VAG Flash version and operating system
+      placeholder: "VAG Flash 1.0.0 on Windows 11"
+    validations:
+      required: true
+  - type: input
+    id: train
+    attributes:
+      label: Software train, if relevant
+      description: The software version code on the infotainment screen.
+      placeholder: "MHI2_ER_VWG11_P3301"
+  - type: textarea
+    id: steps
+    attributes:
+      label: What did you do?
+      description: List the steps you took and where the problem occurred.
+    validations:
+      required: true
+  - type: textarea
+    id: result
+    attributes:
+      label: What happened and what did you expect?
+      description: Include the exact error text if available. Redact personal information first.
+    validations:
+      required: true

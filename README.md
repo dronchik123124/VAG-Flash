@@ -19,7 +19,7 @@ Identify the unit, pick what to install, insert the drives. VAG Flash finds the 
 </div>
 
 > [!IMPORTANT]
-> Check [GitHub Releases](https://github.com/dronchik123124/VAG-Flash/releases) for the latest Windows and macOS installers. Read the [first-launch instructions](#installing) before opening the app. Availability depends on the exact software train, hardware and region.
+> [Download the latest stable release](https://github.com/dronchik123124/VAG-Flash/releases/latest) for Windows (`VAG-Flash-setup.exe`) or macOS (`VAG-Flash.dmg`). Read the [first-launch instructions](#installing) before opening the app. Availability depends on the exact software train, hardware and region.
 
 > [!WARNING]
 > Modifying an infotainment unit can void your warranty and, if something goes wrong, leave the unit unusable. VAG Flash is built to reduce that risk, not remove it. You act at your own risk. VAG Flash is not affiliated with or endorsed by Volkswagen AG or any of its brands.
@@ -126,6 +126,8 @@ See [building the handbook](docs/site/README.md) for local preview and publicati
 | M8 | Installers without paid signing (macOS ad-hoc signed), auto-update, documentation site: release 1.0 | [Installation and signed update](https://github.com/dronchik123124/VAG-Flash/actions/runs/50529561031) tested on macOS and Windows. [Bilingual guides](https://dronchik123124.github.io/VAG-Flash/) and in-app QR codes implemented. [Keyboard and VoiceOver checks](docs/testing/accessibility.md) on macOS. Windows CI runs axe on the desktop app. See the [release checklist](docs/RELEASING.md). |
 
 ## Contributing
+
+[Report a bug, share a result or request a feature](https://github.com/dronchik123124/VAG-Flash/issues/new/choose) · [Ask a question](https://github.com/dronchik123124/VAG-Flash/discussions/categories/q-a) · [Contribution guide](CONTRIBUTING.md)
 
 Contributions are welcome. The most valuable help does not need Rust:
 

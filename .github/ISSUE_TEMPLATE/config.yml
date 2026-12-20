@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Ask a question
+    url: https://github.com/dronchik123124/VAG-Flash/discussions/categories/q-a
+    about: Ask the community about setup, compatibility or using the app.
+  - name: User guides
+    url: https://dronchik123124.github.io/VAG-Flash/
+    about: Browse the illustrated handbook and procedures in English or Ukrainian.

@@ -1,0 +1,39 @@
+name: Compatibility report
+description: Share a result, request support for a software train or correct a catalog entry.
+labels: ["report"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Share public technical details only. Omit VINs, serial numbers and private links.
+        Do not upload firmware, maps, activation files or backups.
+  - type: input
+    id: train
+    attributes:
+      label: Current software train
+      placeholder: "MST2_EU_SK_ZR_P0478T"
+    validations:
+      required: true
+  - type: input
+    id: system
+    attributes:
+      label: Brand, infotainment system and region
+      placeholder: "Škoda Amundsen, Europe"
+  - type: dropdown
+    id: stage
+    attributes:
+      label: What have you verified?
+      options:
+        - "Nothing yet - requesting support"
+        - "Catalog or guide only"
+        - "Media preparation on a computer"
+        - "Installation on an infotainment unit"
+    validations:
+      required: true
+  - type: textarea
+    id: details
+    attributes:
+      label: Requested change or observed result
+      description: Include the goal, target version, app version and public sources if available.
+    validations:
+      required: true
