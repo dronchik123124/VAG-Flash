@@ -69,6 +69,7 @@
   }
 
   let decoded = $state<DecodedTrain | null>(null);
+  let observedMu = $state<string | null>(null);
   let trainError = $state<CommandError | null>(null);
   let checks = $state<RemoteChecks>({
     train: 'empty',
@@ -92,6 +93,7 @@
   // Each check ignores answers to an older value, so fast typing never shows a stale result.
   $effect(() => {
     const value = form.train;
+    const version = catalog.info?.version;
     if (value.trim() === '') {
       checks.train = 'empty';
       decoded = null;
@@ -102,11 +104,11 @@
     let current = true;
     checks.train = 'pending';
     void commands.decodeTrain(value).then((result) => {
-      if (!current) return;
+      if (!current || version !== catalog.info?.version) return;
       if (result.status === 'ok') {
         decoded = result.data;
         trainError = null;
-        checks.train = 'valid';
+        checks.train = result.data.catalog_build?.archive_preview ? 'invalid' : 'valid';
       } else {
         decoded = null;
         trainError = result.error;
@@ -119,11 +121,13 @@
   });
 
   $effect(() => {
-    if (!brandPinned) form.brand = decoded?.suggested_brand ?? '';
+    if (!brandPinned && !decoded?.catalog_build?.archive_preview)
+      form.brand = decoded?.suggested_brand ?? '';
   });
 
   $effect(() => {
     const value = form.muVersion;
+    observedMu = null;
     if (value.trim() === '') {
       checks.muVersion = 'empty';
       muError = null;
@@ -135,6 +139,7 @@
     void commands.checkMuVersion(value).then((result) => {
       if (!current) return;
       checks.muVersion = result.status === 'ok' ? 'valid' : 'invalid';
+      if (result.status === 'ok') observedMu = result.data;
       muError = result.status === 'ok' ? null : errorMessage(result.error.code);
     });
     return () => {
@@ -283,7 +288,7 @@
 
             <div aria-live="polite">
               {#if decoded}
-                <TrainDetails train={decoded} />
+                <TrainDetails train={decoded} {observedMu} />
               {/if}
             </div>
 

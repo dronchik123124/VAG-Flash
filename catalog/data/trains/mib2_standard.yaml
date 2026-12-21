@@ -22,10 +22,10 @@ trains:
     supplier: "technisat_preh"
     region: "CN"
     brand: "VW"
-    builds: ["P0253T", "P0367T", "P0475T", "P0478T"]
+    builds: ["P0253T", "P0367T", "P0472T", "P0475T", "P0478T"]
     sources:
       - url: "https://mibvault.com/firmware/MST2_CN_VW_ZR_P0253T"
-    checked: "2026-12-16"
+    checked: "2026-12-20"
   - pattern: "MST2_EU_SE_PQ"
     family: "mib2_standard"
     supplier: "technisat_preh"
@@ -67,28 +67,28 @@ trains:
     supplier: "technisat_preh"
     region: "EU"
     brand: "VW"
-    builds: ["E0224T", "E0240T", "P0136T", "P0138T", "P0245T", "P0252T", "P0253T", "P0254T", "P0255T", "P0359T", "P0363T", "P0367T", "P0368T", "P0369T", "P0370T", "P0468T", "P0475T", "P0478T", "P0480T", "R0604T"]
+    builds: ["E0224T", "E0240T", "P0136T", "P0138T", "P0240T", "P0245T", "P0252T", "P0253T", "P0254T", "P0255T", "P0351T", "P0356T", "P0359T", "P0363T", "P0367T", "P0368T", "P0369T", "P0370T", "P0449T", "P0468T", "P0472T", "P0475T", "P0478T", "P0480T", "R0604T"]
     sources:
       - url: "https://vagupdate.com/vag-infotainment-firmware-database-vagfrmser"
-    checked: "2026-12-16"
+    checked: "2026-12-20"
   - pattern: "MST2_EU_VW_ZR"
     family: "mib2_standard"
     supplier: "technisat_preh"
     region: "EU"
     brand: "VW"
-    builds: ["P0095T", "P0140T", "P0245T", "P0249T", "P0252T", "P0253T", "P0254T", "P0363T", "P0367T", "P0368T", "P0369T", "P0449T", "P0469T", "P0475T", "P0478T", "P0480T"]
+    builds: ["P0095T", "P0138T", "P0140T", "P0241T", "P0245T", "P0249T", "P0252T", "P0253T", "P0254T", "P0356T", "P0359T", "P0361T", "P0363T", "P0367T", "P0368T", "P0369T", "P0449T", "P0468T", "P0469T", "P0472T", "P0475T", "P0478T", "P0480T"]
     sources:
       - url: "https://mibvault.com/firmware/MST2_EU_VW_ZR_P0095T"
-    checked: "2026-12-16"
+    checked: "2026-12-20"
   - pattern: "MST2_ROA_VW_PQ"
     family: "mib2_standard"
     supplier: "technisat_preh"
     region: "ROA"
     brand: "VW"
-    builds: ["P0252T", "P0253T", "P0363T", "P0367T", "P0475T", "P0478T"]
+    builds: ["P0252T", "P0253T", "P0359T", "P0363T", "P0367T", "P0475T", "P0478T"]
     sources:
       - url: "https://vagupdate.com/vag-infotainment-firmware-database-vagfrmser"
-    checked: "2026-12-16"
+    checked: "2026-12-20"
   - pattern: "MST2_ROA_VW_ZR"
     family: "mib2_standard"
     supplier: "technisat_preh"
@@ -103,27 +103,27 @@ trains:
     supplier: "technisat_preh"
     region: "US"
     brand: "VW"
-    builds: ["P0247T", "P0253T", "P0367T", "P0368T", "P0478T", "R0605T"]
+    builds: ["P0241T", "P0245T", "P0247T", "P0253T", "P0254T", "P0357T", "P0359T", "P0367T", "P0368T", "P0478T", "R0605T"]
     sources:
       - url: "https://vagupdate.com/vag-infotainment-firmware-database-vagfrmser"
-    checked: "2026-12-16"
+    checked: "2026-12-20"
   - pattern: "MST2_US_VW_ZR"
     family: "mib2_standard"
     supplier: "technisat_preh"
     region: "US"
     brand: "VW"
-    builds: ["P0247T", "P0253T", "P0254T", "P0367T"]
+    builds: ["P0241T", "P0245T", "P0247T", "P0253T", "P0254T", "P0367T"]
     sources:
       - url: "https://vagupdate.com/vag-infotainment-firmware-database-vagfrmser"
-    checked: "2026-12-16"
+    checked: "2026-12-20"
   - pattern: "MST2_EU_VW"
     family: "mib2_standard"
     supplier: "delphi"
     region: "EU"
     brand: "VW"
-    builds: ["E0220D", "K0642D", "P0222D", "P0227D", "P0231D", "P0631D", "P0635D", "P0639D", "P0867D", "P0876D", "P0879D", "P0883D", "P0891D", "P9122D", "P0642D"]
+    builds: ["E0220D", "K0640D", "K0642D", "P0213D", "P0215D", "P0216D", "P0218D", "P0222D", "P0225D", "P0227D", "P0229D", "P0231D", "P0620D", "P0628D", "P0631D", "P0635D", "P0639D", "P0642D", "P0867D", "P0876D", "P0879D", "P0883D", "P0890D", "P0891D", "P9122D"]
     sources: [{"url": "https://mib-helper.com/index.php?train=MST2_EU_VW_E0220D"}]
-    checked: "2026-12-16"
+    checked: "2026-12-20"
   - pattern: "MST2_CN_VW"
     family: "mib2_standard"
     supplier: "delphi"
@@ -153,9 +153,9 @@ trains:
     supplier: "delphi"
     region: "US"
     brand: "VW"
-    builds: ["P0123D", "P0504D", "P0635D", "P0879D", "P9120D", "P0867D", "P0870D", "P0883D"]
+    builds: ["K0642D", "P0120D", "P0123D", "P0124D", "P0216D", "P0504D", "P0628D", "P0631D", "P0633D", "P0635D", "P0867D", "P0870D", "P0879D", "P0883D", "P0890D", "P9120D"]
     sources: [{"url": "https://mibultimate.com/firmware"}]
-    checked: "2026-12-16"
+    checked: "2026-12-20"
   - pattern: "MST2_CN2_VW"
     family: "mib2_standard"
     supplier: "delphi"
@@ -164,6 +164,15 @@ trains:
     builds: ["P0972D"]
     sources: [{"url": "https://mibvault.com/files/MST2%20-%20DELPHI/Firmware/VW/CN"}]
     checked: "2026-12-16"
+  - pattern: "CNS2_CN_VW"
+    family: "mib2_standard"
+    region: "CN"
+    brand: "VW"
+    builds: ["P0044D", "P0070D", "P0088D", "P0092D", "P0095D", "P0100D", "P0101D"]
+    sources:
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+      - url: "https://vagupdate.com/vag-infotainment-firmware-database-vagfrmser"
+    checked: "2026-12-20"
 builds:
   - train: "MST2_CN_SK_ZR"
     kind: "P"
@@ -192,22 +201,22 @@ builds:
     kind: "P"
     number: "0252T"
     mu_version: "MU0252"
-    firmware: {"series": "02xx"}
+    firmware: {"archive_name": "MST2_CN_VW_PQ_P0252T_MU0252.7z", "series": "02xx"}
     sources:
       - url: "https://vagupdate.com/vag-infotainment-firmware-database-vagfrmser"
-    checked: "2026-12-16"
+    checked: "2026-12-20"
     verified: false
   - train: "MST2_CN_VW_PQ"
     kind: "P"
     number: "0253T"
     mu_version: "MU0253"
-    firmware: {"series": "02xx", "archive_size": "443 MB"}
+    firmware: {"archive_name": "MST2_CN_VW_PQ_P0253T_MU0253.zip", "series": "02xx", "archive_size": "443 MB"}
     sources:
       - url: "https://mibvault.com/firmware/MST2_CN_VW_PQ_P0253T"
       - url: "https://github.com/LateAlways/mibwiki-mirror/blob/main/docs/General%20information/Latest%20firmware%20version/index.md"
       - url: "https://vagupdate.com/vag-infotainment-firmware-database-vagfrmser"
       - url: "https://mibvault.com/files/MST2%20-TechniSat%20Preh/Firmware/VW_PQ/CN"
-    checked: "2026-12-16"
+    checked: "2026-12-20"
     verified: false
   - train: "MST2_CN_VW_PQ"
     kind: "P"
@@ -225,16 +234,16 @@ builds:
     kind: "P"
     number: "0363T"
     mu_version: "MU0363"
-    firmware: {"series": "03xx"}
+    firmware: {"archive_name": "MST2_CN_VW_PQ_P0363T_MU0363.zip", "series": "03xx"}
     sources:
       - url: "https://vagupdate.com/vag-infotainment-firmware-database-vagfrmser"
-    checked: "2026-12-16"
+    checked: "2026-12-20"
     verified: false
   - train: "MST2_CN_VW_PQ"
     kind: "P"
     number: "0367T"
     mu_version: "MU0367"
-    firmware: {"series": "03xx", "archive_size": "524 MB", "latest": true}
+    firmware: {"archive_name": "MST2_CN_VW_PQ_P0367T_MU0367.zip", "series": "03xx", "archive_size": "524 MB", "latest": true}
     sources:
       - url: "https://mibvault.com/firmware/MST2_CN_VW_PQ_P0367T"
       - url: "https://github.com/LateAlways/mibwiki-mirror/blob/main/docs/General%20information/Latest%20firmware%20version/index.md"
@@ -242,25 +251,25 @@ builds:
       - url: "https://vagupdate.com/vag-infotainment-firmware-database-vagfrmser"
       - url: "https://mibvault.com/files/MST2%20-TechniSat%20Preh/Firmware/VW_PQ/CN"
       - url: "https://mib-helper.com/index.php?train=MST2_CN_VW_PQ_P0367T"
-    checked: "2026-12-19"
+    checked: "2026-12-20"
     verified: false
   - train: "MST2_CN_VW_PQ"
     kind: "P"
     number: "0472T"
     mu_version: "MU0472"
-    firmware: {"series": "04xx"}
+    firmware: {"archive_name": "MST2_CN_VW_PQ_P0472T_MU0472.zip", "series": "04xx"}
     sources:
       - url: "https://vagupdate.com/vag-infotainment-firmware-database-vagfrmser"
-    checked: "2026-12-16"
+    checked: "2026-12-20"
     verified: false
   - train: "MST2_CN_VW_PQ"
     kind: "P"
     number: "0475T"
     mu_version: "MU0475"
-    firmware: {"series": "04xx"}
+    firmware: {"archive_name": "MST2_CN_VW_PQ_P0475T_MU0475.zip", "series": "04xx"}
     sources:
       - url: "https://vagupdate.com/vag-infotainment-firmware-database-vagfrmser"
-    checked: "2026-12-16"
+    checked: "2026-12-20"
     verified: false
   - train: "MST2_CN_VW_PQ"
     kind: "P"
@@ -288,7 +297,7 @@ builds:
     kind: "P"
     number: "0253T"
     mu_version: "MU0253"
-    firmware: {"series": "02xx", "archive_size": "478 MB", "latest": true}
+    firmware: {"archive_name": "MST2_CN_VW_ZR_P0253T_MU0253.7z", "series": "02xx", "archive_size": "478 MB", "latest": true}
     sources:
       - url: "https://mibvault.com/firmware/MST2_CN_VW_ZR_P0253T"
       - url: "https://github.com/LateAlways/mibwiki-mirror/blob/main/docs/General%20information/Latest%20firmware%20version/index.md"
@@ -296,13 +305,13 @@ builds:
       - url: "https://vagupdate.com/vag-infotainment-firmware-database-vagfrmser"
       - url: "https://mibvault.com/files/MST2%20-TechniSat%20Preh/Firmware/VW_ZR/CN"
       - url: "https://mib-helper.com/index.php?train=MST2_CN_VW_ZR_P0253T"
-    checked: "2026-12-19"
+    checked: "2026-12-20"
     verified: false
   - train: "MST2_CN_VW_ZR"
     kind: "P"
     number: "0367T"
     mu_version: "MU0367"
-    firmware: {"series": "03xx", "archive_size": "661 MB", "latest": true}
+    firmware: {"archive_name": "MST2_CN_VW_ZR_P0367T_MU0367.7z", "series": "03xx", "archive_size": "661 MB", "latest": true}
     sources:
       - url: "https://mibvault.com/firmware/MST2_CN_VW_ZR_P0367T"
       - url: "https://github.com/LateAlways/mibwiki-mirror/blob/main/docs/General%20information/Latest%20firmware%20version/index.md"
@@ -310,25 +319,25 @@ builds:
       - url: "https://vagupdate.com/vag-infotainment-firmware-database-vagfrmser"
       - url: "https://mibvault.com/files/MST2%20-TechniSat%20Preh/Firmware/VW_ZR/CN"
       - url: "https://mib-helper.com/index.php?train=MST2_CN_VW_ZR_P0367T"
-    checked: "2026-12-19"
+    checked: "2026-12-20"
     verified: false
   - train: "MST2_CN_VW_ZR"
     kind: "P"
     number: "0475T"
     mu_version: "MU0475"
-    firmware: {"series": "04xx", "archive_size": "671 MB"}
+    firmware: {"archive_name": "MST2_CN_VW_ZR_P0475T_MU0475.7z", "series": "04xx", "archive_size": "671 MB"}
     sources:
       - url: "https://mibvault.com/firmware/MST2_CN_VW_ZR_P0475T"
       - url: "https://vagupdate.com/vag-infotainment-firmware-database-vagfrmser"
       - url: "https://mibvault.com/files/MST2%20-TechniSat%20Preh/Firmware/VW_ZR/CN"
-    checked: "2026-12-16"
+    checked: "2026-12-20"
     verified: false
   - train: "MST2_CN_VW_ZR"
     kind: "P"
     number: "0478T"
     mu_version: "MU0478"
     software_part_number: "3G0919360JJ"
-    firmware: {"series": "04xx", "archive_size": "675 MB", "latest": true}
+    firmware: {"archive_name": "MST2_CN_VW_ZR_P0478T_MU0478_3G0919360JJ.7z", "series": "04xx", "archive_size": "675 MB", "latest": true}
     sources:
       - url: "https://mibvault.com/firmware/MST2_CN_VW_ZR_P0478T"
       - url: "https://github.com/LateAlways/mibwiki-mirror/blob/main/docs/General%20information/Latest%20firmware%20version/index.md"
@@ -336,7 +345,7 @@ builds:
       - url: "https://vagupdate.com/vag-infotainment-firmware-database-vagfrmser"
       - url: "https://mibvault.com/files/MST2%20-TechniSat%20Preh/Firmware/VW_ZR/CN"
       - url: "https://mib-helper.com/index.php?train=MST2_CN_VW_ZR_P0478T"
-    checked: "2026-12-19"
+    checked: "2026-12-20"
     verified: false
   - train: "MST2_EU_SE_PQ"
     kind: "P"
@@ -951,7 +960,13 @@ builds:
     kind: "P"
     number: "0480T"
     mu_version: "MU0480"
-    firmware: {"sha256": "bbb00dc3708988a7c465e03b45c4d5e6d009ed9709545f11732d8447b7c881cf", "series": "04xx", "archive_size": "3.6 GB", "latest": true}
+    firmware:
+      sha256: "bbb00dc3708988a7c465e03b45c4d5e6d009ed9709545f11732d8447b7c881cf"
+      series: "04xx"
+      archive_size: "3.6 GB"
+      latest: true
+      metainfo_sha256: "9391fb3c85e553560e26c4cf79b6ba039a029f202e06aa380f8bf2f71166804e"
+      variants: ["37201", "37202", "37204", "37205", "37206", "37207"]
     sources:
       - url: "https://mibvault.com/firmware/MST2_EU_SK_ZR_P0480T"
       - url: "https://github.com/LateAlways/mibwiki-mirror/blob/main/docs/General%20information/Latest%20firmware%20version/index.md"
@@ -959,39 +974,41 @@ builds:
       - url: "https://mibvault.com/files/MST2%20-TechniSat%20Preh/Firmware/SKODA_ZR/EU"
       - url: "https://www.briskoda.net/forums/topic/477657-amundsen-mib2-firmware-update/page/161/"
       - url: "https://mib-helper.com/index.php?train=MST2_EU_SK_ZR_P0480T"
-    checked: "2026-12-16"
+    checked: "2026-12-21"
     verified: false
   - train: "MST2_EU_VW_PQ"
     kind: "E"
     number: "0224T"
-    firmware: {"series": "02xx"}
+    firmware: {"archive_name": "MST2_EU_VW_PQ_E0224T_MUX224.7z", "series": "02xx"}
     sources:
       - url: "https://vagupdate.com/vag-infotainment-firmware-database-vagfrmser"
-    checked: "2026-12-16"
+    checked: "2026-12-20"
     verified: false
     todo: "Non-numeric MUX224 archive label."
   - train: "MST2_EU_VW_PQ"
     kind: "E"
     number: "0240T"
     mu_version: "MU0240"
-    firmware: {"series": "02xx"}
+    firmware: {"archive_name": "MST2_EU_VW_PQ_E0240T_MU0240.7z", "series": "02xx"}
     sources:
       - url: "https://vagupdate.com/vag-infotainment-firmware-database-vagfrmser"
-    checked: "2026-12-16"
+    checked: "2026-12-20"
     verified: false
   - train: "MST2_EU_VW_PQ"
     kind: "P"
     number: "0136T"
+    mu_version: "MU0136"
     firmware: {"series": "01xx"}
     sources:
+      - url: "https://github.com/olli991/mib-std2-pq-zr-toolbox/discussions/518"
       - url: "https://mibvault.com/firmware/MST2_EU_VW_PQ_P0136T"
-    checked: "2026-12-16"
+    checked: "2026-12-20"
     verified: false
   - train: "MST2_EU_VW_PQ"
     kind: "P"
     number: "0138T"
     mu_version: "MU0138"
-    firmware: {"series": "01xx", "archive_size": "2.6 GB", "latest": true}
+    firmware: {"archive_name": "MST2_EU_VW_PQ_P0138T.7z", "series": "01xx", "archive_size": "2.6 GB", "latest": true}
     sources:
       - url: "https://mibvault.com/firmware/MST2_EU_VW_PQ_P0138T"
       - url: "https://github.com/LateAlways/mibwiki-mirror/blob/main/docs/General%20information/Latest%20firmware%20version/index.md"
@@ -999,119 +1016,132 @@ builds:
       - url: "https://vagupdate.com/vag-infotainment-firmware-database-vagfrmser"
       - url: "https://mibvault.com/files/MST2%20-TechniSat%20Preh/Firmware/VW_PQ/EU"
       - url: "https://mib-helper.com/index.php?train=MST2_EU_VW_PQ_P0138T"
-    checked: "2026-12-19"
+    checked: "2026-12-20"
     verified: false
   - train: "MST2_EU_VW_PQ"
     kind: "P"
     number: "0245T"
     mu_version: "MU0245"
-    firmware: {"series": "02xx", "archive_size": "3.3 GB"}
+    firmware: {"archive_name": "MST2_EU_VW_PQ_P0245T.7z", "series": "02xx", "archive_size": "3.3 GB"}
     sources:
       - url: "https://mibvault.com/firmware/MST2_EU_VW_PQ_P0245T"
       - url: "https://vagupdate.com/vag-infotainment-firmware-database-vagfrmser"
       - url: "https://mibvault.com/files/MST2%20-TechniSat%20Preh/Firmware/VW_PQ/EU"
-    checked: "2026-12-16"
+    checked: "2026-12-20"
     verified: false
   - train: "MST2_EU_VW_PQ"
     kind: "P"
     number: "0252T"
     mu_version: "MU0252"
-    firmware: {"series": "02xx", "archive_size": "3.3 GB"}
+    firmware: {"archive_name": "MST2_EU_VW_PQ_P0252T.7z", "series": "02xx", "archive_size": "3.3 GB"}
     sources:
       - url: "https://mibvault.com/firmware/MST2_EU_VW_PQ_P0252T"
       - url: "https://vagupdate.com/vag-infotainment-firmware-database-vagfrmser"
       - url: "https://mibvault.com/files/MST2%20-TechniSat%20Preh/Firmware/VW_PQ/EU"
-    checked: "2026-12-16"
+    checked: "2026-12-20"
     verified: false
   - train: "MST2_EU_VW_PQ"
     kind: "P"
     number: "0253T"
     mu_version: "MU0253"
-    firmware: {"series": "02xx", "archive_size": "3.3 GB"}
+    firmware: {"archive_name": "MST2_EU_VW_PQ_P0253T.7z", "series": "02xx", "archive_size": "3.3 GB"}
     sources:
       - url: "https://mibvault.com/firmware/MST2_EU_VW_PQ_P0253T"
       - url: "https://vagupdate.com/vag-infotainment-firmware-database-vagfrmser"
       - url: "https://mibvault.com/files/MST2%20-TechniSat%20Preh/Firmware/VW_PQ/EU"
-    checked: "2026-12-16"
+    checked: "2026-12-20"
     verified: false
   - train: "MST2_EU_VW_PQ"
     kind: "P"
     number: "0254T"
     mu_version: "MU0254"
     software_part_number: "3G0919360GT"
-    firmware: {"series": "02xx", "archive_size": "3.3 GB"}
+    firmware:
+      archive_name: "MST2_EU_VW_PQ_P0254T_3G0919360GT.7z"
+      series: "02xx"
+      archive_size: "3.3 GB"
+      notice:
+        en: "A Caravelle owner reports moving from 0254 to VW PQ P0255T. The full starting train and hardware variant are missing. The P0255T manifest gives no starting versions."
+        uk: "Власник Caravelle повідомив про перехід з 0254 на VW PQ P0255T. Повної назви початкової прошивки й апаратного варіанта немає. Маніфест P0255T не перелічує початкові версії."
     sources:
+      - url: "https://www.t6forum.com/threads/clock-shows-00-00-fixed-by-vw-release-dec-25.63875/"
       - url: "https://mibvault.com/firmware/MST2_EU_VW_PQ_P0254T"
       - url: "https://github.com/LateAlways/mibwiki-mirror/blob/main/docs/General%20information/Latest%20firmware%20version/index.md"
       - url: "https://vagupdate.com/vag-infotainment-firmware-database-vagfrmser"
       - url: "https://mibvault.com/files/MST2%20-TechniSat%20Preh/Firmware/VW_PQ/EU"
-    checked: "2026-12-16"
+    checked: "2026-12-21"
     verified: false
   - train: "MST2_EU_VW_PQ"
     kind: "P"
     number: "0255T"
     mu_version: "MU0255"
     software_part_number: "3G8919360FD"
-    firmware: {"series": "02xx", "archive_size": "3.3 GB"}
+    firmware:
+      archive_name: "MST2_EU_VW_PQ_P0255T 3G8919360FD.rar"
+      series: "02xx"
+      archive_size: "3.3 GB"
+      metainfo_sha256: "994757e05242cc1b60db042d3992855be6185a7bed5fe3a5812b256c9f0db121"
+      variants: ["17214", "17215", "17216", "17217"]
     sources:
       - url: "https://mibvault.com/firmware/MST2_EU_VW_PQ_P0255T"
       - url: "https://mibultimate.com/firmware"
       - url: "https://mibvault.com/files/MST2%20-TechniSat%20Preh/Firmware/VW_PQ/EU"
-    checked: "2026-12-16"
+      - url: "https://www.t6forum.com/threads/clock-shows-00-00-fixed-by-vw-release-dec-25.63875/"
+    checked: "2026-12-21"
     verified: false
     todo: "RAR listing. Importer supports ZIP and 7z only."
   - train: "MST2_EU_VW_PQ"
     kind: "P"
     number: "0359T"
     mu_version: "MU0359"
-    firmware: {"series": "03xx"}
+    firmware: {"archive_name": "MST2_EU_VW_PQ_P0359T_MU0359.7z", "series": "03xx"}
     sources:
       - url: "https://vagupdate.com/vag-infotainment-firmware-database-vagfrmser"
-    checked: "2026-12-16"
+    checked: "2026-12-20"
     verified: false
   - train: "MST2_EU_VW_PQ"
     kind: "P"
     number: "0363T"
     mu_version: "MU0363"
-    firmware: {"series": "03xx"}
+    firmware: {"archive_name": "MST2_EU_VW_PQ_P0363T_MU0363.7z", "series": "03xx"}
     sources:
       - url: "https://mibvault.com/firmware/MST2_EU_VW_PQ_P0363T"
       - url: "https://vagupdate.com/vag-infotainment-firmware-database-vagfrmser"
-    checked: "2026-12-16"
+    checked: "2026-12-20"
     verified: false
   - train: "MST2_EU_VW_PQ"
     kind: "P"
     number: "0367T"
     mu_version: "MU0367"
-    firmware: {"series": "03xx"}
+    firmware: {"archive_name": "MST2_EU_VW_PQ_P0367T_MU0367.7z", "series": "03xx"}
     sources:
       - url: "https://mibvault.com/firmware/MST2_EU_VW_PQ_P0367T"
       - url: "https://vagupdate.com/vag-infotainment-firmware-database-vagfrmser"
-    checked: "2026-12-16"
+    checked: "2026-12-20"
     verified: false
   - train: "MST2_EU_VW_PQ"
     kind: "P"
     number: "0368T"
     mu_version: "MU0368"
-    firmware: {"series": "03xx", "archive_size": "3.1 GB"}
+    firmware: {"archive_name": "MST2_EU_VW_PQ_P0368T.7z", "series": "03xx", "archive_size": "3.1 GB"}
     sources:
       - url: "https://mibvault.com/firmware/MST2_EU_VW_PQ_P0368T"
       - url: "https://mibvault.com/files/MST2%20-TechniSat%20Preh/Firmware/VW_PQ/EU"
       - url: "https://www.digital-eliteboard.com/threads/discovery-media-zeigt-nur-0-00-als-uhrzeit-an.533888/page-2"
-    checked: "2026-12-16"
+    checked: "2026-12-20"
     verified: false
   - train: "MST2_EU_VW_PQ"
     kind: "P"
     number: "0369T"
     mu_version: "MU0369"
-    firmware: {"series": "03xx", "archive_size": "3.1 GB"}
+    firmware: {"archive_name": "MST2_EU_VW_PQ_P0369T.zip", "series": "03xx", "archive_size": "3.1 GB"}
     sources:
       - url: "https://mibvault.com/firmware/MST2_EU_VW_PQ_P0369T"
       - url: "https://github.com/LateAlways/mibwiki-mirror/blob/main/docs/General%20information/Latest%20firmware%20version/index.md"
       - url: "https://mibultimate.com/firmware"
       - url: "https://vagupdate.com/vag-infotainment-firmware-database-vagfrmser"
       - url: "https://mibvault.com/files/MST2%20-TechniSat%20Preh/Firmware/VW_PQ/EU"
-    checked: "2026-12-16"
+    checked: "2026-12-20"
     verified: false
   - train: "MST2_EU_VW_PQ"
     kind: "P"
@@ -1127,38 +1157,41 @@ builds:
     kind: "P"
     number: "0468T"
     mu_version: "MU0468"
-    firmware: {"series": "04xx"}
+    firmware: {"archive_name": "MST2_EU_VW_PQ_P0468T_MU0468.7z", "series": "04xx"}
     sources:
       - url: "https://mibvault.com/firmware/MST2_EU_VW_PQ_P0468T"
       - url: "https://vagupdate.com/vag-infotainment-firmware-database-vagfrmser"
-    checked: "2026-12-16"
+    checked: "2026-12-20"
     verified: false
   - train: "MST2_EU_VW_PQ"
     kind: "P"
     number: "0475T"
-    firmware: {"series": "04xx"}
+    mu_version: "MU0475"
+    firmware: {"archive_name": "MST2_EU_VW_PQ_P0475t_MU0475.7z", "series": "04xx"}
     sources:
+      - url: "https://www.t6forum.com/threads/discover-media-navigation-software.4635/page-12"
+      - url: "https://vagupdate.com/vag-infotainment-firmware-database-vagfrmser"
       - url: "https://mibvault.com/firmware/MST2_EU_VW_PQ_P0475T"
-    checked: "2026-12-16"
+    checked: "2026-12-20"
     verified: false
   - train: "MST2_EU_VW_PQ"
     kind: "P"
     number: "0478T"
     mu_version: "MU0478"
     software_part_number: "3G0919360JL"
-    firmware: {"series": "04xx", "archive_size": "3.1 GB"}
+    firmware: {"archive_name": "MST2_EU_VW_PQ_P0478T_3G0919360JL.7z", "series": "04xx", "archive_size": "3.1 GB"}
     sources:
       - url: "https://mibvault.com/firmware/MST2_EU_VW_PQ_P0478T"
       - url: "https://vagupdate.com/vag-infotainment-firmware-database-vagfrmser"
       - url: "https://mibvault.com/files/MST2%20-TechniSat%20Preh/Firmware/VW_PQ/EU"
-    checked: "2026-12-16"
+    checked: "2026-12-20"
     verified: false
   - train: "MST2_EU_VW_PQ"
     kind: "P"
     number: "0480T"
     mu_version: "MU0480"
     software_part_number: "3G0919360QT"
-    firmware: {"series": "04xx", "archive_size": "3.1 GB", "latest": true}
+    firmware: {"archive_name": "MST2_EU_VW_PQ_P0480T_3G0919360QT.7z", "series": "04xx", "archive_size": "3.1 GB", "latest": true}
     sources:
       - url: "https://mibvault.com/firmware/MST2_EU_VW_PQ_P0480T"
       - url: "https://github.com/LateAlways/mibwiki-mirror/blob/main/docs/General%20information/Latest%20firmware%20version/index.md"
@@ -1166,20 +1199,20 @@ builds:
       - url: "https://vagupdate.com/vag-infotainment-firmware-database-vagfrmser"
       - url: "https://mibvault.com/files/MST2%20-TechniSat%20Preh/Firmware/VW_PQ/EU"
       - url: "https://mib-helper.com/index.php?train=MST2_EU_VW_PQ_P0480T"
-    checked: "2026-12-19"
+    checked: "2026-12-20"
     verified: false
   - train: "MST2_EU_VW_PQ"
     kind: "R"
     number: "0604T"
     mu_version: "MU0604"
-    firmware: {"series": "06xx", "archive_size": "3.1 GB", "latest": true}
+    firmware: {"archive_name": "MST2_EU_VW_PQ_R0604T.7z", "series": "06xx", "archive_size": "3.1 GB", "latest": true}
     sources:
       - url: "https://github.com/LateAlways/mibwiki-mirror/blob/main/docs/General%20information/Latest%20firmware%20version/index.md"
       - url: "https://mibultimate.com/firmware"
       - url: "https://vagupdate.com/vag-infotainment-firmware-database-vagfrmser"
       - url: "https://mibvault.com/files/MST2%20-TechniSat%20Preh/Firmware/VW_PQ/EU"
       - url: "https://mib-helper.com/index.php?train=MST2_EU_VW_PQ_R0604T"
-    checked: "2026-12-19"
+    checked: "2026-12-20"
     verified: false
   - train: "MST2_EU_VW_ZR"
     kind: "P"
@@ -1194,7 +1227,7 @@ builds:
     number: "0140T"
     mu_version: "MU0140"
     software_part_number: "3G0919360P"
-    firmware: {"series": "01xx", "archive_size": "2.9 GB", "latest": true}
+    firmware: {"archive_name": "MST2_EU_VW_ZR_P0140T_3G0919360P.7z", "series": "01xx", "archive_size": "2.9 GB", "latest": true}
     sources:
       - url: "https://mibvault.com/firmware/MST2_EU_VW_ZR_P0140T"
       - url: "https://github.com/LateAlways/mibwiki-mirror/blob/main/docs/General%20information/Latest%20firmware%20version/index.md"
@@ -1202,7 +1235,7 @@ builds:
       - url: "https://vagupdate.com/vag-infotainment-firmware-database-vagfrmser"
       - url: "https://mibvault.com/files/MST2%20-TechniSat%20Preh/Firmware/VW_ZR/EU"
       - url: "https://mib-helper.com/index.php?train=MST2_EU_VW_ZR_P0140T"
-    checked: "2026-12-19"
+    checked: "2026-12-20"
     verified: false
   - train: "MST2_EU_VW_ZR"
     kind: "P"
@@ -1218,36 +1251,36 @@ builds:
     kind: "P"
     number: "0249T"
     mu_version: "MU0249"
-    firmware: {"series": "02xx"}
+    firmware: {"archive_name": "MST2_EU_VW_ZR_P0249T_MU0249.7z", "series": "02xx"}
     sources:
       - url: "https://vagupdate.com/vag-infotainment-firmware-database-vagfrmser"
-    checked: "2026-12-16"
+    checked: "2026-12-20"
     verified: false
   - train: "MST2_EU_VW_ZR"
     kind: "P"
     number: "0252T"
     mu_version: "MU0252"
-    firmware: {"series": "02xx"}
+    firmware: {"archive_name": "MST2_EU_VW_ZR_P0252T_MU0252.7z", "series": "02xx"}
     sources:
       - url: "https://mibvault.com/firmware/MST2_EU_VW_ZR_P0252T"
       - url: "https://vagupdate.com/vag-infotainment-firmware-database-vagfrmser"
-    checked: "2026-12-16"
+    checked: "2026-12-20"
     verified: false
   - train: "MST2_EU_VW_ZR"
     kind: "P"
     number: "0253T"
     mu_version: "MU0253"
-    firmware: {"series": "02xx"}
+    firmware: {"archive_name": "MST2_EU_VW_ZR_P0253T_MU0253.7z", "series": "02xx"}
     sources:
       - url: "https://mibvault.com/firmware/MST2_EU_VW_ZR_P0253T"
       - url: "https://vagupdate.com/vag-infotainment-firmware-database-vagfrmser"
-    checked: "2026-12-16"
+    checked: "2026-12-20"
     verified: false
   - train: "MST2_EU_VW_ZR"
     kind: "P"
     number: "0254T"
     mu_version: "MU0254"
-    firmware: {"series": "02xx", "archive_size": "3.5 GB", "latest": true}
+    firmware: {"archive_name": "MST2_EU_VW_ZR_P0254T.7z", "series": "02xx", "archive_size": "3.5 GB", "latest": true}
     sources:
       - url: "https://mibvault.com/firmware/MST2_EU_VW_ZR_P0254T"
       - url: "https://github.com/LateAlways/mibwiki-mirror/blob/main/docs/General%20information/Latest%20firmware%20version/index.md"
@@ -1255,23 +1288,24 @@ builds:
       - url: "https://vagupdate.com/vag-infotainment-firmware-database-vagfrmser"
       - url: "https://mibvault.com/files/MST2%20-TechniSat%20Preh/Firmware/VW_ZR/EU"
       - url: "https://mib-helper.com/index.php?train=MST2_EU_VW_ZR_P0254T"
-    checked: "2026-12-19"
+    checked: "2026-12-20"
     verified: false
   - train: "MST2_EU_VW_ZR"
     kind: "P"
     number: "0363T"
     mu_version: "MU0363"
-    firmware: {"series": "03xx"}
+    firmware: {"archive_name": "MST2_EU_VW_ZR_P0363T_MU0363.7z", "series": "03xx"}
     sources:
       - url: "https://mibvault.com/firmware/MST2_EU_VW_ZR_P0363T"
       - url: "https://vagupdate.com/vag-infotainment-firmware-database-vagfrmser"
-    checked: "2026-12-16"
+    checked: "2026-12-20"
     verified: false
   - train: "MST2_EU_VW_ZR"
     kind: "P"
     number: "0367T"
     mu_version: "MU0367"
     firmware:
+      archive_name: "MST2_EU_VW_ZR_P0367T_MU0367.7z"
       series: "03xx"
       transitions:
         - to: "P0369T"
@@ -1284,7 +1318,7 @@ builds:
     sources:
       - url: "https://mibvault.com/firmware/MST2_EU_VW_ZR_P0367T"
       - url: "https://vagupdate.com/vag-infotainment-firmware-database-vagfrmser"
-    checked: "2026-12-16"
+    checked: "2026-12-20"
     verified: false
   - train: "MST2_EU_VW_ZR"
     kind: "P"
@@ -1300,6 +1334,7 @@ builds:
     mu_version: "MU0369"
     software_part_number: "3G0919360LN"
     firmware:
+      archive_name: "MST2_EU_VW_ZR_P0369T_3G0919360LN.7z"
       notice:
         en: "P0480T requires 04xx hardware. Standard updates cannot move this unit from 03xx to 04xx."
         uk: "Для P0480T потрібне обладнання серії 04xx. Стандартне оновлення з 03xx до 04xx неможливе."
@@ -1322,7 +1357,7 @@ builds:
       - url: "https://mibvault.com/files/MST2%20-TechniSat%20Preh/Firmware/VW_ZR/EU"
       - url: "https://mib-helper.com/index.php?train=MST2_EU_VW_ZR_P0369T"
       - url: "https://mibvault.com/guides/mib-update-refused-version-jump-intermediate-path"
-    checked: "2026-12-16"
+    checked: "2026-12-20"
     verified: false
     todo: "Ordinary updates cannot cross to P0480T."
   - train: "MST2_EU_VW_ZR"
@@ -1339,26 +1374,27 @@ builds:
     kind: "P"
     number: "0469T"
     mu_version: "MU0469"
-    firmware: {"series": "04xx"}
+    firmware: {"archive_name": "MST2_EU_VW_ZR_P0469T_MU0469.7z", "series": "04xx"}
     sources:
       - url: "https://vagupdate.com/vag-infotainment-firmware-database-vagfrmser"
-    checked: "2026-12-16"
+    checked: "2026-12-20"
     verified: false
   - train: "MST2_EU_VW_ZR"
     kind: "P"
     number: "0475T"
     mu_version: "MU0475"
-    firmware: {"series": "04xx"}
+    firmware: {"archive_name": "MST2_EU_VW_ZR_P0475T_MU0475.7z", "series": "04xx"}
     sources:
       - url: "https://mibvault.com/firmware/MST2_EU_VW_ZR_P0475T"
       - url: "https://vagupdate.com/vag-infotainment-firmware-database-vagfrmser"
-    checked: "2026-12-16"
+    checked: "2026-12-20"
     verified: false
   - train: "MST2_EU_VW_ZR"
     kind: "P"
     number: "0478T"
     mu_version: "MU0478"
     firmware:
+      archive_name: "MST2_EU_VW_ZR_P0478T_MU0478.zip"
       series: "04xx"
       transitions:
         - to: "P0480T"
@@ -1371,14 +1407,14 @@ builds:
     sources:
       - url: "https://mibvault.com/firmware/MST2_EU_VW_ZR_P0478T"
       - url: "https://vagupdate.com/vag-infotainment-firmware-database-vagfrmser"
-    checked: "2026-12-16"
+    checked: "2026-12-20"
     verified: false
   - train: "MST2_EU_VW_ZR"
     kind: "P"
     number: "0480T"
     mu_version: "MU0480"
     software_part_number: "3G0919360QQ"
-    firmware: {"series": "04xx", "archive_size": "3.9 GB", "latest": true}
+    firmware: {"archive_name": "MST2_EU_VW_ZR_P0480T_3G0919360QQ.7z", "series": "04xx", "archive_size": "3.9 GB", "latest": true}
     sources:
       - url: "https://mibvault.com/firmware/MST2_EU_VW_ZR_P0480T"
       - url: "https://github.com/LateAlways/mibwiki-mirror/blob/main/docs/General%20information/Latest%20firmware%20version/index.md"
@@ -1386,122 +1422,132 @@ builds:
       - url: "https://mibvault.com/files/MST2%20-TechniSat%20Preh/Firmware/VW_ZR/EU"
       - url: "https://www.digital-eliteboard.com/threads/mib2-app-connect-carplay-andoidauto-allgemein-freischaltung.472902/page-33"
       - url: "https://mib-helper.com/index.php?train=MST2_EU_VW_ZR_P0480T"
-    checked: "2026-12-16"
+    checked: "2026-12-20"
     verified: false
     todo: "Two similarly named 3.9 GB firmware listings. Ignore modified files."
   - train: "MST2_ROA_VW_PQ"
     kind: "P"
     number: "0252T"
     mu_version: "MU0252"
-    firmware: {"series": "02xx"}
+    firmware: {"archive_name": "MST2_RoA_VW_PQ_P0252T_MU0252.7z", "series": "02xx"}
     sources:
       - url: "https://vagupdate.com/vag-infotainment-firmware-database-vagfrmser"
-    checked: "2026-12-16"
+    checked: "2026-12-20"
     verified: false
   - train: "MST2_ROA_VW_PQ"
     kind: "P"
     number: "0253T"
     mu_version: "MU0253"
-    firmware: {"series": "02xx", "latest": true}
+    firmware: {"archive_name": "MST2_RoA_VW_PQ_P0253T_MU0253.7z", "series": "02xx", "latest": true}
     sources:
       - url: "https://mibvault.com/firmware/MST2_ROA_VW_PQ_P0253T"
       - url: "https://github.com/LateAlways/mibwiki-mirror/blob/main/docs/General%20information/Latest%20firmware%20version/index.md"
       - url: "https://mibultimate.com/firmware"
       - url: "https://vagupdate.com/vag-infotainment-firmware-database-vagfrmser"
       - url: "https://mib-helper.com/index.php?train=MST2_ROA_VW_PQ_P0253T"
-    checked: "2026-12-19"
+    checked: "2026-12-20"
     verified: false
   - train: "MST2_ROA_VW_PQ"
     kind: "P"
     number: "0363T"
     mu_version: "MU0363"
-    firmware: {"series": "03xx"}
+    firmware: {"archive_name": "MST2_RoA_VW_PQ_P0363T_MU0363.7z", "series": "03xx"}
     sources:
       - url: "https://vagupdate.com/vag-infotainment-firmware-database-vagfrmser"
-    checked: "2026-12-16"
+    checked: "2026-12-20"
     verified: false
   - train: "MST2_ROA_VW_PQ"
     kind: "P"
     number: "0367T"
     mu_version: "MU0367"
-    firmware: {"series": "03xx", "latest": true}
+    firmware: {"archive_name": "MST2_RoA_VW_PQ_P0367T_MU0367.7z", "series": "03xx", "latest": true}
     sources:
       - url: "https://mibvault.com/firmware/MST2_ROA_VW_PQ_P0367T"
       - url: "https://github.com/LateAlways/mibwiki-mirror/blob/main/docs/General%20information/Latest%20firmware%20version/index.md"
       - url: "https://mibultimate.com/firmware"
       - url: "https://vagupdate.com/vag-infotainment-firmware-database-vagfrmser"
       - url: "https://mib-helper.com/index.php?train=MST2_ROA_VW_PQ_P0367T"
-    checked: "2026-12-19"
+    checked: "2026-12-20"
     verified: false
   - train: "MST2_ROA_VW_PQ"
     kind: "P"
     number: "0475T"
     mu_version: "MU0475"
-    firmware: {"series": "04xx"}
+    firmware: {"archive_name": "MST2_RoA_VW_PQ_P0475T_MU0475.7z", "series": "04xx"}
     sources:
       - url: "https://mibvault.com/firmware/MST2_ROA_VW_PQ_P0475T"
       - url: "https://github.com/LateAlways/mibwiki-mirror/blob/main/docs/General%20information/Latest%20firmware%20version/index.md"
       - url: "https://mibultimate.com/firmware"
       - url: "https://vagupdate.com/vag-infotainment-firmware-database-vagfrmser"
-    checked: "2026-12-16"
+    checked: "2026-12-20"
     verified: false
   - train: "MST2_ROA_VW_PQ"
     kind: "P"
     number: "0478T"
     mu_version: "MU0478"
     software_part_number: "3G0919360JN"
-    firmware: {"series": "04xx"}
+    firmware: {"archive_name": "MST2_RoA_VW_PQ_P0478T_MU0478_3G0919360JN.7z", "series": "04xx"}
     sources:
       - url: "https://mibvault.com/firmware/MST2_ROA_VW_PQ_P0478T"
       - url: "https://vagupdate.com/vag-infotainment-firmware-database-vagfrmser"
-    checked: "2026-12-16"
+    checked: "2026-12-20"
     verified: false
   - train: "MST2_ROA_VW_ZR"
     kind: "P"
     number: "0254T"
     mu_version: "MU0254"
-    firmware: {"series": "02xx", "latest": true}
+    firmware: {"archive_name": "MST2_RoA_VW_ZR_P0254T.zip", "series": "02xx", "latest": true}
     sources:
       - url: "https://mibvault.com/firmware/MST2_ROA_VW_ZR_P0254T"
       - url: "https://github.com/LateAlways/mibwiki-mirror/blob/main/docs/General%20information/Latest%20firmware%20version/index.md"
       - url: "https://mibultimate.com/firmware"
       - url: "https://vagupdate.com/vag-infotainment-firmware-database-vagfrmser"
       - url: "https://mib-helper.com/index.php?train=MST2_ROA_VW_ZR_P0254T"
-    checked: "2026-12-19"
+    checked: "2026-12-20"
     verified: false
   - train: "MST2_ROA_VW_ZR"
     kind: "P"
     number: "0480T"
     mu_version: "MU0480"
     software_part_number: "3G0919360QR"
-    firmware: {"series": "04xx"}
+    firmware: {"archive_name": "MST2_RoA_VW_ZR_P0480T_MU0480_3G0919360QR.7z", "series": "04xx"}
     sources:
       - url: "https://vagupdate.com/vag-infotainment-firmware-database-vagfrmser"
-    checked: "2026-12-16"
+    checked: "2026-12-20"
     verified: false
   - train: "MST2_US_VW_PQ"
     kind: "P"
     number: "0247T"
     mu_version: "MU0247"
     firmware:
+      archive_name: "MST2_US_VW_PQ_P0247T_MU0247.7z"
       series: "02xx"
       transitions:
         - to: "P0253T"
           status: "reported"
-          reason: "Bulletin 2055729/2 depends on vehicle and PR codes."
-          sources:
-            - url: "https://static.nhtsa.gov/odi/tsbs/2019/MC-10164235-0001.pdf"
-          checked: "2026-12-16"
+          reason: "2055729/2 was superseded by 2055729/3, which changes the target MU to 0254."
+          sources: [{"url": "https://static.nhtsa.gov/odi/tsbs/2019/MC-10164235-0001.pdf"}]
+          checked: "2026-12-21"
+      notice:
+        en: "The earlier target MU0253 was superseded. VW 2055729/3 lists MU0254 for US MY2016 Beetle, Beetle Cabrio, CC, Jetta, Passat and Tiguan with PR 7UQ or I7B below 0254. Requires ODIS. Target train unspecified."
+        uk: "Попередню ціль MU0253 замінено. VW 2055729/3 вказує MU0254 для Beetle, Beetle Cabrio, CC, Jetta, Passat і Tiguan ринку США 2016 модельного року з PR 7UQ або I7B та ПЗ нижче 0254. Потрібен ODIS. Точну назву цільової прошивки не вказано."
     sources:
       - url: "https://vagupdate.com/vag-infotainment-firmware-database-vagfrmser"
-    checked: "2026-12-16"
+      - url: "https://static.nhtsa.gov/odi/tsbs/2022/MC-10209131-0001.pdf#page=2"
+    checked: "2026-12-21"
     verified: false
   - train: "MST2_US_VW_PQ"
     kind: "P"
     number: "0253T"
     mu_version: "MU0253"
     software_part_number: "3G0919360DP"
-    firmware: {"series": "02xx", "archive_size": "996 MB", "latest": true}
+    firmware:
+      archive_name: "MST2_US_VW_PQ_P0253T_MU0253.7z"
+      series: "02xx"
+      archive_size: "996 MB"
+      notice:
+        en: "The earlier target MU0253 was superseded. VW 2055729/3 lists MU0254 for US MY2016 Beetle, Beetle Cabrio, CC, Jetta, Passat and Tiguan with PR 7UQ or I7B below 0254. Requires ODIS. Target train unspecified."
+        uk: "Попередню ціль MU0253 замінено. VW 2055729/3 вказує MU0254 для Beetle, Beetle Cabrio, CC, Jetta, Passat і Tiguan ринку США 2016 модельного року з PR 7UQ або I7B та ПЗ нижче 0254. Потрібен ODIS. Точну назву цільової прошивки не вказано."
     sources:
       - url: "https://mibvault.com/firmware/MST2_US_VW_PQ_P0253T"
       - url: "https://github.com/LateAlways/mibwiki-mirror/blob/main/docs/General%20information/Latest%20firmware%20version/index.md"
@@ -1510,7 +1556,8 @@ builds:
       - url: "https://mibvault.com/files/MST2%20-TechniSat%20Preh/Firmware/VW_PQ/US"
       - url: "https://static.nhtsa.gov/odi/tsbs/2019/MC-10164235-0001.pdf"
       - url: "https://mib-helper.com/index.php?train=MST2_US_VW_PQ_P0253T"
-    checked: "2026-12-19"
+      - url: "https://static.nhtsa.gov/odi/tsbs/2022/MC-10209131-0001.pdf#page=2"
+    checked: "2026-12-21"
     verified: false
     todo: "TSB 2055729/2 applies only to the specified MY2016 US models with PR code 7UQ or I7B and software below 0253."
   - train: "MST2_US_VW_PQ"
@@ -1518,31 +1565,31 @@ builds:
     number: "0367T"
     mu_version: "MU0367"
     software_part_number: "3G0919360CL"
-    firmware: {"series": "03xx", "archive_size": "937 MB"}
+    firmware: {"archive_name": "MST2_US_VW_PQ_P0367T_MU0367.7z", "series": "03xx", "archive_size": "937 MB"}
     sources:
       - url: "https://mibvault.com/firmware/MST2_US_VW_PQ_P0367T"
       - url: "https://github.com/LateAlways/mibwiki-mirror/blob/main/docs/General%20information/Latest%20firmware%20version/index.md"
       - url: "https://mibultimate.com/firmware"
       - url: "https://vagupdate.com/vag-infotainment-firmware-database-vagfrmser"
       - url: "https://mibvault.com/files/MST2%20-TechniSat%20Preh/Firmware/VW_PQ/US"
-    checked: "2026-12-16"
+    checked: "2026-12-20"
     verified: false
   - train: "MST2_US_VW_PQ"
     kind: "P"
     number: "0368T"
     mu_version: "MU0368"
-    firmware: {"series": "03xx"}
+    firmware: {"archive_name": "MST2_US_VW_PQ_P0368T_MU0368.7z", "series": "03xx"}
     sources:
       - url: "https://mibvault.com/firmware/MST2_US_VW_PQ_P0368T"
       - url: "https://vagupdate.com/vag-infotainment-firmware-database-vagfrmser"
-    checked: "2026-12-16"
+    checked: "2026-12-20"
     verified: false
   - train: "MST2_US_VW_PQ"
     kind: "P"
     number: "0478T"
     mu_version: "MU0478"
     software_part_number: "3G0919360JP"
-    firmware: {"series": "04xx", "archive_size": "937 MB", "latest": true}
+    firmware: {"archive_name": "MST2_US_VW_PQ_P0478T_MU0478_3G0919360JP.7z", "series": "04xx", "archive_size": "937 MB", "latest": true}
     sources:
       - url: "https://mibvault.com/firmware/MST2_US_VW_PQ_P0478T"
       - url: "https://github.com/LateAlways/mibwiki-mirror/blob/main/docs/General%20information/Latest%20firmware%20version/index.md"
@@ -1550,7 +1597,7 @@ builds:
       - url: "https://vagupdate.com/vag-infotainment-firmware-database-vagfrmser"
       - url: "https://mibvault.com/files/MST2%20-TechniSat%20Preh/Firmware/VW_PQ/US"
       - url: "https://mib-helper.com/index.php?train=MST2_US_VW_PQ_P0478T"
-    checked: "2026-12-19"
+    checked: "2026-12-20"
     verified: false
   - train: "MST2_US_VW_PQ"
     kind: "R"
@@ -1564,10 +1611,10 @@ builds:
     kind: "P"
     number: "0247T"
     mu_version: "MU0247"
-    firmware: {"series": "02xx"}
+    firmware: {"archive_name": "MST2_US_VW_ZR_P0247T_MU0247.7z", "series": "02xx"}
     sources:
       - url: "https://vagupdate.com/vag-infotainment-firmware-database-vagfrmser"
-    checked: "2026-12-16"
+    checked: "2026-12-20"
     verified: false
   - train: "MST2_US_VW_ZR"
     kind: "P"
@@ -1598,22 +1645,38 @@ builds:
     kind: "P"
     number: "0367T"
     mu_version: "MU0367"
-    firmware: {"series": "03xx", "latest": true}
+    firmware: {"archive_name": "MST2_US_VW_ZR_P0367T_MU0367.7z", "series": "03xx", "latest": true}
     sources:
       - url: "https://mibvault.com/firmware/MST2_US_VW_ZR_P0367T"
       - url: "https://github.com/LateAlways/mibwiki-mirror/blob/main/docs/General%20information/Latest%20firmware%20version/index.md"
       - url: "https://mibultimate.com/firmware"
       - url: "https://vagupdate.com/vag-infotainment-firmware-database-vagfrmser"
       - url: "https://mib-helper.com/index.php?train=MST2_US_VW_ZR_P0367T"
-    checked: "2026-12-19"
+    checked: "2026-12-20"
     verified: false
   - train: "MST2_EU_VW"
     kind: "E"
     number: "0220D"
-    firmware: {"notice": {"en": "Owner observation only, 3Q0035846 MU0624. P0231D reported, P0883D blocked.", "uk": "Спостереження власника, 3Q0035846 MU0624. P0231D за звітом, P0883D заблоковано."}, "transitions": [{"to": "P0231D", "status": "reported", "reason": "One owner report, source MU and original manifest unconfirmed.", "sources": [{"url": "https://www.digital-eliteboard.com/threads/how-to-do-pdf-congo-auto-activator-sd-karte-mst2-delphi-unit-s-mst2_eu_vw_xnnnnd.517852/page-33"}], "checked": "2026-12-16"}, {"to": "P0883D", "status": "blocked", "reason": "No confirmed cross-generation route.", "sources": [{"url": "https://mib-helper.com/index.php?train=MST2_EU_VW_E0220D"}], "checked": "2026-12-16"}]}
+    firmware:
+      notice:
+        en: "An owner cites VW 2051186/2 for 3Q0035846 MU0624 to MU0633. The report omits the source train. E0220D to P0231D remains unconfirmed. P0883D is blocked."
+        uk: "Власник посилається на VW 2051186/2 для 3Q0035846 MU0624 → MU0633. Вихідну назву прошивки не наведено. Перехід E0220D → P0231D не підтверджено. P0883D заблоковано."
+      transitions:
+        - to: "P0231D"
+          status: "reported"
+          reason: "A separate owner cites the part and MU pair from 2051186/2 without naming E0220D. No confirmed stock transition."
+          sources: [{"url": "https://www.digital-eliteboard.com/threads/how-to-do-pdf-congo-auto-activator-sd-karte-mst2-delphi-unit-s-mst2_eu_vw_xnnnnd.517852/page-33"}, {"url": "https://www.motor-talk.de/forum/updates-aus-tpi-s-nicht-gemacht-t6807219.html"}]
+          checked: "2026-12-21"
+        - to: "P0883D"
+          status: "blocked"
+          reason: "No confirmed cross-generation route."
+          sources: [{"url": "https://mib-helper.com/index.php?train=MST2_EU_VW_E0220D"}]
+          checked: "2026-12-16"
     verified: false
-    sources: [{"url": "https://mib-helper.com/index.php?train=MST2_EU_VW_E0220D"}]
-    checked: "2026-12-16"
+    sources:
+      - url: "https://mib-helper.com/index.php?train=MST2_EU_VW_E0220D"
+      - url: "https://www.motor-talk.de/forum/updates-aus-tpi-s-nicht-gemacht-t6807219.html"
+    checked: "2026-12-21"
     mu_version: "MU0624"
   - train: "MST2_EU_VW"
     kind: "K"
@@ -1642,10 +1705,25 @@ builds:
   - train: "MST2_EU_VW"
     kind: "P"
     number: "0231D"
-    firmware: {"archive_size": "3.5 GB", "archive_name": "MST2_EU_VW_P0231D_MU0633_3G0919360GA.7z"}
+    firmware:
+      archive_size: "3.5 GB"
+      archive_name: "MST2_EU_VW_P0231D_MU0633_3G0919360GA.7z"
+      sha256: "f103c9c5a0e0bd46e88031af99d9b2996c3f9ff134a1d722c6615a4d9dc43532"
+      metainfo_sha256: "947c7f5b7e3313064229d7e22f655a0b6bde29ad7fc27e31e5b2de760cddefc7"
+      variants: ["17245", "17249", "17248"]
+      variant_manifests:
+        "17245": "598e4dda06f6e1b6984036ae5fca159d220257926f2b7bda888ec75ea4ac370c"
+        "17249": "19c1f083609fd1169190225c1249d1ff4a54d744d48a87f65f82bd67c3a72773"
+        "17248": "f9fbe35a5d478a68d0312e5e713a338d35089ffae9284303586db2e9587b76ae"
+      notice:
+        en: "Delphi P0231D MU0633 has separate firmware manifests for STD2Nav (17245), STD2Plus (17249) and STD2 (17248). None lists starting trains. The Bluetooth entry does not establish an update sequence."
+        uk: "Delphi P0231D MU0633 містить окремі маніфести для STD2Nav (17245), STD2Plus (17249) та STD2 (17248). Жоден не перелічує початкові версії. Запис Bluetooth не визначає порядок оновлення."
     verified: false
-    sources: [{"url": "https://mibvault.com/files/MST2%20-%20DELPHI/Firmware/VW/EU"}, {"url": "https://mibvault.com/firmware/MST2_EU_VW_P0231D"}]
-    checked: "2026-12-16"
+    sources:
+      - url: "https://mibvault.com/files/MST2%20-%20DELPHI/Firmware/VW/EU"
+      - url: "https://mibvault.com/firmware/MST2_EU_VW_P0231D"
+      - url: "https://mib-helper.com/index.php?train=MST2_EU_VW_P0231D"
+    checked: "2026-12-21"
     mu_version: "MU0633"
   - train: "MST2_EU_VW"
     kind: "P"
@@ -1793,18 +1871,24 @@ builds:
   - train: "MST2_US_VW"
     kind: "P"
     number: "0123D"
-    firmware: {}
+    firmware:
+      notice:
+        en: "VW 2072698/1 specifies MU0524 for US MY2020 Arteon, Atlas, Atlas Cross Sport, Golf, Jetta and Tiguan with PR I8F below 0524. Requires USB and ODIS. Target train unspecified."
+        uk: "VW 2072698/1 вказує MU0524 для Arteon, Atlas, Atlas Cross Sport, Golf, Jetta та Tiguan ринку США 2020 модельного року з PR I8F та ПЗ нижче 0524. Потрібні USB та ODIS. Точну назву цільової прошивки не вказано."
     verified: false
-    sources: [{"url": "https://mibultimate.com/firmware"}]
-    checked: "2026-12-16"
+    sources:
+      - url: "https://mibultimate.com/firmware"
+      - url: "https://static.nhtsa.gov/odi/tsbs/2024/MC-10249417-0001.pdf#page=2"
+    checked: "2026-12-21"
     mu_version: "MU0523"
   - train: "MST2_US_VW"
     kind: "P"
     number: "0504D"
-    firmware: {}
+    firmware:
+      archive_name: "MST2_US_VW_P0504D_0613_MU0613.7z"
     verified: false
-    sources: [{"url": "https://mibultimate.com/firmware"}]
-    checked: "2026-12-16"
+    sources: [{"url": "https://vagupdate.com/vag-infotainment-firmware-database-vagfrmser"}, {"url": "https://mibultimate.com/firmware"}]
+    checked: "2026-12-20"
     mu_version: "MU0613"
   - train: "MST2_US_VW"
     kind: "P"
@@ -1817,18 +1901,32 @@ builds:
   - train: "MST2_US_VW"
     kind: "P"
     number: "0879D"
-    firmware: {"archive_size": "1.1 GB", "archive_name": "MST2_US_VW_P0879D_MU0879.7z"}
+    firmware:
+      archive_size: "1.1 GB"
+      archive_name: "MST2_US_VW_P0879D_MU0879.7z"
+      notice:
+        en: "VW 2056716/6 lists MU0883 for MU0842, 0867, 0870, 0876, 0879 or 0890. US MY2018-19 Atlas, Golf, Golf R, GTI, SportWagen, Tiguan LWB or MY2019 Arteon and Jetta with PR I8F. Requires ODIS. No exact target train."
+        uk: "VW 2056716/6 вказує MU0883 для MU0842, 0867, 0870, 0876, 0879 або 0890. США, Atlas, Golf, Golf R, GTI, SportWagen, Tiguan LWB 2018-2019 або Arteon і Jetta 2019 модельного року з PR I8F. Потрібен ODIS. Точну назву цільової прошивки не вказано."
     verified: false
-    sources: [{"url": "https://mibvault.com/files/MST2%20-%20DELPHI/Firmware/VW/US"}]
-    checked: "2026-12-16"
+    sources:
+      - url: "https://mibvault.com/files/MST2%20-%20DELPHI/Firmware/VW/US"
+      - url: "https://static.nhtsa.gov/odi/tsbs/2023/MC-10236363-0001.pdf#page=3"
+    checked: "2026-12-21"
     mu_version: "MU0879"
   - train: "MST2_US_VW"
     kind: "P"
     number: "9120D"
-    firmware: {}
+    firmware:
+      archive_name: "MST2_US_VW_P9120D_MU0842.7z"
+      notice:
+        en: "VW 2056716/6 lists MU0883 for MU0842, 0867, 0870, 0876, 0879 or 0890. US MY2018-19 Atlas, Golf, Golf R, GTI, SportWagen, Tiguan LWB or MY2019 Arteon and Jetta with PR I8F. Requires ODIS. No exact target train."
+        uk: "VW 2056716/6 вказує MU0883 для MU0842, 0867, 0870, 0876, 0879 або 0890. США, Atlas, Golf, Golf R, GTI, SportWagen, Tiguan LWB 2018-2019 або Arteon і Jetta 2019 модельного року з PR I8F. Потрібен ODIS. Точну назву цільової прошивки не вказано."
     verified: false
-    sources: [{"url": "https://mibultimate.com/firmware"}]
-    checked: "2026-12-16"
+    sources:
+      - url: "https://vagupdate.com/vag-infotainment-firmware-database-vagfrmser"
+      - url: "https://mibultimate.com/firmware"
+      - url: "https://static.nhtsa.gov/odi/tsbs/2023/MC-10236363-0001.pdf#page=3"
+    checked: "2026-12-21"
     mu_version: "MU0842"
   - train: "MST2_EU_AU"
     kind: "K"
@@ -1857,10 +1955,11 @@ builds:
   - train: "MST2_CN_VW"
     kind: "P"
     number: "0873D"
+    mu_version: "MU0873"
     firmware: {"archive_name": "MST2_CN_VW_P0873D.7z"}
     verified: false
-    sources: [{"url": "https://mibvault.com/files/MST2%20-%20DELPHI/Firmware/VW/CN"}]
-    checked: "2026-12-16"
+    sources: [{"url": "https://vagupdate.com/vag-infotainment-firmware-database-vagfrmser"}, {"url": "https://mibvault.com/files/MST2%20-%20DELPHI/Firmware/VW/CN"}]
+    checked: "2026-12-20"
   - train: "MST2_CN2_VW"
     kind: "P"
     number: "0972D"
@@ -1871,18 +1970,32 @@ builds:
   - train: "MST2_US_VW"
     kind: "P"
     number: "0867D"
-    firmware: {"archive_size": "1.1 GB", "archive_name": "MST2_US_VW_P0867D_MU0867.7z"}
+    firmware:
+      archive_size: "1.1 GB"
+      archive_name: "MST2_US_VW_P0867D_MU0867.7z"
+      notice:
+        en: "VW 2056716/6 lists MU0883 for MU0842, 0867, 0870, 0876, 0879 or 0890. US MY2018-19 Atlas, Golf, Golf R, GTI, SportWagen, Tiguan LWB or MY2019 Arteon and Jetta with PR I8F. Requires ODIS. No exact target train."
+        uk: "VW 2056716/6 вказує MU0883 для MU0842, 0867, 0870, 0876, 0879 або 0890. США, Atlas, Golf, Golf R, GTI, SportWagen, Tiguan LWB 2018-2019 або Arteon і Jetta 2019 модельного року з PR I8F. Потрібен ODIS. Точну назву цільової прошивки не вказано."
     verified: false
-    sources: [{"url": "https://mibvault.com/files/MST2%20-%20DELPHI/Firmware/VW/US"}]
-    checked: "2026-12-16"
+    sources:
+      - url: "https://mibvault.com/files/MST2%20-%20DELPHI/Firmware/VW/US"
+      - url: "https://static.nhtsa.gov/odi/tsbs/2023/MC-10236363-0001.pdf#page=3"
+    checked: "2026-12-21"
     mu_version: "MU0867"
   - train: "MST2_US_VW"
     kind: "P"
     number: "0870D"
-    firmware: {"archive_size": "1.1 GB", "archive_name": "MST2_US_VW_P0870D_MU0870.7z"}
+    firmware:
+      archive_size: "1.1 GB"
+      archive_name: "MST2_US_VW_P0870D_MU0870.7z"
+      notice:
+        en: "VW 2056716/6 lists MU0883 for MU0842, 0867, 0870, 0876, 0879 or 0890. US MY2018-19 Atlas, Golf, Golf R, GTI, SportWagen, Tiguan LWB or MY2019 Arteon and Jetta with PR I8F. Requires ODIS. No exact target train."
+        uk: "VW 2056716/6 вказує MU0883 для MU0842, 0867, 0870, 0876, 0879 або 0890. США, Atlas, Golf, Golf R, GTI, SportWagen, Tiguan LWB 2018-2019 або Arteon і Jetta 2019 модельного року з PR I8F. Потрібен ODIS. Точну назву цільової прошивки не вказано."
     verified: false
-    sources: [{"url": "https://mibvault.com/files/MST2%20-%20DELPHI/Firmware/VW/US"}]
-    checked: "2026-12-16"
+    sources:
+      - url: "https://mibvault.com/files/MST2%20-%20DELPHI/Firmware/VW/US"
+      - url: "https://static.nhtsa.gov/odi/tsbs/2023/MC-10236363-0001.pdf#page=3"
+    checked: "2026-12-21"
     mu_version: "MU0870"
   - train: "MST2_US_VW"
     kind: "P"
@@ -1892,3 +2005,495 @@ builds:
     sources: [{"url": "https://mibvault.com/files/MST2%20-%20DELPHI/Firmware/VW/US"}]
     checked: "2026-12-16"
     mu_version: "MU0883"
+  - train: "MST2_CN_VW_ZR"
+    kind: "P"
+    number: "0472T"
+    firmware: {"series": "04xx"}
+    sources:
+      - url: "https://githubhelp.com/olli991/mib-std2-pq-zr-toolbox/issues/718"
+    checked: "2026-12-20"
+    verified: false
+  - train: "MST2_EU_VW_PQ"
+    kind: "P"
+    number: "0240T"
+    firmware: {"series": "02xx"}
+    sources:
+      - url: "https://github.com/olli991/mib-std2-pq-zr-toolbox/discussions/428"
+    checked: "2026-12-20"
+    verified: false
+  - train: "MST2_EU_VW_PQ"
+    kind: "P"
+    number: "0351T"
+    mu_version: "MU0351"
+    firmware: {"series": "03xx"}
+    sources:
+      - url: "https://www.digital-eliteboard.com/threads/mib2-app-connect-carplay-andoidauto-allgemein-freischaltung.472902/page-16"
+      - url: "https://github.com/olli991/mib-std2-pq-zr-toolbox/issues/389"
+    checked: "2026-12-20"
+    verified: false
+  - train: "MST2_EU_VW_PQ"
+    kind: "P"
+    number: "0356T"
+    mu_version: "MU0356"
+    firmware: {"series": "03xx"}
+    sources:
+      - url: "https://www.digital-eliteboard.com/threads/mib2-mst2-pq-preh-technisat-alles-richtig-freischalten.494459/page-36"
+      - url: "https://github.com/olli991/mib-std2-pq-zr-toolbox/issues/591"
+      - url: "https://blackmobile.pl/nawigacje/volkswagen"
+    checked: "2026-12-20"
+    verified: false
+  - train: "MST2_EU_VW_PQ"
+    kind: "P"
+    number: "0449T"
+    mu_version: "MU0449"
+    firmware: {"series": "04xx"}
+    sources:
+      - url: "https://www.digital-eliteboard.com/threads/how-to-mib2-std-zr-pq-preh-technisat-firmwareupdate-patch-mst2_eu_xx_pq-zr_xnnnnt.508511/page-96"
+      - url: "https://blackmobile.pl/nawigacje/volkswagen"
+    checked: "2026-12-20"
+    verified: false
+  - train: "MST2_EU_VW_PQ"
+    kind: "P"
+    number: "0472T"
+    mu_version: "MU0472"
+    firmware: {"series": "04xx"}
+    sources:
+      - url: "https://github.com/olli991/mib-std2-pq-zr-toolbox/issues/712"
+    checked: "2026-12-20"
+    verified: false
+  - train: "MST2_EU_VW_ZR"
+    kind: "P"
+    number: "0138T"
+    mu_version: "MU0138"
+    firmware: {"series": "01xx"}
+    sources:
+      - url: "https://uk-polos.net/viewtopic.php?t=68078"
+      - url: "https://www.motor-talk.de/forum/discover-media-auf-pro-umruesten-t7499694.html"
+      - url: "https://blackmobile.pl/nawigacje/volkswagen"
+    checked: "2026-12-20"
+    verified: false
+  - train: "MST2_EU_VW_ZR"
+    kind: "P"
+    number: "0241T"
+    mu_version: "MU0241"
+    firmware: {"series": "02xx"}
+    sources:
+      - url: "https://www.motor-talk.de/forum/discover-media-mit-personal-poi-t5015187.html?page=2"
+      - url: "https://www.digital-eliteboard.com/threads/how-to-mib2-std-zr-pq-preh-technisat-firmwareupdate-patch-mst2_eu_xx_pq-zr_xnnnnt.508511/page-169"
+    checked: "2026-12-20"
+    verified: false
+  - train: "MST2_EU_VW_ZR"
+    kind: "P"
+    number: "0356T"
+    mu_version: "MU0356"
+    firmware: {"series": "03xx"}
+    sources:
+      - url: "https://www.digital-eliteboard.com/threads/passat-b8-mib2-std2-zr-technisat-nachruesten.523034/"
+      - url: "https://www.digital-eliteboard.com/threads/mib2-mst2-zr-preh-technisat-alles-richtig-freischalten.494360/page-105"
+    checked: "2026-12-20"
+    verified: false
+  - train: "MST2_EU_VW_ZR"
+    kind: "P"
+    number: "0359T"
+    mu_version: "MU0359"
+    firmware: {"series": "03xx"}
+    sources:
+      - url: "https://www.digital-eliteboard.com/threads/discover-mib-mst2-preh-technisat-zr-pq-update-und-freischaltung-der-head-unit-per-sd-karte.436018/page-34"
+    checked: "2026-12-20"
+    verified: false
+  - train: "MST2_EU_VW_ZR"
+    kind: "P"
+    number: "0361T"
+    firmware: {"series": "03xx"}
+    sources:
+      - url: "https://github.com/olli991/mib-std2-pq-zr-toolbox/issues/651"
+      - url: "https://www.digital-eliteboard.com/threads/mib2-mst2-zr-preh-technisat-alles-richtig-freischalten.494360/page-44"
+    checked: "2026-12-20"
+    verified: false
+  - train: "MST2_EU_VW_ZR"
+    kind: "P"
+    number: "0468T"
+    mu_version: "MU0468"
+    firmware: {"series": "04xx"}
+    sources:
+      - url: "https://github.com/olli991/mib-std2-pq-zr-toolbox/issues/695"
+      - url: "https://github.com/jilleb/mib2-toolbox/issues/1"
+    checked: "2026-12-20"
+    verified: false
+  - train: "MST2_EU_VW_ZR"
+    kind: "P"
+    number: "0472T"
+    mu_version: "MU0472"
+    firmware: {"series": "04xx"}
+    sources:
+      - url: "https://www.digital-eliteboard.com/threads/how-to-mib2-std-zr-pq-preh-technisat-firmwareupdate-patch-mst2_eu_xx_pq-zr_xnnnnt.508511/page-314"
+    checked: "2026-12-20"
+    verified: false
+  - train: "MST2_ROA_VW_PQ"
+    kind: "P"
+    number: "0359T"
+    firmware: {"series": "03xx"}
+    sources:
+      - url: "https://www.t6forum.com/threads/vw-mib2-pq-composition-media-car-images-for-driving-school-mode-drive-data-pdc.38357/"
+    checked: "2026-12-20"
+    verified: false
+  - train: "MST2_US_VW_PQ"
+    kind: "P"
+    number: "0241T"
+    mu_version: "MU0241"
+    firmware:
+      series: "02xx"
+      notice:
+        en: "Historical example in VW 2042343 for MU0241 to MU0245. VW 2055729/3 lists MU0254 for US MY2016 Beetle, Beetle Cabrio, CC, Jetta, Passat and Tiguan with PR 7UQ or I7B below 0254. Requires ODIS. Target train unspecified."
+        uk: "Історичний приклад у VW 2042343 для MU0241 → MU0245. VW 2055729/3 вказує MU0254 для Beetle, Beetle Cabrio, CC, Jetta, Passat і Tiguan ринку США 2016 модельного року з PR 7UQ або I7B та ПЗ нижче 0254. Потрібен ODIS. Точну назву цільової прошивки не вказано."
+      transitions:
+        - to: "P0245T"
+          status: "service"
+          reason: "Historical example in VW 2042343 for MU0241 to MU0245. VW 2055729/3 lists MU0254 for US MY2016 Beetle, Beetle Cabrio, CC, Jetta, Passat and Tiguan with PR 7UQ or I7B below 0254. Requires ODIS. Target train unspecified."
+          sources: [{"url": "https://static.nhtsa.gov/odi/tsbs/2015/MC-10122152-9999.pdf#page=3"}, {"url": "https://static.nhtsa.gov/odi/tsbs/2022/MC-10209131-0001.pdf#page=2"}]
+          checked: "2026-12-21"
+    sources:
+      - url: "https://static.nhtsa.gov/odi/tsbs/2015/MC-10122158-9999.pdf#page=3"
+      - url: "https://static.nhtsa.gov/odi/tsbs/2015/MC-10122152-9999.pdf#page=3"
+      - url: "https://static.nhtsa.gov/odi/tsbs/2022/MC-10209131-0001.pdf#page=2"
+    checked: "2026-12-21"
+    verified: false
+  - train: "MST2_US_VW_PQ"
+    kind: "P"
+    number: "0245T"
+    mu_version: "MU0245"
+    firmware:
+      series: "02xx"
+      notice:
+        en: "VW 2055729/3 lists MU0254 for US MY2016 Beetle, Beetle Cabrio, CC, Jetta, Passat and Tiguan with PR 7UQ or I7B below 0254. Requires ODIS. Target train unspecified."
+        uk: "VW 2055729/3 вказує MU0254 для Beetle, Beetle Cabrio, CC, Jetta, Passat і Tiguan ринку США 2016 модельного року з PR 7UQ або I7B та ПЗ нижче 0254. Потрібен ODIS. Точну назву цільової прошивки не вказано."
+    sources:
+      - url: "https://static.nhtsa.gov/odi/tsbs/2015/MC-10122158-9999.pdf#page=3"
+      - url: "https://static.nhtsa.gov/odi/tsbs/2022/MC-10209131-0001.pdf#page=2"
+    checked: "2026-12-21"
+    verified: false
+  - train: "MST2_US_VW_PQ"
+    kind: "P"
+    number: "0254T"
+    firmware: {"series": "02xx"}
+    sources:
+      - url: "https://github.com/olli991/mib-std2-pq-zr-toolbox/issues/617"
+      - url: "https://blackmobile.pl/artykuly/vag-mib2-technisat"
+    checked: "2026-12-20"
+    verified: false
+  - train: "MST2_US_VW_PQ"
+    kind: "P"
+    number: "0357T"
+    firmware: {"series": "03xx"}
+    sources:
+      - url: "https://www.digital-eliteboard.com/threads/neu-how-to-mib2-technisat-pq-00-00-uhrzeit-fix-video-seat-0478t-vw-0480t-skoda-03xxt-update.542439/page-40"
+    checked: "2026-12-20"
+    verified: false
+  - train: "MST2_US_VW_PQ"
+    kind: "P"
+    number: "0359T"
+    firmware: {"series": "03xx"}
+    sources:
+      - url: "https://mobilis.freemyip.com/forum/38-824-7"
+    checked: "2026-12-20"
+    verified: false
+  - train: "MST2_US_VW_ZR"
+    kind: "P"
+    number: "0241T"
+    firmware:
+      series: "02xx"
+      notice:
+        en: "VW 2042718 shows MU0241 and target ZR P0245T for US MY2016 Golf, GTI and Golf SportWagen with PR 7UF or Golf R and eGolf excluding 7UG. Source train unspecified."
+        uk: "VW 2042718 показує MU0241 і ціль ZR P0245T для Golf, GTI та Golf SportWagen ринку США 2016 модельного року з PR 7UF або Golf R та eGolf, крім 7UG. Вихідну назву прошивки не вказано."
+    sources:
+      - url: "https://driver.top/blog/723117/"
+      - url: "https://static.nhtsa.gov/odi/tsbs/2015/MC-10133283-9999.pdf#page=3"
+    checked: "2026-12-21"
+    verified: false
+  - train: "MST2_US_VW_ZR"
+    kind: "P"
+    number: "0245T"
+    mu_version: "MU0245"
+    firmware: {"series": "02xx"}
+    sources:
+      - url: "https://static.nhtsa.gov/odi/tsbs/2015/MC-10133283-9999.pdf#page=3"
+      - url: "https://blackmobile.pl/nawigacje/volkswagen"
+    checked: "2026-12-20"
+    verified: false
+  - train: "MST2_EU_VW"
+    kind: "K"
+    number: "0640D"
+    mu_version: "MU0762"
+    firmware: {"archive_name": "MST2_EU_VW_K0640D_MU0762.7z"}
+    sources:
+      - url: "https://vagupdate.com/vag-infotainment-firmware-database-vagfrmser"
+      - url: "https://blackmobile.pl/nawigacje/volkswagen"
+    checked: "2026-12-20"
+    verified: false
+  - train: "MST2_EU_VW"
+    kind: "P"
+    number: "0213D"
+    mu_version: "MU0611"
+    firmware: {}
+    sources:
+      - url: "https://blackmobile.pl/nawigacje/volkswagen"
+      - url: "https://mibvault.com/firmware"
+    checked: "2026-12-20"
+    verified: false
+  - train: "MST2_EU_VW"
+    kind: "P"
+    number: "0215D"
+    mu_version: "MU0616"
+    firmware: {}
+    sources:
+      - url: "https://blackmobile.pl/nawigacje/volkswagen"
+    checked: "2026-12-20"
+    verified: false
+  - train: "MST2_EU_VW"
+    kind: "P"
+    number: "0216D"
+    mu_version: "MU0617"
+    firmware: {}
+    sources:
+      - url: "https://www.vwroc.com/forums/topic/11354-app-connect-activation-released-in-germany/page/4/"
+      - url: "https://blackmobile.pl/nawigacje/volkswagen"
+    checked: "2026-12-20"
+    verified: false
+  - train: "MST2_EU_VW"
+    kind: "P"
+    number: "0218D"
+    mu_version: "MU0622"
+    firmware: {}
+    sources:
+      - url: "https://www.vwroc.com/forums/topic/11354-app-connect-activation-released-in-germany/page/4/"
+      - url: "https://blackmobile.pl/nawigacje/volkswagen"
+    checked: "2026-12-20"
+    verified: false
+  - train: "MST2_EU_VW"
+    kind: "P"
+    number: "0225D"
+    mu_version: "MU0627"
+    firmware: {}
+    sources:
+      - url: "https://www.skodacommunity.de/threads/skoda-octavia-3-mib2-firmware-update.148447/"
+      - url: "https://www.reddit.com/r/vwgolf/comments/1lpipx2/"
+      - url: "https://mibvault.com/firmware"
+    checked: "2026-12-20"
+    verified: false
+  - train: "MST2_EU_VW"
+    kind: "P"
+    number: "0229D"
+    mu_version: "MU0631"
+    firmware: {}
+    sources:
+      - url: "https://blackmobile.pl/nawigacje/volkswagen"
+    checked: "2026-12-20"
+    verified: false
+  - train: "MST2_EU_VW"
+    kind: "P"
+    number: "0620D"
+    mu_version: "MU0744"
+    firmware: {}
+    sources:
+      - url: "https://www.digital-eliteboard.com/threads/probleme-fehler-sonstiges-discover.495638/page-2"
+      - url: "https://blackmobile.pl/nawigacje/volkswagen"
+    checked: "2026-12-20"
+    verified: false
+  - train: "MST2_EU_VW"
+    kind: "P"
+    number: "0628D"
+    mu_version: "MU0751"
+    firmware: {}
+    sources:
+      - url: "https://www.digital-eliteboard.com/threads/how-to-do-pdf-congo-auto-activator-sd-karte-mst2-delphi-unit-s-mst2_eu_vw_xnnnnd.517852/page-24"
+      - url: "https://blackmobile.pl/nawigacje/volkswagen"
+    checked: "2026-12-20"
+    verified: false
+  - train: "MST2_EU_VW"
+    kind: "P"
+    number: "0890D"
+    mu_version: "MU0890"
+    firmware: {}
+    sources:
+      - url: "https://github.com/1mikew/mst2-altscreen-carplay/issues/5"
+      - url: "https://blackmobile.pl/nawigacje/volkswagen"
+    checked: "2026-12-20"
+    verified: false
+  - train: "MST2_US_VW"
+    kind: "K"
+    number: "0642D"
+    firmware: {"archive_name": "MST2_US_VW_K0642D_3G0919360KH.7z"}
+    sources:
+      - url: "https://vagupdate.com/vag-infotainment-firmware-database-vagfrmser"
+    checked: "2026-12-20"
+    verified: false
+  - train: "MST2_US_VW"
+    kind: "P"
+    number: "0120D"
+    mu_version: "MU0520"
+    firmware:
+      archive_name: "MST2_US_VW_P0120D_MU0520.7z"
+      notice:
+        en: "VW 2072698/1 specifies MU0524 for US MY2020 Arteon, Atlas, Atlas Cross Sport, Golf, Jetta and Tiguan with PR I8F below 0524. Requires USB and ODIS. Target train unspecified."
+        uk: "VW 2072698/1 вказує MU0524 для Arteon, Atlas, Atlas Cross Sport, Golf, Jetta та Tiguan ринку США 2020 модельного року з PR I8F та ПЗ нижче 0524. Потрібні USB та ODIS. Точну назву цільової прошивки не вказано."
+    sources:
+      - url: "https://vagupdate.com/vag-infotainment-firmware-database-vagfrmser"
+      - url: "https://blackmobile.pl/nawigacje/volkswagen"
+      - url: "https://static.nhtsa.gov/odi/tsbs/2024/MC-10249417-0001.pdf#page=2"
+    checked: "2026-12-21"
+    verified: false
+  - train: "MST2_US_VW"
+    kind: "P"
+    number: "0124D"
+    mu_version: "MU0524"
+    firmware: {"archive_name": "MST2_US_VW_P0124D_MU0524_3G0919360TC.7z"}
+    sources:
+      - url: "https://vagupdate.com/vag-infotainment-firmware-database-vagfrmser"
+    checked: "2026-12-20"
+    verified: false
+  - train: "MST2_US_VW"
+    kind: "P"
+    number: "0216D"
+    mu_version: "MU0597"
+    firmware:
+      notice:
+        en: "VW 2042467 illustrates P0216D MU0597 to P0504D MU0613. US MY2016 Golf, GTI or SportWagen with Composition Media, PR 7Q0 and software below 0613. Requires ODIS configuration."
+        uk: "VW 2042467 показує приклад P0216D MU0597 → P0504D MU0613. Для Golf, GTI або SportWagen ринку США 2016 модельного року з Composition Media, PR 7Q0 та ПЗ нижче 0613. Потрібне налаштування через ODIS."
+      transitions:
+        - to: "P0504D"
+          status: "service"
+          reason: "VW 2042467 illustrates P0216D MU0597 to P0504D MU0613. US MY2016 Golf, GTI or SportWagen with Composition Media, PR 7Q0 and software below 0613. Requires ODIS configuration."
+          sources: [{"url": "https://static.nhtsa.gov/odi/tsbs/2015/MC-10122159-9999.pdf#page=4"}]
+          checked: "2026-12-21"
+    sources:
+      - url: "https://static.nhtsa.gov/odi/tsbs/2015/MC-10122159-9999.pdf#page=4"
+      - url: "https://blackmobile.pl/nawigacje/volkswagen"
+    checked: "2026-12-21"
+    verified: false
+  - train: "MST2_US_VW"
+    kind: "P"
+    number: "0628D"
+    mu_version: "MU0751"
+    firmware:
+      notice:
+        en: "VW campaign 91Q1 covered MU0751, 0752 or 0753 to P0633D MU0755 for eligible US and Canadian MY2017 Golf, GTI, SportWagen and Alltrack. Required an open VIN in Elsa and dealer diagnostics. Expired 31 Dec 2020."
+        uk: "Кампанія VW 91Q1 передбачала MU0751, 0752 або 0753 → P0633D MU0755 для окремих Golf, GTI, SportWagen і Alltrack 2017 модельного року у США та Канаді. Вимагала відкритої кампанії за VIN в Elsa та дилерської діагностики. Завершилася 31.12.2020."
+      transitions:
+        - to: "P0633D"
+          status: "service"
+          reason: "VW campaign 91Q1 covered MU0751, 0752 or 0753 to P0633D MU0755 for eligible US and Canadian MY2017 Golf, GTI, SportWagen and Alltrack. Required an open VIN in Elsa and dealer diagnostics. Expired 31 Dec 2020."
+          sources: [{"url": "https://static.nhtsa.gov/odi/tsbs/2017/MC-10157285-9999.pdf#page=8"}, {"url": "https://static.nhtsa.gov/odi/tsbs/2017/MC-10128058-9999.pdf#page=8"}]
+          checked: "2026-12-21"
+    sources:
+      - url: "https://static.nhtsa.gov/odi/tsbs/2017/MC-10128058-9999.pdf#page=8"
+      - url: "https://static.nhtsa.gov/odi/tsbs/2017/MC-10157285-9999.pdf#page=8"
+    checked: "2026-12-21"
+    verified: false
+  - train: "MST2_US_VW"
+    kind: "P"
+    number: "0631D"
+    mu_version: "MU0753"
+    firmware:
+      archive_name: "MST2_US_VW_P0631D_0753_MU0753.7z"
+      notice:
+        en: "VW campaign 91Q1 covered MU0751, 0752 or 0753 to P0633D MU0755 for eligible US and Canadian MY2017 Golf, GTI, SportWagen and Alltrack. Required an open VIN in Elsa and dealer diagnostics. Expired 31 Dec 2020."
+        uk: "Кампанія VW 91Q1 передбачала MU0751, 0752 або 0753 → P0633D MU0755 для окремих Golf, GTI, SportWagen і Alltrack 2017 модельного року у США та Канаді. Вимагала відкритої кампанії за VIN в Elsa та дилерської діагностики. Завершилася 31.12.2020."
+      transitions:
+        - to: "P0633D"
+          status: "service"
+          reason: "VW campaign 91Q1 covered MU0751, 0752 or 0753 to P0633D MU0755 for eligible US and Canadian MY2017 Golf, GTI, SportWagen and Alltrack. Required an open VIN in Elsa and dealer diagnostics. Expired 31 Dec 2020."
+          sources: [{"url": "https://static.nhtsa.gov/odi/tsbs/2017/MC-10157285-9999.pdf#page=8"}, {"url": "https://static.nhtsa.gov/odi/tsbs/2017/MC-10128058-9999.pdf#page=8"}]
+          checked: "2026-12-21"
+    sources:
+      - url: "https://static.nhtsa.gov/odi/tsbs/2017/MC-10128062-9999.pdf#page=6"
+      - url: "https://vagupdate.com/vag-infotainment-firmware-database-vagfrmser"
+      - url: "https://static.nhtsa.gov/odi/tsbs/2017/MC-10157285-9999.pdf#page=8"
+      - url: "https://static.nhtsa.gov/odi/tsbs/2017/MC-10128058-9999.pdf#page=8"
+    checked: "2026-12-21"
+    verified: false
+  - train: "MST2_US_VW"
+    kind: "P"
+    number: "0633D"
+    mu_version: "MU0755"
+    firmware:
+      archive_name: "MST2_US_VW_P0633D_MU0755.7z"
+      notice:
+        en: "VW 2056014/4 specifies MU0757 for US MY2017-2018 Atlas, Golf, GTI, Golf R, SportWagen and Tiguan LWB with PR I8F and software below 0757. Requires ODIS. Target train unspecified."
+        uk: "VW 2056014/4 вказує MU0757 для Atlas, Golf, GTI, Golf R, SportWagen і Tiguan LWB ринку США 2017-2018 модельних років з PR I8F та ПЗ нижче 0757. Потрібен ODIS. Точну назву цільової прошивки не вказано."
+    sources:
+      - url: "https://static.nhtsa.gov/odi/tsbs/2021/MC-10197677-0001.pdf#page=2"
+      - url: "https://static.nhtsa.gov/odi/tsbs/2017/MC-10157285-9999.pdf#page=8"
+      - url: "https://static.nhtsa.gov/odi/tsbs/2020/MC-10175358-0001.pdf#page=4"
+      - url: "https://vagupdate.com/vag-infotainment-firmware-database-vagfrmser"
+    checked: "2026-12-21"
+    verified: false
+  - train: "MST2_US_VW"
+    kind: "P"
+    number: "0890D"
+    mu_version: "MU0890"
+    firmware:
+      notice:
+        en: "VW 2056716/6 lists MU0883 for MU0842, 0867, 0870, 0876, 0879 or 0890. US MY2018-19 Atlas, Golf, Golf R, GTI, SportWagen, Tiguan LWB or MY2019 Arteon and Jetta with PR I8F. Requires ODIS. No exact target train."
+        uk: "VW 2056716/6 вказує MU0883 для MU0842, 0867, 0870, 0876, 0879 або 0890. США, Atlas, Golf, Golf R, GTI, SportWagen, Tiguan LWB 2018-2019 або Arteon і Jetta 2019 модельного року з PR I8F. Потрібен ODIS. Точну назву цільової прошивки не вказано."
+    sources:
+      - url: "https://www.myvwegolf.com/threads/what-software-version-is-in-your-2019-e-golf-se.16371/"
+      - url: "https://mibvault.com/firmware"
+      - url: "https://static.nhtsa.gov/odi/tsbs/2023/MC-10236363-0001.pdf#page=3"
+    checked: "2026-12-21"
+    verified: false
+  - train: "CNS2_CN_VW"
+    kind: "P"
+    number: "0044D"
+    mu_version: "MU0143"
+    sources:
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+    checked: "2026-12-20"
+    verified: false
+  - train: "CNS2_CN_VW"
+    kind: "P"
+    number: "0070D"
+    mu_version: "MU0147"
+    sources:
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+    checked: "2026-12-20"
+    verified: false
+  - train: "CNS2_CN_VW"
+    kind: "P"
+    number: "0088D"
+    mu_version: "MU0227"
+    sources:
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+    checked: "2026-12-20"
+    verified: false
+  - train: "CNS2_CN_VW"
+    kind: "P"
+    number: "0092D"
+    sources:
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+    checked: "2026-12-20"
+    verified: false
+  - train: "CNS2_CN_VW"
+    kind: "P"
+    number: "0095D"
+    mu_version: "MU0332"
+    sources:
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+    checked: "2026-12-20"
+    verified: false
+  - train: "CNS2_CN_VW"
+    kind: "P"
+    number: "0100D"
+    mu_version: "MU0435"
+    sources:
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+    checked: "2026-12-20"
+    verified: false
+  - train: "CNS2_CN_VW"
+    kind: "P"
+    number: "0101D"
+    mu_version: "MU0436"
+    sources:
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+      - url: "https://vagupdate.com/vag-infotainment-firmware-database-vagfrmser"
+    checked: "2026-12-20"
+    verified: false

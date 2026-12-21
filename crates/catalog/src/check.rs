@@ -298,6 +298,30 @@ impl<'a> Checker<'a> {
                 if let Some(text) = &info.notice {
                     self.text(&at, "notice", text);
                 }
+                if (!info.variants.is_empty() && info.metainfo_sha256.is_none())
+                    || (info.metainfo_sha256.is_some()
+                        && (build.mu_version.is_none()
+                            || info.conflict
+                            || info.sha256 == info.metainfo_sha256))
+                {
+                    self.report(&at, "incomplete or ambiguous manifest evidence");
+                }
+                if !info.variant_manifests.is_empty()
+                    && (info.variant_manifests.len() != info.variants.len()
+                        || info
+                            .variants
+                            .iter()
+                            .any(|id| !info.variant_manifests.contains_key(id))
+                        || info
+                            .variant_manifests
+                            .values()
+                            .any(|h| Some(h) == info.metainfo_sha256.as_ref()))
+                {
+                    self.report(
+                        &at,
+                        "variant manifests must cover exactly the root variants",
+                    );
+                }
                 if info.conflict && build.verified {
                     self.report(&at, "conflicting release cannot be verified");
                 }
@@ -320,6 +344,20 @@ impl<'a> Checker<'a> {
                         self.report(
                             &at,
                             format!("duplicate, self or missing transition target {key}"),
+                        );
+                    }
+                    if edge.status == TransitionStatus::Service
+                        && (info.notice.is_none()
+                            || info.conflict
+                            || build.mu_version.is_none()
+                            || !engine::listed_build(c, &key).is_some_and(|b| {
+                                b.mu_version.is_some()
+                                    && b.firmware.as_ref().is_some_and(|f| !f.conflict)
+                            }))
+                    {
+                        self.report(
+                            &at,
+                            "service transition needs both MU values and conditions",
                         );
                     }
                     if edge.status == TransitionStatus::Documented
@@ -666,6 +704,26 @@ mod tests {
             .transitions
             .push(edge.clone());
         assert!(messages(&c).is_empty());
+        let mut service = c.clone();
+        service.builds[0].firmware.as_mut().unwrap().transitions[0].status =
+            TransitionStatus::Service;
+        assert!(messages(&service).iter().any(|m| m.contains("conditions")));
+        service.builds[0].firmware.as_mut().unwrap().notice = Some(text("Example", "Example"));
+        assert!(messages(&service).is_empty());
+        service.builds[1].mu_version = None;
+        assert!(messages(&service).iter().any(|m| m.contains("both MU")));
+        let mut partial = c.clone();
+        partial.builds[0]
+            .firmware
+            .as_mut()
+            .unwrap()
+            .variants
+            .push("12345".into());
+        assert!(
+            messages(&partial)
+                .iter()
+                .any(|m| m.contains("manifest evidence"))
+        );
         for mu in [None, Some("MU0111"), Some("MU0001")] {
             let mut bad = c.clone();
             bad.builds[1].mu_version = mu.map(str::to_owned);

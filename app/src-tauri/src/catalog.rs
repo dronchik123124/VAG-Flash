@@ -173,7 +173,7 @@ async fn check_for_update<R: Runtime>(app: &AppHandle<R>) {
     }
 }
 
-fn state<R: Runtime>(app: &AppHandle<R>) -> Option<Arc<Catalog>> {
+pub(crate) fn state<R: Runtime>(app: &AppHandle<R>) -> Option<Arc<Catalog>> {
     app.try_state::<CatalogState>().map(|s| s.catalog())
 }
 
@@ -327,10 +327,13 @@ pub fn firmware_status(
         return FirmwareStatus::Conflict;
     };
     let graph = engine::firmware(&catalog.content);
-    if graph.get(&train).is_none() {
-        return FirmwareStatus::NoData;
-    }
-    match graph.status(&train, observed, brand.map(engine::brand)) {
+    match engine::installed_status(
+        &catalog.content,
+        &graph,
+        &train,
+        observed,
+        brand.map(engine::brand),
+    ) {
         TrainStatus::UpToDate => FirmwareStatus::UpToDate,
         TrainStatus::Update(path) => FirmwareStatus::NewerKnown {
             build: path
@@ -371,12 +374,9 @@ pub fn train_firmware_status<R: Runtime>(
     let status = catalog.as_ref().map_or(FirmwareStatus::NoData, |c| {
         firmware_status(c, &train, mu.as_deref(), brand)
     });
-    let release = catalog.as_ref().and_then(|c| {
-        c.content
-            .builds
-            .iter()
-            .find(|b| format!("{}_{}", b.train, b.code()).eq_ignore_ascii_case(&train))
-    });
+    let release = catalog
+        .as_ref()
+        .and_then(|c| vagflash_catalog::engine::listed_build(&c.content, &train));
     let info = release.and_then(|b| b.firmware.as_ref());
     FirmwareView {
         status,
@@ -448,6 +448,18 @@ mod tests {
             }
         );
         assert_eq!(status("MST2_EU_VW_ZR_P0369T"), FirmwareStatus::UpToDate);
+        for id in [
+            "MOI3_EU_VW_R9690L",
+            "CNS2_CN_VW_P0101D",
+            "MST2_US_VW_P0216D",
+            "MST2_US_VW_PQ_P0241T",
+        ] {
+            assert_eq!(status(id), FirmwareStatus::Unconfirmed, "{id}");
+        }
+        assert_eq!(
+            firmware_status(&catalog, "MOI3_EU_VW_R9690L", Some("0969"), None),
+            FirmwareStatus::Conflict
+        );
         assert_eq!(status("MHI2Q_ER_AUG22_P5092"), FirmwareStatus::Unconfirmed);
         assert_eq!(status("MHI2_ER_AUG22_K2161"), FirmwareStatus::Unconfirmed);
         assert_eq!(status("MHI2_ER_AUG22_K3346"), FirmwareStatus::Conflict);

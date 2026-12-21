@@ -597,6 +597,14 @@ impl Train {
     }
 
     fn parse_loose(prefix: Prefix, rest: &[&str]) -> Self {
+        // https://mib-helper.com/show.php?all=firmwares lists VW triples including MEN2_WW_VWPQM.
+        if matches!(prefix, Prefix::Ment | Prefix::Mstd | Prefix::Men2)
+            && let [_, variant, _] = rest
+            && variant.to_ascii_uppercase().starts_with("VW")
+            && let Ok(train) = Self::parse_confirmed(prefix.clone(), rest)
+        {
+            return train;
+        }
         let mut rest = rest;
         let region = Region::known(rest[0]);
         if region.is_some() {

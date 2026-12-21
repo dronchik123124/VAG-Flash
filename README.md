@@ -41,6 +41,7 @@ VAG Flash gathers that knowledge into one app that does the tedious parts for yo
 ## What it does
 
 - **Identifies your unit by its software train**, for example `MHI2_ER_VWG11_P3301`, and shows where to find it on your car's screen. The garage fills in the brand when the train matches a single brand. You can change it before saving.
+- **Checks the exact build against the local catalog.** Garage shows the listed MU and sources and flags a different MU. Paste an MST2 ZIP, 7z or RAR filename to preview its train. Saving requires the installed train from the unit. Firmware import accepts ZIP and 7z only.
 - **Builds a recipe** of exactly what fits that unit: firmware, the matching toolbox, maps, POI, station logos. Compatibility rules are deterministic and data-driven, never guessed.
 - **Downloads from several sources** with resume, mirror fallback and a browser-assisted mode for hosts that need a login or limit downloads.
 - **Checks packages** against available catalog checksums, archive contents and firmware manifests. The checks depend on the package. A matching checksum alone cannot establish manufacturer origin.
@@ -66,6 +67,8 @@ The table summarizes family coverage. Check the specific goals in Prepare for yo
 
 MST2 Delphi has separate checks for navigation, POI, radio data and logos. It has no confirmed firmware route. MIB1, MHS2 and MS2p are recognised but have no preparation flow.
 
+For MST2 Delphi and TechniSat/Preh, open **Garage → Head unit and updates → Check a firmware manifest**. Select the root `metainfo2.txt` from an unpacked package and optionally enter the numeric MainUnit variant. For a known Delphi index, select the second `metainfo2.txt` inside the indicated variant folder. This local comparison displays the target, MU, market, hardware variants, starting versions when present and catalog evidence. [Workshop examples](docs/SOURCES.md#mst2-manifests-and-workshop-bulletins-2026-12-21) are for reference only. Checking a header never enables a write.
+
 ## How it works
 
 ```mermaid
@@ -79,7 +82,7 @@ flowchart LR
     AI -. explains, with sources .-> E
 ```
 
-The catalog is a signed data bundle maintained in this repository and updated separately from the app. It holds trains, packages, checksums, sources, compatibility rules and instructions, so new firmware or a fixed procedure reaches you without an app update.
+The catalog is a signed data bundle maintained in this repository and updated separately from the app. The app fetches compatible catalog updates automatically. Version 1.1.0 includes catalog format 2 with MST2 manifest checks and workshop references. Version 1.0.0 keeps its last compatible catalog until you install the app update in **Settings → Application updates**.
 
 ## Installing
 

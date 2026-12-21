@@ -1,0 +1,120 @@
+# Identification only. These builds have no firmware policy or update routes.
+trains:
+  - pattern: "MSTD_EU_VW"
+    family: "mib1_standard"
+    region: "EU"
+    brand: "VW"
+    builds: ["P2311", "P2381", "P3040", "P3163", "P3350", "P4470", "P5301"]
+    sources:
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+      - url: "https://vagupdate.com/vag-infotainment-firmware-database-vagfrmser"
+    checked: "2026-12-20"
+  - pattern: "MSTD_JP_VW"
+    family: "mib1_standard"
+    region: "JP"
+    brand: "VW"
+    builds: ["P3171"]
+    sources:
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+    checked: "2026-12-20"
+  - pattern: "MSTD_US_VW"
+    family: "mib1_standard"
+    region: "US"
+    brand: "VW"
+    builds: ["E5140", "P3470", "P4430"]
+    sources:
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+      - url: "https://vagupdate.com/vag-infotainment-firmware-database-vagfrmser"
+    checked: "2026-12-20"
+builds:
+  - train: "MSTD_EU_VW"
+    kind: "P"
+    number: "2311"
+    mu_version: "MU0130"
+    sources:
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+    checked: "2026-12-20"
+    verified: false
+  - train: "MSTD_EU_VW"
+    kind: "P"
+    number: "2381"
+    mu_version: "MU0142"
+    sources:
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+    checked: "2026-12-20"
+    verified: false
+  - train: "MSTD_EU_VW"
+    kind: "P"
+    number: "3040"
+    mu_version: "MU0170"
+    sources:
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+    checked: "2026-12-20"
+    verified: false
+  - train: "MSTD_EU_VW"
+    kind: "P"
+    number: "3163"
+    mu_version: "MU0421"
+    sources:
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+      - url: "https://vagupdate.com/vag-infotainment-firmware-database-vagfrmser"
+    checked: "2026-12-20"
+    verified: false
+  - train: "MSTD_EU_VW"
+    kind: "P"
+    number: "3350"
+    mu_version: "MU0430"
+    sources:
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+    checked: "2026-12-20"
+    verified: false
+  - train: "MSTD_EU_VW"
+    kind: "P"
+    number: "4470"
+    mu_version: "MU0450"
+    sources:
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+      - url: "https://vagupdate.com/vag-infotainment-firmware-database-vagfrmser"
+    checked: "2026-12-20"
+    verified: false
+  - train: "MSTD_EU_VW"
+    kind: "P"
+    number: "5301"
+    mu_version: "MU0486"
+    sources:
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+      - url: "https://vagupdate.com/vag-infotainment-firmware-database-vagfrmser"
+    checked: "2026-12-20"
+    verified: false
+  - train: "MSTD_JP_VW"
+    kind: "P"
+    number: "3171"
+    mu_version: "MU0816"
+    sources:
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+    checked: "2026-12-20"
+    verified: false
+  - train: "MSTD_US_VW"
+    kind: "E"
+    number: "5140"
+    sources:
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+      - url: "https://vagupdate.com/vag-infotainment-firmware-database-vagfrmser"
+    checked: "2026-12-20"
+    verified: false
+  - train: "MSTD_US_VW"
+    kind: "P"
+    number: "3470"
+    mu_version: "MU0645"
+    sources:
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+    checked: "2026-12-20"
+    verified: false
+  - train: "MSTD_US_VW"
+    kind: "P"
+    number: "4430"
+    mu_version: "MU0655"
+    sources:
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+    checked: "2026-12-20"
+    verified: false

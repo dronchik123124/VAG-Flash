@@ -1,0 +1,276 @@
+# Identification only. These builds have no firmware policy or update routes.
+trains:
+  - pattern: "MHIG_EU_VW"
+    family: "mib1_high"
+    region: "EU"
+    brand: "VW"
+    builds: ["K0344", "K1540", "K1550", "P0050", "P0066", "P0070", "P0344", "P1054", "P1532", "P1534", "P1538", "S1054", "S1534"]
+    sources:
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+      - url: "https://vagupdate.com/vag-infotainment-firmware-database-vagfrmser"
+    checked: "2026-12-20"
+  - pattern: "MHIG_JP_VW"
+    family: "mib1_high"
+    region: "JP"
+    brand: "VW"
+    builds: ["P0227", "P0240", "P0257", "P0258", "S0227", "S0255", "S0258", "S0260"]
+    sources:
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+    checked: "2026-12-20"
+  - pattern: "MHIG_RW_VW"
+    family: "mib1_high"
+    region: "RW"
+    brand: "VW"
+    builds: ["K1550", "P0066", "P0344", "S0344", "S1534"]
+    sources:
+      - url: "https://vagupdate.com/vag-infotainment-firmware-database-vagfrmser"
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+    checked: "2026-12-20"
+  - pattern: "MHIG_XB_VW"
+    family: "mib1_high"
+    region: "XB"
+    brand: "VW"
+    builds: ["P0347", "P0349", "S0341", "S0347"]
+    sources:
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+    checked: "2026-12-20"
+builds:
+  - train: "MHIG_EU_VW"
+    kind: "K"
+    number: "0344"
+    mu_version: "MU0200"
+    sources:
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+      - url: "https://vagupdate.com/vag-infotainment-firmware-database-vagfrmser"
+    checked: "2026-12-20"
+    verified: false
+  - train: "MHIG_EU_VW"
+    kind: "K"
+    number: "1540"
+    mu_version: "MU0388"
+    sources:
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+      - url: "https://vagupdate.com/vag-infotainment-firmware-database-vagfrmser"
+    checked: "2026-12-20"
+    verified: false
+  - train: "MHIG_EU_VW"
+    kind: "K"
+    number: "1550"
+    mu_version: "MU0407"
+    sources:
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+      - url: "https://vagupdate.com/vag-infotainment-firmware-database-vagfrmser"
+    checked: "2026-12-20"
+    verified: false
+  - train: "MHIG_EU_VW"
+    kind: "P"
+    number: "0050"
+    sources:
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+    checked: "2026-12-20"
+    verified: false
+  - train: "MHIG_EU_VW"
+    kind: "P"
+    number: "0066"
+    mu_version: "MU0095"
+    sources:
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+    checked: "2026-12-20"
+    verified: false
+  - train: "MHIG_EU_VW"
+    kind: "P"
+    number: "0070"
+    sources:
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+    checked: "2026-12-20"
+    verified: false
+  - train: "MHIG_EU_VW"
+    kind: "P"
+    number: "0344"
+    mu_version: "MU0192"
+    sources:
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+    checked: "2026-12-20"
+    verified: false
+  - train: "MHIG_EU_VW"
+    kind: "P"
+    number: "1054"
+    mu_version: "MU0290"
+    sources:
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+    checked: "2026-12-20"
+    verified: false
+  - train: "MHIG_EU_VW"
+    kind: "P"
+    number: "1532"
+    sources:
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+    checked: "2026-12-20"
+    verified: false
+  - train: "MHIG_EU_VW"
+    kind: "P"
+    number: "1534"
+    mu_version: "MU0362"
+    sources:
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+    checked: "2026-12-20"
+    verified: false
+  - train: "MHIG_EU_VW"
+    kind: "P"
+    number: "1538"
+    mu_version: "MU0376"
+    sources:
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+    checked: "2026-12-20"
+    verified: false
+  - train: "MHIG_EU_VW"
+    kind: "S"
+    number: "1054"
+    mu_version: "MU0290"
+    sources:
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+    checked: "2026-12-20"
+    verified: false
+  - train: "MHIG_EU_VW"
+    kind: "S"
+    number: "1534"
+    mu_version: "MU0362"
+    sources:
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+    checked: "2026-12-20"
+    verified: false
+  - train: "MHIG_JP_VW"
+    kind: "P"
+    number: "0227"
+    mu_version: "MU0227"
+    sources:
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+    checked: "2026-12-20"
+    verified: false
+  - train: "MHIG_JP_VW"
+    kind: "P"
+    number: "0240"
+    mu_version: "MU0240"
+    sources:
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+    checked: "2026-12-20"
+    verified: false
+  - train: "MHIG_JP_VW"
+    kind: "P"
+    number: "0257"
+    mu_version: "MU0256"
+    sources:
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+    checked: "2026-12-20"
+    verified: false
+  - train: "MHIG_JP_VW"
+    kind: "P"
+    number: "0258"
+    mu_version: "MU0258"
+    sources:
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+    checked: "2026-12-20"
+    verified: false
+  - train: "MHIG_JP_VW"
+    kind: "S"
+    number: "0227"
+    mu_version: "MU0227"
+    sources:
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+    checked: "2026-12-20"
+    verified: false
+  - train: "MHIG_JP_VW"
+    kind: "S"
+    number: "0255"
+    mu_version: "MU0255"
+    sources:
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+    checked: "2026-12-20"
+    verified: false
+  - train: "MHIG_JP_VW"
+    kind: "S"
+    number: "0258"
+    mu_version: "MU0258"
+    sources:
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+    checked: "2026-12-20"
+    verified: false
+  - train: "MHIG_JP_VW"
+    kind: "S"
+    number: "0260"
+    mu_version: "MU0260"
+    sources:
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+    checked: "2026-12-20"
+    verified: false
+  - train: "MHIG_RW_VW"
+    kind: "K"
+    number: "1550"
+    mu_version: "MU0408"
+    sources:
+      - url: "https://vagupdate.com/vag-infotainment-firmware-database-vagfrmser"
+    checked: "2026-12-20"
+    verified: false
+  - train: "MHIG_RW_VW"
+    kind: "P"
+    number: "0066"
+    mu_version: "MU0096"
+    sources:
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+    checked: "2026-12-20"
+    verified: false
+  - train: "MHIG_RW_VW"
+    kind: "P"
+    number: "0344"
+    mu_version: "MU0197"
+    sources:
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+    checked: "2026-12-20"
+    verified: false
+  - train: "MHIG_RW_VW"
+    kind: "S"
+    number: "0344"
+    sources:
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+    checked: "2026-12-20"
+    verified: false
+  - train: "MHIG_RW_VW"
+    kind: "S"
+    number: "1534"
+    mu_version: "MU0363"
+    sources:
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+    checked: "2026-12-20"
+    verified: false
+  - train: "MHIG_XB_VW"
+    kind: "P"
+    number: "0347"
+    mu_version: "MU0324"
+    sources:
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+    checked: "2026-12-20"
+    verified: false
+  - train: "MHIG_XB_VW"
+    kind: "P"
+    number: "0349"
+    mu_version: "MU0393"
+    sources:
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+    checked: "2026-12-20"
+    verified: false
+  - train: "MHIG_XB_VW"
+    kind: "S"
+    number: "0341"
+    mu_version: "MU0178"
+    sources:
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+    checked: "2026-12-20"
+    verified: false
+  - train: "MHIG_XB_VW"
+    kind: "S"
+    number: "0347"
+    mu_version: "MU0324"
+    sources:
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+    checked: "2026-12-20"
+    verified: false

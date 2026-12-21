@@ -224,7 +224,7 @@ entity! {
 }
 
 keyword! {
-    pub enum TransitionStatus { Documented, Reported, Blocked }
+    pub enum TransitionStatus { Documented, Reported, Blocked, Service }
 }
 
 entity! {
@@ -240,6 +240,13 @@ entity! {
 entity! {
     #[derive(Default)]
     pub struct FirmwareInfo {
+        /// SHA-256 of the observed root metainfo2.txt, separate from the archive hash.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        pub metainfo_sha256: Option<String>,
+        #[serde(default, skip_serializing_if = "Vec::is_empty")]
+        pub variants: Vec<String>,
+        #[serde(default, skip_serializing_if = "std::collections::BTreeMap::is_empty")]
+        pub variant_manifests: std::collections::BTreeMap<String, String>,
         #[serde(default, skip_serializing_if = "Option::is_none")]
         pub notice: Option<Text>,
         #[serde(default, skip_serializing_if = "Option::is_none")]

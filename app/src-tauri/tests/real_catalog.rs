@@ -1053,6 +1053,37 @@ fn every_recipe_survives_the_round_trip_through_the_ui() {
 }
 
 #[test]
+fn vw_listings_do_not_grant_firmware_jobs() {
+    let content = content();
+    for (id, mu) in [
+        ("MST2_EU_VW_P0216D", "MU0617"),
+        ("MST2_US_VW_P0216D", "MU0597"),
+        ("MST2_US_VW_PQ_P0241T", "MU0241"),
+        ("MST2_EU_VW_ZR_P0472T", "MU0472"),
+        ("CNS2_CN_VW_P0101D", "MU0436"),
+        ("MOI3_EU_VW_R9690L", "MU1969"),
+    ] {
+        let mut unit = car(id, Brand::Volkswagen);
+        unit.mu_version = Some(mu.into());
+        let view = goals_for(&content, &unit, false);
+        assert!(view.route.is_empty(), "{id}");
+        assert!(!view.available.contains(&Goal::Firmware), "{id}");
+        assert!(
+            plan_for(&content, &unit, &[Goal::Firmware], true).is_err(),
+            "{id}"
+        );
+        if id.starts_with("MOI3_") {
+            assert!(
+                view.cards
+                    .iter()
+                    .any(|c| c.goal == Goal::Firmware && c.state == GoalState::NoPath)
+            );
+            assert!(view.candidates.is_empty());
+        }
+    }
+}
+
+#[test]
 fn release_evidence_says_who_vouches_for_it() {
     use vagflash_app::prepare::plan::{EvidenceKind, evidence_kind};
     use vagflash_catalog::types::Citation;
@@ -1066,6 +1097,18 @@ fn release_evidence_says_who_vouches_for_it() {
             },
         )
     };
+    assert_eq!(
+        kind("https://static.nhtsa.gov/odi/tsbs/2015/MC-10122159-9999.pdf#page=4"),
+        EvidenceKind::Manufacturer
+    );
+    assert_eq!(
+        kind("https://github.com/olli991/mib-std2-pq-zr-toolbox/issues/712"),
+        EvidenceKind::OwnerReport
+    );
+    assert_eq!(
+        kind("https://mib-helper.com/show.php?all=firmwares"),
+        EvidenceKind::ThirdParty
+    );
     assert_eq!(
         kind("https://mibvault.com/firmware/MST2_EU_SE_PQ_P0252T"),
         EvidenceKind::ThirdParty
@@ -1171,4 +1214,35 @@ async fn large_map_import_matches_for_watched_and_selected_files() {
     assert!(picked.verified && picked.chosen);
     assert_eq!(watched.sha256, picked.sha256);
     assert_eq!(watched.size, picked.size);
+}
+
+#[test]
+fn workshop_examples_are_scoped_and_never_start_a_job() {
+    use vagflash_catalog::types::TransitionStatus;
+    let c = content();
+    for (installed, mu, target) in [
+        ("MST2_US_VW_PQ_P0241T", "MU0241", "MST2_US_VW_PQ_P0245T"),
+        ("MST2_US_VW_P0216D", "MU0597", "MST2_US_VW_P0504D"),
+        ("MST2_US_VW_P0628D", "MU0751", "MST2_US_VW_P0633D"),
+        ("MST2_US_VW_P0631D", "MU0753", "MST2_US_VW_P0633D"),
+    ] {
+        let mut unit = car(installed, Brand::Volkswagen);
+        unit.mu_version = Some(mu.into());
+        let view = goals_for(&c, &unit, false);
+        assert!(
+            view.route.is_empty() && view.notice.is_some(),
+            "{installed}"
+        );
+        let item = view.candidates.iter().find(|r| r.train == target).unwrap();
+        assert_eq!(item.transition, Some(TransitionStatus::Service));
+        assert!(
+            item.sources
+                .iter()
+                .any(|u| u.starts_with("https://static.nhtsa.gov/"))
+        );
+        assert!(plan_for(&c, &unit, &[Goal::Firmware], true).is_err());
+        unit.mu_version = Some("MU9999".into());
+        let view = goals_for(&c, &unit, false);
+        assert!(view.notice.is_none() && view.candidates.iter().all(|r| r.transition.is_none()));
+    }
 }

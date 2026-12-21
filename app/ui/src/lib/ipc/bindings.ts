@@ -23,6 +23,7 @@ export const commands = {
 	findTrainProcedure: (brand: Brand | null, options?: InvokeOptions) => __TAURI_INVOKE<Procedure_Serialize | null>("find_train_procedure", { brand }, options),
 	trainFirmwareStatus: (train: string, mu: string | null, brand: Brand | null, options?: InvokeOptions) => __TAURI_INVOKE<FirmwareView_Serialize>("train_firmware_status", { train, mu, brand }, options),
 	decodeTrain: (input: string, options?: InvokeOptions) => typedError<DecodedTrain_Serialize, CommandError>(__TAURI_INVOKE("decode_train", { input }, options)),
+	inspectMst2: (carId: string, bytes: number[], variant: string, parent: string | null, options?: InvokeOptions) => typedError<ManifestReport_Serialize, CommandError>(__TAURI_INVOKE("inspect_mst2", { carId, bytes, variant, parent }, options)),
 	/**  Returns the canonical form, such as `MU1329`. */
 	checkMuVersion: (input: string, options?: InvokeOptions) => typedError<string, CommandError>(__TAURI_INVOKE("check_mu_version", { input }, options)),
 	/**  Returns the part number without separators. */
@@ -357,6 +358,24 @@ export type Car_Serialize = {
 	updated: string,
 };
 
+export type CatalogBuild = CatalogBuild_Serialize | CatalogBuild_Deserialize;
+
+export type CatalogBuild_Deserialize = {
+	mu?: string | null,
+	conflict: boolean,
+	sources: Evidence[],
+	archive_preview: boolean,
+	variants: string[],
+};
+
+export type CatalogBuild_Serialize = {
+	mu: string | null,
+	conflict: boolean,
+	sources: Evidence[],
+	archive_preview: boolean,
+	variants?: string[],
+};
+
 /**  Calendar date written as `YYYY-MM-DD`. */
 export type CatalogDate = string;
 
@@ -429,6 +448,7 @@ export type DecodedTrain_Deserialize = {
 	build?: string | null,
 	/**  Parts kept as written because the layout of this family is not confirmed. */
 	raw_parts: string[],
+	catalog_build?: CatalogBuild_Deserialize | null,
 };
 
 export type DecodedTrain_Serialize = {
@@ -445,6 +465,7 @@ export type DecodedTrain_Serialize = {
 	build: string | null,
 	/**  Parts kept as written because the layout of this family is not confirmed. */
 	raw_parts: string[],
+	catalog_build?: CatalogBuild_Serialize,
 };
 
 export type DownloadEvent = DownloadEvent_Serialize | DownloadEvent_Deserialize;
@@ -879,6 +900,49 @@ export type LibraryPackage_Serialize = {
 
 export type Locale = "en" | "uk";
 
+export type ManifestConflict = "branch" | "restrictions" | "series" | "older" | "variant_mismatch" | "installed_mu" | "target_mu" | "changed";
+
+export type ManifestIndex = {
+	sha256: string,
+	folders: { [key in string]: string },
+};
+
+export type ManifestReport = ManifestReport_Serialize | ManifestReport_Deserialize;
+
+export type ManifestReport_Deserialize = ({ index: ManifestIndex }) & { firmware?: never } | ({ firmware: ManifestView_Deserialize }) & { index?: never };
+
+export type ManifestReport_Serialize = ({ index: ManifestIndex }) & { firmware?: never } | ({ firmware: ManifestView_Serialize }) & { index?: never };
+
+export type ManifestView = ManifestView_Serialize | ManifestView_Deserialize;
+
+export type ManifestView_Deserialize = {
+	release: string,
+	mu: string,
+	vendor?: string | null,
+	regions: string[],
+	variants: string[],
+	supported_trains: string[],
+	sha256: string,
+	observed?: boolean | null,
+	transition?: TransitionStatus | null,
+	conflict?: ManifestConflict | null,
+	listed: boolean,
+};
+
+export type ManifestView_Serialize = {
+	release: string,
+	mu: string,
+	vendor: string | null,
+	regions: string[],
+	variants: string[],
+	supported_trains: string[],
+	sha256: string,
+	observed: boolean | null,
+	transition: TransitionStatus | null,
+	conflict: ManifestConflict | null,
+	listed: boolean,
+};
+
 export type MediaRules = MediaRules_Serialize | MediaRules_Deserialize;
 
 export type MediaRules_Deserialize = {
@@ -1188,6 +1252,7 @@ export type ReleaseView_Deserialize = {
 	conflict: boolean,
 	size?: string | null,
 	transition?: TransitionStatus | null,
+	variants?: string[],
 	warnings?: Text[],
 	digest?: string | null,
 	checksum: boolean,
@@ -1206,6 +1271,7 @@ export type ReleaseView_Serialize = {
 	conflict: boolean,
 	size: string | null,
 	transition: TransitionStatus | null,
+	variants?: string[],
 	warnings: Text[],
 	digest: string | null,
 	checksum: boolean,
@@ -1349,7 +1415,7 @@ export type Text = {
 
 export type Theme = "system" | "light" | "dark";
 
-export type TransitionStatus = "documented" | "reported" | "blocked";
+export type TransitionStatus = "documented" | "reported" | "blocked" | "service";
 
 export type UnexpectedView = {
 	path: string,

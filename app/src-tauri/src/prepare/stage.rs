@@ -210,6 +210,17 @@ pub(crate) fn inspect_firmware(
 
 fn stock_name(name: &str, release: &str) -> bool {
     let name = name.to_ascii_uppercase();
+    // https://mibvault.com/files/MST2%20-TechniSat%20Preh/Firmware/VW_PQ/EU
+    if release.to_ascii_uppercase().starts_with("MST2_") {
+        let compact: String = name.chars().filter(char::is_ascii_alphanumeric).collect();
+        if name.matches("MST2_").count() > 1
+            || ["FIXPREP", "ALLFEC", "FECALL", "CPOFF", "CIDOFF"]
+                .iter()
+                .any(|marker| compact.contains(marker))
+        {
+            return false;
+        }
+    }
     if name
         .split(|c: char| !c.is_ascii_alphanumeric())
         .any(|word| {
@@ -312,6 +323,9 @@ fn check_metainfo(
         return Err(CommandError::new("firmware_modified"));
     }
     let target = vagflash_core::Train::parse(release).map_err(|_| invalid())?;
+    if *target.prefix() == vagflash_core::Prefix::Mst2 {
+        crate::manifest::validate_header(&metainfo, &target)?;
+    }
     if !lists_train(&metainfo, &current)
         || !current.base().eq_ignore_ascii_case(&target.base())
         || current.supplier() != target.supplier()
@@ -375,6 +389,12 @@ fn check_metainfo(
             return Err(conflict());
         }
     }
+    if let Some(expected) = vagflash_catalog::engine::listed_build(content, release)
+        .and_then(|b| b.firmware.as_ref()?.metainfo_sha256.as_deref())
+        && !expected.eq_ignore_ascii_case(&crate::manifest::digest(&bytes))
+    {
+        return Err(conflict());
+    }
     let report = metainfo.verify(dir);
     if report.files.is_empty() {
         return Err(invalid());
@@ -390,7 +410,7 @@ fn check_metainfo(
 /// Harman manifests list hardware variants (`FM2-H-N-EU-AU-MLE`) in `variant`,
 /// which the app cannot know, so the brand token is compared only with
 /// variants shaped like one (`AU57X`).
-fn lists_train(metainfo: &Metainfo, current: &vagflash_core::Train) -> bool {
+pub(crate) fn lists_train(metainfo: &Metainfo, current: &vagflash_core::Train) -> bool {
     use vagflash_core::Region;
     use vagflash_verify::{Check, Verdict};
     let brand = current.brand().map(vagflash_core::BrandVariant::as_str);
@@ -1094,10 +1114,18 @@ mod tests {
             record::JobRecord,
         };
         use std::io::Write;
-        let content = vagflash_catalog::compile::load(
+        let mut content = vagflash_catalog::compile::load(
             &Path::new(env!("CARGO_MANIFEST_DIR")).join("../../catalog/data"),
         )
         .content;
+        let reference = p0480t_manifest("MST2_EU_SK_ZR_P0480T", "Europe", "37201");
+        let build = content
+            .builds
+            .iter_mut()
+            .find(|b| b.train == "MST2_EU_SK_ZR" && b.code() == "P0480T")
+            .unwrap();
+        build.firmware.as_mut().unwrap().metainfo_sha256 =
+            Some(crate::manifest::digest(reference.as_bytes()));
         let car = crate::garage::Car {
             id: "test".into(),
             name: "test".into(),
@@ -1131,6 +1159,12 @@ mod tests {
         let path = tmp.path().join("MST2_EU_SK_ZR_P0480T.zip");
         for (release, region, variant, expected) in [
             ("MST2_EU_SK_ZR_P0480T", "Europe", "37201", None),
+            (
+                "MST2_EU_SK_ZR_P0480T",
+                "Europe",
+                "17214",
+                Some("firmware_conflict"),
+            ),
             (
                 "MST2_EU_VW_ZR_P0480T",
                 "Europe",
@@ -1492,6 +1526,15 @@ mod tests {
 
     #[test]
     fn revisions_and_modified_archives_are_not_stock() {
+        let mst = "MST2_EU_VW_PQ_P0480T";
+        for name in [
+            "00-00_FIX_PREP_MST2_EU_VW_PQ_P0480T.zip",
+            "MST2_EU_VW_PQ_P0480T_allFEC_CPoff.7z",
+            "MST2_EU_VW_PQ_P0480T_FEC_ALL_CID_OFF_CP_OFF.7z",
+            "MST2_EU_VW_PQ_P0480T_MST2_EU_VW_ZR_P0480T.zip",
+        ] {
+            assert!(!stock_name(name, mst), "{name}");
+        }
         let target = "MHI2_ER_AU57X_K3663";
         for suffix in [
             "_1_MU1425_AIO.7z",

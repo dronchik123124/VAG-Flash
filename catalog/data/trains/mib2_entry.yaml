@@ -1,0 +1,165 @@
+# Identification only. These builds have no firmware policy or update routes.
+trains:
+  - pattern: "MEN2_EU_VW"
+    family: "mib2_entry"
+    region: "EU"
+    brand: "VW"
+    builds: ["P4350L", "P5040L"]
+    sources:
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+    checked: "2026-12-20"
+  - pattern: "MEN2_EU_VWGPX"
+    family: "mib2_entry"
+    region: "EU"
+    brand: "VWGPX"
+    builds: ["P0180L", "P0450L", "P1470L", "P2080L", "P7320L", "P7381L", "P8050L", "P9260L"]
+    sources:
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+    checked: "2026-12-20"
+  - pattern: "MEN2_EU_VWPQX"
+    family: "mib2_entry"
+    region: "EU"
+    brand: "VWPQX"
+    builds: ["P5431L", "P6340L"]
+    sources:
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+    checked: "2026-12-20"
+  - pattern: "MEN2_WW_VWPQM"
+    family: "mib2_entry"
+    region: "WW"
+    brand: "VWPQM"
+    builds: ["P2210L", "P6430L", "P9410L", "P9420L"]
+    sources:
+      - url: "https://vagupdate.com/vag-infotainment-firmware-database-vagfrmser"
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+    checked: "2026-12-20"
+builds:
+  - train: "MEN2_EU_VWGPX"
+    kind: "P"
+    number: "0180L"
+    mu_version: "MU0890"
+    sources:
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+    checked: "2026-12-20"
+    verified: false
+  - train: "MEN2_EU_VWGPX"
+    kind: "P"
+    number: "0450L"
+    mu_version: "MU0920"
+    sources:
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+    checked: "2026-12-20"
+    verified: false
+  - train: "MEN2_EU_VWGPX"
+    kind: "P"
+    number: "1470L"
+    mu_version: "MU0965"
+    sources:
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+    checked: "2026-12-20"
+    verified: false
+  - train: "MEN2_EU_VWGPX"
+    kind: "P"
+    number: "2080L"
+    mu_version: "MU0970"
+    sources:
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+    checked: "2026-12-20"
+    verified: false
+  - train: "MEN2_EU_VWGPX"
+    kind: "P"
+    number: "7320L"
+    mu_version: "MU8732"
+    sources:
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+    checked: "2026-12-20"
+    verified: false
+  - train: "MEN2_EU_VWGPX"
+    kind: "P"
+    number: "7381L"
+    mu_version: "MU8740"
+    sources:
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+    checked: "2026-12-20"
+    verified: false
+  - train: "MEN2_EU_VWGPX"
+    kind: "P"
+    number: "8050L"
+    mu_version: "MU8742"
+    sources:
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+    checked: "2026-12-20"
+    verified: false
+  - train: "MEN2_EU_VWGPX"
+    kind: "P"
+    number: "9260L"
+    mu_version: "MU0740"
+    sources:
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+    checked: "2026-12-20"
+    verified: false
+  - train: "MEN2_EU_VWPQX"
+    kind: "P"
+    number: "5431L"
+    mu_version: "MU6499"
+    sources:
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+    checked: "2026-12-20"
+    verified: false
+  - train: "MEN2_EU_VWPQX"
+    kind: "P"
+    number: "6340L"
+    mu_version: "MU7085"
+    sources:
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+    checked: "2026-12-20"
+    verified: false
+  - train: "MEN2_EU_VW"
+    kind: "P"
+    number: "4350L"
+    mu_version: "MU6230"
+    sources:
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+    checked: "2026-12-20"
+    verified: false
+  - train: "MEN2_EU_VW"
+    kind: "P"
+    number: "5040L"
+    mu_version: "MU6490"
+    sources:
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+    checked: "2026-12-20"
+    verified: false
+  - train: "MEN2_WW_VWPQM"
+    kind: "P"
+    number: "2210L"
+    todo: "VAGupdate lists both MU7400 and MU7500. Confirm on a unit."
+    sources:
+      - url: "https://vagupdate.com/vag-infotainment-firmware-database-vagfrmser"
+    checked: "2026-12-20"
+    verified: false
+  - train: "MEN2_WW_VWPQM"
+    kind: "P"
+    number: "6430L"
+    mu_version: "MU7338"
+    sources:
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+      - url: "https://vagupdate.com/vag-infotainment-firmware-database-vagfrmser"
+    checked: "2026-12-20"
+    verified: false
+  - train: "MEN2_WW_VWPQM"
+    kind: "P"
+    number: "9410L"
+    mu_version: "MU7378"
+    sources:
+      - url: "https://vagupdate.com/vag-infotainment-firmware-database-vagfrmser"
+    checked: "2026-12-20"
+    verified: false
+  - train: "MEN2_WW_VWPQM"
+    kind: "P"
+    number: "9420L"
+    mu_version: "MU7388"
+    sources:
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+    checked: "2026-12-20"
+    verified: false

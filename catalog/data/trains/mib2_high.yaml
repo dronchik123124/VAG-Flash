@@ -301,10 +301,10 @@ trains:
     supplier: "harman_aisin"
     region: "JP"
     brand: "VW270"
-    builds: ["P1001", "P1203"]
+    builds: ["P1001", "P1101", "P1203"]
     sources:
       - url: "https://mibultimate.com/firmware"
-    checked: "2026-12-16"
+    checked: "2026-12-20"
   - pattern: "MHI2_JP_VW48X"
     family: "mib2_high"
     supplier: "harman_aisin"
@@ -3547,4 +3547,13 @@ builds:
       - url: "https://mib-helper.com/show.php?all=firmwares"
       - url: "https://mib-helper.com/index.php?train=MHI2_XB_VWG11_P3288"
     checked: "2026-12-19"
+    verified: false
+  - train: "MHI2_JP_VW270"
+    kind: "P"
+    number: "1101"
+    firmware: {}
+    sources:
+      - url: "https://github.com/Mr-MIBonk/M.I.B._More-Incredible-Bash/discussions/863"
+      - url: "https://blackmobile.pl/nawigacje/volkswagen"
+    checked: "2026-12-20"
     verified: false

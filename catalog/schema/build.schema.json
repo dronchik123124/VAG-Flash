@@ -79,6 +79,22 @@
           "type": "string",
           "pattern": "^[a-fA-F0-9]{64}$"
         },
+        "metainfo_sha256": {
+          "type": "string",
+          "pattern": "^[a-fA-F0-9]{64}$"
+        },
+        "variants": {
+          "type": "array",
+          "uniqueItems": true,
+          "minItems": 1,
+          "items": { "type": "string", "pattern": "^[0-9]+$" }
+        },
+        "variant_manifests": {
+          "type": "object",
+          "minProperties": 1,
+          "propertyNames": { "pattern": "^[0-9]+$" },
+          "additionalProperties": { "type": "string", "pattern": "^[a-fA-F0-9]{64}$" }
+        },
         "latest": {
           "type": "boolean"
         },
@@ -106,6 +122,7 @@
                 "enum": [
                   "documented",
                   "reported",
+                  "service",
                   "blocked"
                 ]
               },

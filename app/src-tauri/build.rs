@@ -34,7 +34,13 @@ fn embed_catalog() {
         std::fs::read_to_string(&signature_path),
     ) {
         (Some(key), Ok(bytes), Ok(sig)) => match signature::verify(key, &bytes, &sig) {
-            Ok(()) => Some((bytes, sig)),
+            Ok(()) => match Catalog::from_json(&bytes) {
+                Ok(_) => Some((bytes, sig)),
+                Err(err) => {
+                    println!("cargo:warning=ignoring {}: {err}", catalog_path.display());
+                    None
+                }
+            },
             Err(err) => {
                 println!("cargo:warning=ignoring {}: {err}", catalog_path.display());
                 None

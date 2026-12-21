@@ -1,0 +1,71 @@
+# Identification only. These builds have no firmware policy or update routes.
+trains:
+  - pattern: "MEN3_EU_VW38X"
+    family: "mib3_entry"
+    region: "EU"
+    brand: "VW38X"
+    builds: ["P0252L", "P0315L", "P1265L", "P2045L", "P3235L"]
+    sources:
+      - url: "https://vagupdate.com/vag-infotainment-firmware-database-vagfrmser"
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+      - url: "https://mibvault.com/firmware"
+    checked: "2026-12-20"
+  - pattern: "MEN3_RU_VW261"
+    family: "mib3_entry"
+    region: "RU"
+    brand: "VW261"
+    builds: ["P0515L"]
+    sources:
+      - url: "https://vagupdate.com/vag-infotainment-firmware-database-vagfrmser"
+    checked: "2026-12-20"
+builds:
+  - train: "MEN3_EU_VW38X"
+    kind: "P"
+    number: "0252L"
+    mu_version: "MU0857"
+    sources:
+      - url: "https://vagupdate.com/vag-infotainment-firmware-database-vagfrmser"
+    checked: "2026-12-20"
+    verified: false
+  - train: "MEN3_EU_VW38X"
+    kind: "P"
+    number: "0315L"
+    mu_version: "MU1245"
+    sources:
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+    checked: "2026-12-20"
+    verified: false
+  - train: "MEN3_EU_VW38X"
+    kind: "P"
+    number: "1265L"
+    mu_version: "MU1766"
+    sources:
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+      - url: "https://vagupdate.com/vag-infotainment-firmware-database-vagfrmser"
+    checked: "2026-12-20"
+    verified: false
+  - train: "MEN3_EU_VW38X"
+    kind: "P"
+    number: "2045L"
+    mu_version: "MU1776"
+    sources:
+      - url: "https://vagupdate.com/vag-infotainment-firmware-database-vagfrmser"
+    checked: "2026-12-20"
+    verified: false
+  - train: "MEN3_EU_VW38X"
+    kind: "P"
+    number: "3235L"
+    mu_version: "MU1805"
+    sources:
+      - url: "https://vagupdate.com/vag-infotainment-firmware-database-vagfrmser"
+      - url: "https://mibvault.com/firmware"
+    checked: "2026-12-20"
+    verified: false
+  - train: "MEN3_RU_VW261"
+    kind: "P"
+    number: "0515L"
+    mu_version: "MU1321"
+    sources:
+      - url: "https://vagupdate.com/vag-infotainment-firmware-database-vagfrmser"
+    checked: "2026-12-20"
+    verified: false

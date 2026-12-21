@@ -10,6 +10,7 @@ mod import;
 mod ipc;
 mod library;
 mod locale;
+mod manifest;
 pub mod prepare;
 mod settings;
 mod theme;

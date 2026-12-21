@@ -150,6 +150,59 @@ it('updates the brand from the train until the user chooses one', async () => {
   expect(brand).toHaveValue('cupra');
 });
 
+it('previews a catalog archive without saving its train or inventing an installed MU', async () => {
+  const user = userEvent.setup();
+  const canonical = 'MST2_US_VW_P0216D';
+  vi.spyOn(commands, 'decodeTrain').mockImplementation((input) =>
+    Promise.resolve({
+      status: 'ok',
+      data: {
+        ...audi,
+        canonical,
+        prefix: 'MST2',
+        family: 'mib2_standard',
+        supplier: 'delphi',
+        region: 'US',
+        brand: 'VW',
+        suggested_brand: 'volkswagen',
+        build: 'P0216D',
+        catalog_build: {
+          archive_preview: input.endsWith('.zip'),
+          mu: 'MU0597',
+          sources: [
+            {
+              url: 'https://static.nhtsa.gov/odi/tsbs/2015/MC-10122159-9999.pdf#page=4',
+              kind: 'manufacturer'
+            }
+          ],
+          conflict: false
+        }
+      }
+    })
+  );
+  vi.spyOn(commands, 'checkMuVersion').mockResolvedValue({ status: 'ok', data: 'MU0617' });
+  render(CarEditor);
+  const field = screen.getByRole('textbox', { name: /^Train/ });
+  const mu = screen.getByRole('textbox', { name: /^MU version/ });
+  const save = screen.getByRole('button', { name: 'Save car' });
+  await user.click(field);
+  await user.paste(canonical + '.zip');
+  expect(await screen.findByText(m['garage.archive_preview']({ train: canonical }))).toBeVisible();
+  expect(screen.getByText('MU0597')).toBeVisible();
+  expect(mu).toHaveValue('');
+  expect(save).toBeDisabled();
+  await user.click(screen.getByText(/Build sources/));
+  expect(screen.getByText(/static.nhtsa.gov/)).toBeVisible();
+  expect(screen.getByText(/Manufacturer document/)).toBeVisible();
+  await user.clear(field);
+  await user.paste(canonical);
+  expect(save).toBeEnabled();
+  await user.click(mu);
+  await user.paste('0617');
+  expect(await screen.findByText(m['garage.status_conflict']())).toBeVisible();
+  expect(mu).toHaveValue('0617');
+});
+
 it('keeps the saved brand when decoding a car on open', async () => {
   vi.spyOn(garage, 'get').mockResolvedValue({ ...car, brand: 'skoda', mu_version: null });
   vi.spyOn(commands, 'prepareList').mockResolvedValue({ status: 'ok', data: [] });

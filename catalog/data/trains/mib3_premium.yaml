@@ -1,0 +1,30 @@
+# Identification only. These builds have no firmware policy or update routes.
+trains:
+  - pattern: "MPR3_ER_VWG36"
+    family: "mib3_premium"
+    region: "ER"
+    brand: "VWG36"
+    builds: ["P4028", "P4322"]
+    sources:
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+      - url: "https://vagupdate.com/vag-infotainment-firmware-database-vagfrmser"
+      - url: "https://mibvault.com/firmware"
+    checked: "2026-12-20"
+builds:
+  - train: "MPR3_ER_VWG36"
+    kind: "P"
+    number: "4028"
+    mu_version: "MU4028"
+    sources:
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+    checked: "2026-12-20"
+    verified: false
+  - train: "MPR3_ER_VWG36"
+    kind: "P"
+    number: "4322"
+    mu_version: "MU4322"
+    sources:
+      - url: "https://vagupdate.com/vag-infotainment-firmware-database-vagfrmser"
+      - url: "https://mibvault.com/firmware"
+    checked: "2026-12-20"
+    verified: false

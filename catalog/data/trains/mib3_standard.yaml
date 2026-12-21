@@ -1,0 +1,634 @@
+# Identification only. These builds have no firmware policy or update routes.
+trains:
+  - pattern: "CNS3_CN_VW37W"
+    family: "mib3_standard"
+    region: "CN"
+    brand: "VW37W"
+    builds: ["R31600J"]
+    sources:
+      - url: "https://vagupdate.com/vag-infotainment-firmware-database-vagfrmser"
+    checked: "2026-12-20"
+  - pattern: "CNS3_CN_VWMQB"
+    family: "mib3_standard"
+    region: "CN"
+    brand: "VWMQB"
+    builds: ["P4170J", "P4180J", "P6910J", "P6920J", "P6960J"]
+    sources:
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+    checked: "2026-12-20"
+  - pattern: "CNS3_TW_VW37W"
+    family: "mib3_standard"
+    region: "TW"
+    brand: "VW37W"
+    builds: ["R31600J"]
+    sources:
+      - url: "https://vagupdate.com/vag-infotainment-firmware-database-vagfrmser"
+    checked: "2026-12-20"
+  - pattern: "MOI3_EU_VW"
+    family: "mib3_standard"
+    region: "EU"
+    brand: "VW"
+    builds: ["R5890L", "R5910L", "R6030L", "R6040L", "R6210L", "R6400L", "R6460L", "R6500L", "R6640L", "R6680L", "R7160L", "R7170L", "R7290L", "R7300L", "R7450L", "R7550L", "R7560L", "R7570L", "R7580L", "R7590L", "R7600L", "R7610L", "R7860L", "R7880L", "R8030L", "R8040L", "R8050L", "R8090L", "R8130L", "R8410L", "R8830L", "R8960L", "R8990L", "R9000L", "R9410L", "R9690L", "R9830L", "R9850L"]
+    sources:
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+      - url: "https://vagupdate.com/vag-infotainment-firmware-database-vagfrmser"
+    checked: "2026-12-20"
+  - pattern: "MOI3_EU_VWMQB"
+    family: "mib3_standard"
+    region: "EU"
+    brand: "VWMQB"
+    builds: ["P1520P", "P1560P", "P27000P", "P27005P", "P27600P", "P27800P", "P30600P", "P32000P", "P32400P", "P33000P"]
+    sources:
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+      - url: "https://vagupdate.com/vag-infotainment-firmware-database-vagfrmser"
+    checked: "2026-12-20"
+  - pattern: "MOI3_JP_VW37W"
+    family: "mib3_standard"
+    region: "JP"
+    brand: "VW37W"
+    builds: ["P29900P", "P30300"]
+    sources:
+      - url: "https://vagupdate.com/vag-infotainment-firmware-database-vagfrmser"
+    checked: "2026-12-20"
+  - pattern: "MOI3_JP_VWMQB"
+    family: "mib3_standard"
+    region: "JP"
+    brand: "VWMQB"
+    builds: ["P29000P", "P29200P", "P30601P", "P33001P"]
+    sources:
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+      - url: "https://vagupdate.com/vag-infotainment-firmware-database-vagfrmser"
+    checked: "2026-12-20"
+  - pattern: "MOI3_KR_VWMQB"
+    family: "mib3_standard"
+    region: "KR"
+    brand: "VWMQB"
+    builds: ["P1560P", "P26803P", "P27600P", "P27606P", "P33000P"]
+    sources:
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+      - url: "https://vagupdate.com/vag-infotainment-firmware-database-vagfrmser"
+    checked: "2026-12-20"
+  - pattern: "MOI3_RW_VWMQB"
+    family: "mib3_standard"
+    region: "RW"
+    brand: "VWMQB"
+    builds: ["P27005P", "P27800P", "P30600P", "P33000P"]
+    sources:
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+      - url: "https://vagupdate.com/vag-infotainment-firmware-database-vagfrmser"
+      - url: "https://mibvault.com/firmware"
+    checked: "2026-12-20"
+builds:
+  - train: "CNS3_CN_VW37W"
+    kind: "R"
+    number: "31600J"
+    sources:
+      - url: "https://vagupdate.com/vag-infotainment-firmware-database-vagfrmser"
+    checked: "2026-12-20"
+    verified: false
+  - train: "CNS3_CN_VWMQB"
+    kind: "P"
+    number: "4170J"
+    mu_version: "MU0417"
+    sources:
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+    checked: "2026-12-20"
+    verified: false
+  - train: "CNS3_CN_VWMQB"
+    kind: "P"
+    number: "4180J"
+    mu_version: "MU0418"
+    sources:
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+    checked: "2026-12-20"
+    verified: false
+  - train: "CNS3_CN_VWMQB"
+    kind: "P"
+    number: "6910J"
+    mu_version: "MU0691"
+    sources:
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+    checked: "2026-12-20"
+    verified: false
+  - train: "CNS3_CN_VWMQB"
+    kind: "P"
+    number: "6920J"
+    mu_version: "MU0692"
+    sources:
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+    checked: "2026-12-20"
+    verified: false
+  - train: "CNS3_CN_VWMQB"
+    kind: "P"
+    number: "6960J"
+    mu_version: "MU0696"
+    sources:
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+    checked: "2026-12-20"
+    verified: false
+  - train: "CNS3_TW_VW37W"
+    kind: "R"
+    number: "31600J"
+    mu_version: "MU0316"
+    sources:
+      - url: "https://vagupdate.com/vag-infotainment-firmware-database-vagfrmser"
+    checked: "2026-12-20"
+    verified: false
+  - train: "MOI3_EU_VWMQB"
+    kind: "P"
+    number: "1520P"
+    mu_version: "MU0152"
+    sources:
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+    checked: "2026-12-20"
+    verified: false
+  - train: "MOI3_EU_VWMQB"
+    kind: "P"
+    number: "1560P"
+    mu_version: "MU0156"
+    sources:
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+      - url: "https://vagupdate.com/vag-infotainment-firmware-database-vagfrmser"
+    checked: "2026-12-20"
+    verified: false
+  - train: "MOI3_EU_VWMQB"
+    kind: "P"
+    number: "27000P"
+    mu_version: "MU0270"
+    sources:
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+    checked: "2026-12-20"
+    verified: false
+  - train: "MOI3_EU_VWMQB"
+    kind: "P"
+    number: "27005P"
+    mu_version: "MU0270"
+    sources:
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+    checked: "2026-12-20"
+    verified: false
+  - train: "MOI3_EU_VWMQB"
+    kind: "P"
+    number: "27600P"
+    mu_version: "MU0276"
+    sources:
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+    checked: "2026-12-20"
+    verified: false
+  - train: "MOI3_EU_VWMQB"
+    kind: "P"
+    number: "27800P"
+    mu_version: "MU0278"
+    sources:
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+      - url: "https://vagupdate.com/vag-infotainment-firmware-database-vagfrmser"
+    checked: "2026-12-20"
+    verified: false
+  - train: "MOI3_EU_VWMQB"
+    kind: "P"
+    number: "30600P"
+    mu_version: "MU0306"
+    sources:
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+      - url: "https://vagupdate.com/vag-infotainment-firmware-database-vagfrmser"
+    checked: "2026-12-20"
+    verified: false
+  - train: "MOI3_EU_VWMQB"
+    kind: "P"
+    number: "32000P"
+    mu_version: "MU0320"
+    sources:
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+    checked: "2026-12-20"
+    verified: false
+  - train: "MOI3_EU_VWMQB"
+    kind: "P"
+    number: "32400P"
+    mu_version: "MU0324"
+    sources:
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+    checked: "2026-12-20"
+    verified: false
+  - train: "MOI3_EU_VWMQB"
+    kind: "P"
+    number: "33000P"
+    mu_version: "MU0330"
+    sources:
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+      - url: "https://vagupdate.com/vag-infotainment-firmware-database-vagfrmser"
+    checked: "2026-12-20"
+    verified: false
+  - train: "MOI3_EU_VW"
+    kind: "R"
+    number: "5890L"
+    sources:
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+    checked: "2026-12-20"
+    verified: false
+  - train: "MOI3_EU_VW"
+    kind: "R"
+    number: "5910L"
+    sources:
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+    checked: "2026-12-20"
+    verified: false
+  - train: "MOI3_EU_VW"
+    kind: "R"
+    number: "6030L"
+    sources:
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+    checked: "2026-12-20"
+    verified: false
+  - train: "MOI3_EU_VW"
+    kind: "R"
+    number: "6040L"
+    sources:
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+    checked: "2026-12-20"
+    verified: false
+  - train: "MOI3_EU_VW"
+    kind: "R"
+    number: "6210L"
+    sources:
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+    checked: "2026-12-20"
+    verified: false
+  - train: "MOI3_EU_VW"
+    kind: "R"
+    number: "6400L"
+    sources:
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+    checked: "2026-12-20"
+    verified: false
+  - train: "MOI3_EU_VW"
+    kind: "R"
+    number: "6460L"
+    sources:
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+    checked: "2026-12-20"
+    verified: false
+  - train: "MOI3_EU_VW"
+    kind: "R"
+    number: "6500L"
+    sources:
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+    checked: "2026-12-20"
+    verified: false
+  - train: "MOI3_EU_VW"
+    kind: "R"
+    number: "6640L"
+    mu_version: "MU1664"
+    sources:
+      - url: "https://vagupdate.com/vag-infotainment-firmware-database-vagfrmser"
+    checked: "2026-12-20"
+    verified: false
+  - train: "MOI3_EU_VW"
+    kind: "R"
+    number: "6680L"
+    mu_version: "MU1668"
+    sources:
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+      - url: "https://vagupdate.com/vag-infotainment-firmware-database-vagfrmser"
+    checked: "2026-12-20"
+    verified: false
+  - train: "MOI3_EU_VW"
+    kind: "R"
+    number: "7160L"
+    sources:
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+    checked: "2026-12-20"
+    verified: false
+  - train: "MOI3_EU_VW"
+    kind: "R"
+    number: "7170L"
+    sources:
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+    checked: "2026-12-20"
+    verified: false
+  - train: "MOI3_EU_VW"
+    kind: "R"
+    number: "7290L"
+    sources:
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+    checked: "2026-12-20"
+    verified: false
+  - train: "MOI3_EU_VW"
+    kind: "R"
+    number: "7300L"
+    sources:
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+    checked: "2026-12-20"
+    verified: false
+  - train: "MOI3_EU_VW"
+    kind: "R"
+    number: "7450L"
+    sources:
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+    checked: "2026-12-20"
+    verified: false
+  - train: "MOI3_EU_VW"
+    kind: "R"
+    number: "7550L"
+    sources:
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+    checked: "2026-12-20"
+    verified: false
+  - train: "MOI3_EU_VW"
+    kind: "R"
+    number: "7560L"
+    sources:
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+    checked: "2026-12-20"
+    verified: false
+  - train: "MOI3_EU_VW"
+    kind: "R"
+    number: "7570L"
+    sources:
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+    checked: "2026-12-20"
+    verified: false
+  - train: "MOI3_EU_VW"
+    kind: "R"
+    number: "7580L"
+    sources:
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+    checked: "2026-12-20"
+    verified: false
+  - train: "MOI3_EU_VW"
+    kind: "R"
+    number: "7590L"
+    mu_version: "MU0759"
+    sources:
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+    checked: "2026-12-20"
+    verified: false
+  - train: "MOI3_EU_VW"
+    kind: "R"
+    number: "7600L"
+    sources:
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+    checked: "2026-12-20"
+    verified: false
+  - train: "MOI3_EU_VW"
+    kind: "R"
+    number: "7610L"
+    sources:
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+    checked: "2026-12-20"
+    verified: false
+  - train: "MOI3_EU_VW"
+    kind: "R"
+    number: "7860L"
+    mu_version: "MU0786"
+    sources:
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+      - url: "https://vagupdate.com/vag-infotainment-firmware-database-vagfrmser"
+    checked: "2026-12-20"
+    verified: false
+  - train: "MOI3_EU_VW"
+    kind: "R"
+    number: "7880L"
+    mu_version: "MU1788"
+    sources:
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+    checked: "2026-12-20"
+    verified: false
+  - train: "MOI3_EU_VW"
+    kind: "R"
+    number: "8030L"
+    mu_version: "MU0803"
+    sources:
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+      - url: "https://vagupdate.com/vag-infotainment-firmware-database-vagfrmser"
+    checked: "2026-12-20"
+    verified: false
+  - train: "MOI3_EU_VW"
+    kind: "R"
+    number: "8040L"
+    mu_version: "MU1804"
+    sources:
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+    checked: "2026-12-20"
+    verified: false
+  - train: "MOI3_EU_VW"
+    kind: "R"
+    number: "8050L"
+    mu_version: "MU0805"
+    sources:
+      - url: "https://vagupdate.com/vag-infotainment-firmware-database-vagfrmser"
+    checked: "2026-12-20"
+    verified: false
+  - train: "MOI3_EU_VW"
+    kind: "R"
+    number: "8090L"
+    mu_version: "MU0809"
+    sources:
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+      - url: "https://vagupdate.com/vag-infotainment-firmware-database-vagfrmser"
+    checked: "2026-12-20"
+    verified: false
+  - train: "MOI3_EU_VW"
+    kind: "R"
+    number: "8130L"
+    mu_version: "MU0813"
+    sources:
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+      - url: "https://vagupdate.com/vag-infotainment-firmware-database-vagfrmser"
+    checked: "2026-12-20"
+    verified: false
+  - train: "MOI3_EU_VW"
+    kind: "R"
+    number: "8410L"
+    mu_version: "MU0841"
+    sources:
+      - url: "https://vagupdate.com/vag-infotainment-firmware-database-vagfrmser"
+    checked: "2026-12-20"
+    verified: false
+  - train: "MOI3_EU_VW"
+    kind: "R"
+    number: "8830L"
+    mu_version: "MU0883"
+    sources:
+      - url: "https://vagupdate.com/vag-infotainment-firmware-database-vagfrmser"
+    checked: "2026-12-20"
+    verified: false
+  - train: "MOI3_EU_VW"
+    kind: "R"
+    number: "8960L"
+    mu_version: "MU1896"
+    sources:
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+    checked: "2026-12-20"
+    verified: false
+  - train: "MOI3_EU_VW"
+    kind: "R"
+    number: "8990L"
+    mu_version: "MU1899"
+    sources:
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+      - url: "https://vagupdate.com/vag-infotainment-firmware-database-vagfrmser"
+    checked: "2026-12-20"
+    verified: false
+  - train: "MOI3_EU_VW"
+    kind: "R"
+    number: "9000L"
+    mu_version: "MU1900"
+    sources:
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+    checked: "2026-12-20"
+    verified: false
+  - train: "MOI3_EU_VW"
+    kind: "R"
+    number: "9410L"
+    mu_version: "MU1941"
+    sources:
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+      - url: "https://vagupdate.com/vag-infotainment-firmware-database-vagfrmser"
+    checked: "2026-12-20"
+    verified: false
+  - train: "MOI3_EU_VW"
+    kind: "R"
+    number: "9690L"
+    mu_version: "MU1969"
+    sources:
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+      - url: "https://vagupdate.com/vag-infotainment-firmware-database-vagfrmser"
+    checked: "2026-12-20"
+    verified: false
+  - train: "MOI3_EU_VW"
+    kind: "R"
+    number: "9830L"
+    mu_version: "MU1983"
+    sources:
+      - url: "https://vagupdate.com/vag-infotainment-firmware-database-vagfrmser"
+    checked: "2026-12-20"
+    verified: false
+  - train: "MOI3_EU_VW"
+    kind: "R"
+    number: "9850L"
+    mu_version: "MU1985"
+    sources:
+      - url: "https://vagupdate.com/vag-infotainment-firmware-database-vagfrmser"
+    checked: "2026-12-20"
+    verified: false
+  - train: "MOI3_JP_VW37W"
+    kind: "P"
+    number: "29900P"
+    mu_version: "MU0299"
+    sources:
+      - url: "https://vagupdate.com/vag-infotainment-firmware-database-vagfrmser"
+    checked: "2026-12-20"
+    verified: false
+  - train: "MOI3_JP_VW37W"
+    kind: "P"
+    number: "30300"
+    mu_version: "MU0303"
+    sources:
+      - url: "https://vagupdate.com/vag-infotainment-firmware-database-vagfrmser"
+    checked: "2026-12-20"
+    verified: false
+  - train: "MOI3_JP_VWMQB"
+    kind: "P"
+    number: "29000P"
+    mu_version: "MU0290"
+    sources:
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+    checked: "2026-12-20"
+    verified: false
+  - train: "MOI3_JP_VWMQB"
+    kind: "P"
+    number: "29200P"
+    mu_version: "MU0292"
+    sources:
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+    checked: "2026-12-20"
+    verified: false
+  - train: "MOI3_JP_VWMQB"
+    kind: "P"
+    number: "30601P"
+    mu_version: "MU0306"
+    sources:
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+    checked: "2026-12-20"
+    verified: false
+  - train: "MOI3_JP_VWMQB"
+    kind: "P"
+    number: "33001P"
+    mu_version: "MU0330"
+    sources:
+      - url: "https://vagupdate.com/vag-infotainment-firmware-database-vagfrmser"
+    checked: "2026-12-20"
+    verified: false
+  - train: "MOI3_KR_VWMQB"
+    kind: "P"
+    number: "1560P"
+    mu_version: "MU0156"
+    sources:
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+    checked: "2026-12-20"
+    verified: false
+  - train: "MOI3_KR_VWMQB"
+    kind: "P"
+    number: "26803P"
+    mu_version: "MU0268"
+    sources:
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+    checked: "2026-12-20"
+    verified: false
+  - train: "MOI3_KR_VWMQB"
+    kind: "P"
+    number: "27600P"
+    mu_version: "MU0276"
+    sources:
+      - url: "https://vagupdate.com/vag-infotainment-firmware-database-vagfrmser"
+    checked: "2026-12-20"
+    verified: false
+  - train: "MOI3_KR_VWMQB"
+    kind: "P"
+    number: "27606P"
+    mu_version: "MU0276"
+    sources:
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+    checked: "2026-12-20"
+    verified: false
+  - train: "MOI3_KR_VWMQB"
+    kind: "P"
+    number: "33000P"
+    mu_version: "MU0330"
+    sources:
+      - url: "https://vagupdate.com/vag-infotainment-firmware-database-vagfrmser"
+    checked: "2026-12-20"
+    verified: false
+  - train: "MOI3_RW_VWMQB"
+    kind: "P"
+    number: "27005P"
+    mu_version: "MU0270"
+    sources:
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+    checked: "2026-12-20"
+    verified: false
+  - train: "MOI3_RW_VWMQB"
+    kind: "P"
+    number: "27800P"
+    sources:
+      - url: "https://vagupdate.com/vag-infotainment-firmware-database-vagfrmser"
+      - url: "https://mibvault.com/firmware"
+    checked: "2026-12-20"
+    verified: false
+  - train: "MOI3_RW_VWMQB"
+    kind: "P"
+    number: "30600P"
+    mu_version: "MU0306"
+    sources:
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+    checked: "2026-12-20"
+    verified: false
+  - train: "MOI3_RW_VWMQB"
+    kind: "P"
+    number: "33000P"
+    mu_version: "MU0330"
+    sources:
+      - url: "https://vagupdate.com/vag-infotainment-firmware-database-vagfrmser"
+      - url: "https://mibvault.com/firmware"
+    checked: "2026-12-20"
+    verified: false

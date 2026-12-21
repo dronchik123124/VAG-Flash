@@ -8,7 +8,7 @@ use serde::{Deserialize, Deserializer, Serialize, Serializer};
 use crate::types::*;
 
 /// Bumped when the bundle layout changes in a way old apps cannot read.
-pub const FORMAT: u32 = 1;
+pub const FORMAT: u32 = 2;
 
 /// `YYYY-MM-DD.N`: the UTC build date and a counter for several builds a day.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]

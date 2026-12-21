@@ -4,10 +4,10 @@ trains:
     supplier: "harman_aisin"
     region: "ER"
     brand: "VWG13"
-    builds: ["K4521", "K4525", "P3521", "P3637", "P3657", "P4174", "P4512", "P4521"]
+    builds: ["K4521", "K4525", "P3521", "P3637", "P3657", "P4174", "P4512", "P4521", "P4525"]
     sources:
       - url: "https://mibultimate.com/firmware"
-    checked: "2026-12-16"
+    checked: "2026-12-20"
   - pattern: "MHI2_US_VWG13"
     family: "mib25_high"
     supplier: "harman_aisin"
@@ -144,4 +144,14 @@ builds:
       - url: "https://mib-helper.com/show.php?all=firmwares"
       - url: "https://mib-helper.com/index.php?train=MHI2_US_VWG13_P3662"
     checked: "2026-12-19"
+    verified: false
+  - train: "MHI2_ER_VWG13"
+    kind: "P"
+    number: "4525"
+    mu_version: "MU1367"
+    firmware: {}
+    sources:
+      - url: "https://www.motor-talk.de/forum/firmware-update-fuer-discover-pro-t6047940.html?page=64"
+      - url: "https://blackmobile.pl/nawigacje/volkswagen"
+    checked: "2026-12-20"
     verified: false

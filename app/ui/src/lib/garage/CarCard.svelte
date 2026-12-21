@@ -3,6 +3,7 @@
   import { resolve } from '$app/paths';
   import { prepare } from '#lib/prepare/prepare.svelte.ts';
   import TrainDetails from './TrainDetails.svelte';
+  import ManifestCheck from './ManifestCheck.svelte';
   import FirmwareDetails from './FirmwareDetails.svelte';
   import PackageInfo from './PackageInfo.svelte';
   import { goalLabel } from '#lib/prepare/labels.ts';
@@ -112,7 +113,7 @@
   <details>
     <summary>{m['availability.details']()}</summary>
     <div class="info">
-      {#if unit}<TrainDetails train={unit} />{/if}
+      {#if unit}<TrainDetails train={unit} observedMu={car.mu_version} />{/if}
       <p>
         {m['garage.hardware_part_number']()} · {car.hardware_part_number ?? m['garage.unknown']()}
       </p>
@@ -124,6 +125,11 @@
             ? m['garage.yes']()
             : m['garage.no']()}
       </p>
+      {#if unit?.prefix === 'MST2' && ['delphi', 'technisat_preh'].includes(unit.supplier)}
+        {#key car}
+          <ManifestCheck carId={car.id} />
+        {/key}
+      {/if}
       {#if view}
         {#if view.notice}<p class="muted">{view.notice[i18n.current]}</p>{/if}
         {#if firmware}<FirmwareDetails {view} {car} />{/if}

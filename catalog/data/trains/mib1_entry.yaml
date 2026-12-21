@@ -1,0 +1,27 @@
+# Identification only. These builds have no firmware policy or update routes.
+trains:
+  - pattern: "MENT_EU_VW"
+    family: "mib1_entry"
+    region: "EU"
+    brand: "VW"
+    builds: ["P2390L", "P3280"]
+    sources:
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+    checked: "2026-12-20"
+builds:
+  - train: "MENT_EU_VW"
+    kind: "P"
+    number: "2390L"
+    mu_version: "MU5561"
+    sources:
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+    checked: "2026-12-20"
+    verified: false
+  - train: "MENT_EU_VW"
+    kind: "P"
+    number: "3280"
+    mu_version: "MU5800"
+    sources:
+      - url: "https://mib-helper.com/show.php?all=firmwares"
+    checked: "2026-12-20"
+    verified: false

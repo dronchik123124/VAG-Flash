@@ -271,6 +271,8 @@ pub struct ReleaseView {
     pub conflict: bool,
     pub size: Option<String>,
     pub transition: Option<TransitionStatus>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub variants: Vec<String>,
     #[serde(default)]
     pub warnings: Vec<Text>,
     pub digest: Option<String>,
@@ -340,10 +342,10 @@ fn releases(content: &Content, unit: &Unit) -> Vec<ReleaseView> {
     let graph = engine::firmware(content);
     let base = unit.train.base();
     let installed = unit.train.to_string();
-    let origin = content
-        .builds
-        .iter()
-        .find(|b| format!("{}_{}", b.train, b.code()).eq_ignore_ascii_case(&installed));
+    let origin = engine::listed_build(content, &installed).filter(|o| {
+        unit.mu
+            .is_none_or(|mu| o.mu_version.as_ref() == Some(&mu.to_string()))
+    });
     content
         .builds
         .iter()
@@ -376,7 +378,7 @@ fn releases(content: &Content, unit: &Unit) -> Vec<ReleaseView> {
                 train,
                 mu: b.mu_version.clone(),
                 sources,
-                checked: Some(b.checked.to_string()),
+                checked: Some(edge.map_or(&b.checked, |e| &e.checked).to_string()),
                 latest: node.latest
                     && !node.conflict
                     && node.next.is_empty()
@@ -386,6 +388,11 @@ fn releases(content: &Content, unit: &Unit) -> Vec<ReleaseView> {
                 conflict: node.conflict,
                 size: b.firmware.as_ref().and_then(|i| i.archive_size.clone()),
                 transition: edge.map(|e| e.status),
+                variants: b
+                    .firmware
+                    .as_ref()
+                    .map(|f| f.variants.clone())
+                    .unwrap_or_default(),
                 warnings: vec![],
                 digest: b.firmware.as_ref().and_then(|f| f.sha256.clone()),
                 checksum: b.firmware.as_ref().is_some_and(|i| i.sha256.is_some()),
@@ -465,10 +472,7 @@ fn firmware_state(content: &Content, unit: &Unit, candidates: &[ReleaseView]) ->
         return GoalState::NeedBuild;
     }
     let graph = engine::firmware(content);
-    if graph.get(&unit.train).is_none() {
-        return GoalState::UnknownTrain;
-    }
-    match graph.status(&unit.train, unit.mu, unit.brand) {
+    match engine::installed_status(content, &graph, &unit.train, unit.mu, unit.brand) {
         TrainStatus::UpToDate => GoalState::Current,
         TrainStatus::Conflict => GoalState::Conflict,
         TrainStatus::NoData => GoalState::UnknownTrain,

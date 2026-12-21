@@ -39,6 +39,9 @@
         ]()}{/if}
     {:else}{m['availability.unknown_order']()}{/if}
   </p>
+  {#each view.candidates.filter((r) => r.transition === 'service') as item (item.train)}
+    <p><strong>{m['availability.service']()}</strong> · {@render release(item)}</p>
+  {/each}
   {#if view.route.length}
     <strong>{m['availability.route']()}</strong>
     <ol>
@@ -56,6 +59,9 @@
       {#each view.candidates as item, i (i)}
         <div class="entry">
           {@render release(item)}
+          {#if item.variants?.length}
+            <p>{m['manifest.variants']()} · {item.variants.join(', ')}</p>
+          {/if}
           {#if item.conflict}<p>{m['availability.conflict']()}</p>{/if}
           {#if item.transition}<p>{m[`availability.${item.transition}`]()}</p>{/if}
           {#if item.checked}<p>{m['availability.checked']({ date: item.checked })}</p>{/if}

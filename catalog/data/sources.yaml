@@ -50,13 +50,58 @@
   checked: 2026-11-30
   robots_allowed: false
   notes: "Official Audi updates, dealer-only. The URL is TSB MC-10254057, which describes it; the tool itself has no public URL."
-- id: mib_helper
-  name: "MIB Helper (mib-helper.com)"
-  url: "https://mib-helper.com"
+- id: vagupdate_index
+  name: "VAGupdate firmware database"
+  url: "https://vagupdate.com/vag-infotainment-firmware-database-vagfrmser"
+  kind: dataset
+  access: link_only
+  status: up
+  checked: 2026-12-20
+  robots_allowed: false
+  notes: "Commercial filename list. Archive labels and explicit MU values are observations only."
+- id: blackmobile_vw
+  name: "Blackmobile Volkswagen"
+  url: "https://blackmobile.pl/nawigacje/volkswagen"
+  kind: dataset
+  access: link_only
+  status: up
+  checked: 2026-12-20
+  robots_allowed: false
+  notes: "Commercial list of example trains. The EU P0231D MU disagrees with the archive listing and MIB Helper."
+- id: digital_eliteboard_threads
+  name: "Digital Eliteboard discussions"
+  url: "https://www.digital-eliteboard.com/threads/"
+  kind: community
+  access: link_only
+  status: limited
+  checked: 2026-12-20
+  robots_allowed: false
+  notes: "Member reports of installed trains and MU values. Attachments may require a login."
+- id: technisat_unit_reports
+  name: "MIB STD2 PQ/ZR toolbox issue reports"
+  url: "https://github.com/olli991/mib-std2-pq-zr-toolbox/issues"
   kind: community
   access: link_only
   status: up
-  checked: 2026-11-30
+  checked: 2026-12-20
+  robots_allowed: false
+  notes: "Reported unit details can identify a train. An issue does not establish an update path."
+- id: technisat_unit_discussions
+  name: "MIB STD2 PQ/ZR toolbox discussions"
+  url: "https://github.com/olli991/mib-std2-pq-zr-toolbox/discussions"
+  kind: community
+  access: link_only
+  status: up
+  checked: 2026-12-20
+  robots_allowed: false
+  notes: "Installed train observations and user logs."
+- id: mib_helper
+  name: "MIB Helper (mib-helper.com)"
+  url: "https://mib-helper.com"
+  kind: dataset
+  access: link_only
+  status: up
+  checked: 2026-12-20
   robots_allowed: false
   notes: "Decodes a train, shows latest official and possible firmware, map packages, station logo database and POI links. Public beta v0.12.2 by forum user mr-fix. No API, no export, All Rights Reserved, robots.txt returns 403. Per-train URL https://mib-helper.com/index.php?train=<TRAIN>. Parts called out of date by a seatcupra.net moderator."
 - id: mibwiki_mirror
@@ -570,3 +615,22 @@
   status: limited
   checked: 2026-12-15
   robots_allowed: false
+
+- id: t6_forum
+  name: "VW T6 Transporter Forum"
+  url: https://www.t6forum.com/threads/
+  kind: community
+  access: link_only
+  status: up
+  checked: 2026-12-21
+  robots_allowed: false
+  notes: "Caravelle owner report and mirror for the VW PQ P0255T manifest. No proof of stock provenance."
+- id: motor_talk
+  name: "MOTOR-TALK"
+  url: https://www.motor-talk.de/forum/
+  kind: community
+  access: link_only
+  status: up
+  checked: 2026-12-21
+  robots_allowed: false
+  notes: "An owner describes 2051186/2 for part 3Q0035846 and MU0624. The starting train was not supplied."

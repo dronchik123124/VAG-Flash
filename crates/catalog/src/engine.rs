@@ -14,33 +14,65 @@ pub enum EngineError {
     Build { package: String, value: String },
 }
 
+pub fn listed_build<'a>(content: &'a Content, train: &str) -> Option<&'a Build> {
+    let (branch, code) = train.trim().rsplit_once('_')?;
+    content
+        .builds
+        .iter()
+        .find(|b| branch.eq_ignore_ascii_case(&b.train) && code.eq_ignore_ascii_case(&b.code()))
+}
+
+/// Reference listings can corroborate an installed version without being update targets.
+pub fn installed_status(
+    content: &Content,
+    graph: &vagflash_core::Firmware,
+    train: &vagflash_core::Train,
+    observed: Option<MuVersion>,
+    brand: Option<compat::Brand>,
+) -> vagflash_core::TrainStatus {
+    use vagflash_core::{TrainStatus, status::matches_brand};
+    if graph.get(train).is_some() {
+        return graph.status(train, observed, brand);
+    }
+    let Some(build) = listed_build(content, &train.to_string()) else {
+        return TrainStatus::NoData;
+    };
+    if brand.is_some_and(|b| !matches_brand(train, b))
+        || observed
+            .zip(build.mu_version.as_deref())
+            .is_some_and(|(mu, listed)| mu.to_string() != listed)
+    {
+        return TrainStatus::Conflict;
+    }
+    TrainStatus::Unconfirmed
+}
+
 pub fn firmware(content: &Content) -> vagflash_core::Firmware {
     use vagflash_core::status::Release;
     let mut graph = vagflash_core::Firmware::default();
     for b in &content.builds {
+        // Identification-only listings have no update policy.
+        let Some(info) = b.firmware.as_ref() else {
+            continue;
+        };
         let id = format!("{}_{}", b.train, b.code()).to_ascii_uppercase();
-        let info = b.firmware.as_ref();
         let mut node = Release {
             mu: b
                 .mu_version
                 .as_deref()
                 .and_then(|s| MuVersion::parse(s).ok()),
-            conflict: info.is_none_or(|f| f.conflict)
-                || b.sources.is_empty()
-                || graph.0.contains_key(&id),
-            latest: info.is_some_and(|f| f.latest),
+            conflict: info.conflict || b.sources.is_empty() || graph.0.contains_key(&id),
+            latest: info.latest,
             next: Vec::new(),
         };
-        if let Some(f) = info {
-            let mut targets = std::collections::BTreeSet::new();
-            for edge in &f.transitions {
-                if !targets.insert(&edge.to) {
-                    node.conflict = true;
-                }
-                if edge.status == TransitionStatus::Documented && !edge.sources.is_empty() {
-                    node.next
-                        .push(format!("{}_{}", b.train, edge.to).to_ascii_uppercase());
-                }
+        let mut targets = std::collections::BTreeSet::new();
+        for edge in &info.transitions {
+            if !targets.insert(&edge.to) {
+                node.conflict = true;
+            }
+            if edge.status == TransitionStatus::Documented && !edge.sources.is_empty() {
+                node.next
+                    .push(format!("{}_{}", b.train, edge.to).to_ascii_uppercase());
             }
         }
         graph.0.insert(id, node);

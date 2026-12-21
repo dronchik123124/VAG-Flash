@@ -28,6 +28,7 @@ specta = { version = "=2.0.0-rc.28", features = ["derive"] }
 specta-typescript = "0.0.15"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
+sha2 = "0.11.3"
 sys-locale = "0.3"
 thiserror = "2"
 keyring-core = "1.1.0"
@@ -60,7 +61,6 @@ workspace = true
 [dev-dependencies]
 tauri = { version = "2.13", features = ["test"] }
 sha1 = "0.11.0"
-sha2 = "0.11.3"
 rusqlite = { version = "0.43", features = ["bundled"] }
 image = { version = "0.25.10", default-features = false, features = ["png"] }
 tokio = { version = "1.54.1", features = ["macros", "net", "rt-multi-thread"] }
