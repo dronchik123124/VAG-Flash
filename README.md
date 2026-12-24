@@ -120,8 +120,8 @@ See [building the handbook](docs/site/README.md) for local preview and publicati
 |---|---|---|
 | M0 | Foundations: workspace, CI, app shell, design tokens, themes, translations | Done |
 | M1 | Unit identification, catalog, garage | Done |
-| M2 | Drive detection and writing, verification, backup guard | In progress |
-| M3 | Downloads, mirrors, package verification | In progress |
+| M2 | Drive detection and writing, verification, backup guard | Done |
+| M3 | Downloads, mirrors, package verification | Done |
 | M4 | End-to-end flows for MIB2 High / MIB2.5 and MIB2 Standard Technisat | Catalog reviewed for documented paths. The original Audi K2161 and Škoda MST2 P0480T firmware archives import end to end through the browser download flow; other original archives are still untested. |
 | M5 | Ukrainian POI and station logos, Gracenote | Package builders tested. Gracenote Europe v24-v26 ZIPs pinned by SHA-256. |
 | M6 | AI assistant and knowledge pipeline | Key management, real screen photos, prompts and a knowledge draft reviewed on macOS. |
