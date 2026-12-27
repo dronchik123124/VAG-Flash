@@ -61,7 +61,7 @@
     };
   });
 
-  // The assistant and the skins page say which guide to land on.
+  // The assistant and other pages say which guide to land on.
   $effect(() => {
     if (focus.wantedGuide === null) return;
     open(focus.wantedGuide);

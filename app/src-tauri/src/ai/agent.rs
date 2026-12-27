@@ -13,8 +13,8 @@ use serde_json::{Value, json};
 use tauri::ipc::Channel;
 use tauri::{AppHandle, Manager, Runtime};
 use tokio::sync::oneshot;
-use vagflash_ai::ToolCall;
-use vagflash_ai::agent::{Agent, Outcome, Question, ToolHost, ToolOutput};
+use vagflash_ai::agent::{Agent, MAX_PHOTOS, Outcome, Question, ToolHost, ToolOutput};
+use vagflash_ai::{ToolCall, WebEvent};
 use vagflash_catalog::types::{Brand, PackageKind};
 
 use super::{AiUsage, ai_error, catalog, image_error, load_key, model, state, tools, usage_of};
@@ -37,7 +37,6 @@ pub enum AgentPage {
     Job,
     Library,
     Drives,
-    Skins,
     Guides,
     Settings,
     Assistant,
@@ -116,6 +115,11 @@ pub enum AgentEvent {
         id: Option<String>,
         /// Start downloading the job that is opened.
         download: bool,
+    },
+    /// A web page the answer rests on. It has to be shown with the answer.
+    Source {
+        url: String,
+        title: String,
     },
 }
 
@@ -708,6 +712,46 @@ impl<R: Runtime> ToolHost for Host<R> {
             }
         }
     }
+
+    fn web(&self, event: WebEvent) {
+        let link = |url: &str| {
+            tools::links(
+                &json!(url),
+                &mut self.links.lock().unwrap_or_else(|e| e.into_inner()),
+            );
+        };
+        match event {
+            WebEvent::Started { id, tool } => self.stream.event(AgentEvent::Tool {
+                id,
+                name: tool,
+                status: ToolStatus::Running,
+            }),
+            WebEvent::Finished {
+                id,
+                tool,
+                pages,
+                failed,
+            } => {
+                pages.iter().for_each(|p| link(&p.url));
+                self.stream.event(AgentEvent::Tool {
+                    id,
+                    name: tool,
+                    status: if failed {
+                        ToolStatus::Failed
+                    } else {
+                        ToolStatus::Done
+                    },
+                });
+            }
+            WebEvent::Cited(page) => {
+                link(&page.url);
+                self.stream.event(AgentEvent::Source {
+                    url: page.url,
+                    title: page.title,
+                });
+            }
+        }
+    }
 }
 
 fn place_json<R: Runtime>(
@@ -768,7 +812,7 @@ pub fn agent_start<R: Runtime>(app: AppHandle<R>) -> CommandResult<AgentStarted>
     ai.agents().insert(
         id.clone(),
         AgentSession {
-            agent: Agent::new(&model, tools::definitions()),
+            agent: Agent::new(&model, tools::definitions()).with_web(),
             links: Arc::default(),
             waiting: Arc::default(),
             running: None,
@@ -812,7 +856,7 @@ pub async fn agent_ask<R: Runtime>(
     app: AppHandle<R>,
     session_id: String,
     question: String,
-    photo: Option<AgentPhoto>,
+    photos: Vec<AgentPhoto>,
     place: AgentPlace,
     language: GuideLanguage,
     on_event: Channel<AgentEvent>,
@@ -823,9 +867,13 @@ pub async fn agent_ask<R: Runtime>(
     }
     let ai = state(&app)?;
     let key = load_key(ai.keys.as_ref())?;
-    let photo = photo
+    if photos.len() > MAX_PHOTOS {
+        return Err(CommandError::new("ai_too_many_images").with("count", MAX_PHOTOS));
+    }
+    let photos = photos
+        .iter()
         .map(|p| vagflash_ai::photo::attachment(&p.media_type, &p.data))
-        .transpose()
+        .collect::<Result<Vec<_>, _>>()
         .map_err(|e| image_error(&e))?;
     let place = place_json(&app, &place, language)?;
     let stream = Arc::new(Stream::new(on_event));
@@ -852,7 +900,7 @@ pub async fn agent_ask<R: Runtime>(
             let question = Question {
                 state: &place,
                 text: &question,
-                photo,
+                photos,
             };
             let result = agent
                 .ask(&client, &key, question, &host, |piece| stream.text(piece))
@@ -1181,5 +1229,53 @@ mod tests {
         let seen = seen.lock().unwrap();
         assert!(seen[0].contains("Дивлюся гараж."), "{seen:?}");
         assert!(seen[1].contains("open"));
+    }
+
+    /// The mock server accepts any request; only the real API shows that ours
+    /// is valid. Uses the key saved in the app and the default model.
+    #[tokio::test]
+    #[ignore = "asks the real API with the saved key, which costs money"]
+    async fn the_real_api_takes_our_requests() {
+        use super::super::keys::{KeyStore, Keychain};
+        let f = fixture();
+        let key = Keychain.get().unwrap().expect("a saved key");
+        let client = vagflash_ai::Client::new(vagflash_ai::ClientConfig::default()).unwrap();
+        let agent = Agent::new(vagflash_ai::DEFAULT_MODEL, tools::definitions());
+        let state = json!({ "today": "2026-12-27", "language": "uk", "page": "assistant", "cars_in_garage": 0 });
+        for text in [
+            "Яка остання прошивка для моєї MST2_EU_VW_E0220D?",
+            "Додай її в гараж: Volkswagen Touran 2017, навігація є.",
+        ] {
+            let mut said = String::new();
+            let question = Question {
+                state: &state,
+                text,
+                photos: Vec::new(),
+            };
+            let answer = agent.ask(&client, &key, question, &*f.host, |t| said.push_str(t));
+            let agree = async {
+                loop {
+                    let waiting: Vec<_> = f.host.waiting.lock().unwrap().drain().collect();
+                    for (_, sender) in waiting {
+                        sender.send(true).unwrap();
+                    }
+                    tokio::time::sleep(Duration::from_millis(50)).await;
+                }
+            };
+            let answer = tokio::select! { a = answer => a.unwrap(), () = agree => unreachable!() };
+            println!("\n> {text}\n{said}\n{:?}", answer.usage);
+            assert_eq!(answer.outcome, Outcome::Complete);
+            assert!(!said.is_empty());
+        }
+        println!(
+            "{:?}",
+            f.events
+                .lock()
+                .unwrap()
+                .iter()
+                .filter(|e| e["kind"] == "tool")
+                .collect::<Vec<_>>()
+        );
+        assert_eq!(f.host.garage().unwrap().list().unwrap().len(), 1);
     }
 }

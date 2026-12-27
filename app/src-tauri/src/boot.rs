@@ -19,8 +19,32 @@ pub fn create_main_window(app: &App) -> tauri::Result<()> {
         .theme(theme::native_theme(theme))
         .initialization_script(init_script(theme, locale))
         .build()?;
+    if settings::take_just_updated(app.handle()) {
+        come_forward();
+    }
     Ok(())
 }
+
+/// Tauri restarts the app with `open -g`, so its window opens behind the
+/// others, and macOS ignores a background app that asks for focus itself.
+/// Opening the running bundle once more brings it to the front.
+#[cfg(target_os = "macos")]
+fn come_forward() {
+    let Ok(exe) = std::env::current_exe() else {
+        return;
+    };
+    // <bundle>.app/Contents/MacOS/<binary>
+    if let Some(bundle) = exe.ancestors().nth(3)
+        && bundle.extension().is_some_and(|e| e == "app")
+    {
+        let mut open = std::process::Command::new("/usr/bin/open");
+        open.arg(bundle);
+        std::thread::spawn(move || open.status());
+    }
+}
+
+#[cfg(not(target_os = "macos"))]
+fn come_forward() {}
 
 /// Runs before any page script, so the first paint already has the right theme and language.
 fn init_script(theme: Theme, locale: Locale) -> String {

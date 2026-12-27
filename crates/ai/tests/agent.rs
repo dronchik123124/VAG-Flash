@@ -8,9 +8,9 @@ use std::sync::Mutex;
 use std::time::Duration;
 
 use serde_json::{Value, json};
-use support::{Reply, Server, sse_reply, sse_tools};
+use support::{Reply, Server, sse_blocks, sse_reply, sse_tools};
 use vagflash_ai::agent::{Agent, MAX_ROUNDS, Outcome, Question, ToolHost, ToolOutput};
-use vagflash_ai::{ApiKey, Client, ClientConfig, Tool, ToolCall};
+use vagflash_ai::{ApiKey, Client, ClientConfig, Tool, ToolCall, WebEvent, WebPage};
 
 fn client(server: &Server) -> Client {
     Client::new(ClientConfig {
@@ -28,7 +28,7 @@ fn key() -> ApiKey {
 }
 
 #[derive(Default)]
-struct Host(Mutex<Vec<ToolCall>>);
+struct Host(Mutex<Vec<ToolCall>>, Mutex<Vec<WebEvent>>);
 
 impl ToolHost for Host {
     async fn call(&self, call: &ToolCall) -> ToolOutput {
@@ -38,6 +38,10 @@ impl ToolHost for Host {
             is_error: call.name == "broken",
         }
     }
+
+    fn web(&self, event: WebEvent) {
+        self.1.lock().unwrap().push(event);
+    }
 }
 
 fn say(text: &str) -> Question<'_> {
@@ -45,7 +49,7 @@ fn say(text: &str) -> Question<'_> {
     Question {
         state: &STATE,
         text,
-        photo: None,
+        photos: Vec::new(),
     }
 }
 
@@ -92,7 +96,7 @@ async fn tools_run_and_their_results_go_back_in_one_message() {
             Question {
                 state: &json!({ "page": "garage" }),
                 text: "What do I have? VIN SAMPLEVN000000002",
-                photo: Some(vagflash_ai::photo::attachment("image/jpeg", "AAAA").unwrap()),
+                photos: vec![vagflash_ai::photo::attachment("image/jpeg", "AAAA").unwrap()],
             },
             &host,
             |t| text.push_str(t),
@@ -200,4 +204,158 @@ async fn a_schema_failure_is_sent_once_more() {
         .unwrap();
     assert_eq!(answer.outcome, Outcome::Complete);
     assert_eq!(server.requests().len(), 2);
+}
+
+fn server_call(id: &str) -> Value {
+    json!({ "type": "server_tool_use", "id": id, "name": "web_search", "input": { "query": "mib2" } })
+}
+
+fn found(id: &str) -> Value {
+    json!({ "type": "web_search_tool_result", "tool_use_id": id, "content": [
+        { "type": "web_search_result", "url": "https://a.example/", "title": "A", "encrypted_content": "x" }
+    ] })
+}
+
+fn types(message: &Value) -> Vec<&str> {
+    let blocks = message["content"].as_array().unwrap();
+    blocks.iter().map(|b| b["type"].as_str().unwrap()).collect()
+}
+
+#[tokio::test]
+async fn a_paused_search_goes_on_where_it_stopped() {
+    let server = Server::start(|_, n| match n {
+        0 => Reply::sse(&sse_blocks(&[server_call("s1")], "pause_turn"), 64),
+        1 => Reply::sse(
+            &sse_blocks(
+                &[found("s1"), json!({ "type": "text", "text": "Found it." })],
+                "end_turn",
+            ),
+            64,
+        ),
+        _ => Reply::sse(&sse_reply("Yes.", "end_turn"), 64),
+    })
+    .await;
+    let (agent, host, client) = (agent().with_web(), Host::default(), client(&server));
+    for question in ["find", "sure?"] {
+        let answer = agent
+            .ask(&client, &key(), say(question), &host, |_| {})
+            .await
+            .unwrap();
+        assert_eq!(answer.outcome, Outcome::Complete);
+    }
+    let page = WebPage {
+        url: "https://a.example/".into(),
+        title: "A".into(),
+    };
+    assert_eq!(
+        *host.1.lock().unwrap(),
+        [
+            WebEvent::Started {
+                id: "s1".into(),
+                tool: "web_search".into()
+            },
+            WebEvent::Finished {
+                id: "s1".into(),
+                tool: "web_search".into(),
+                pages: vec![page],
+                failed: false
+            },
+        ]
+    );
+    let resumed = messages(&server, 1);
+    assert_eq!(resumed.len(), 2, "nothing is said after a paused reply");
+    assert_eq!(resumed[1]["content"][0], server_call("s1"));
+    let next = messages(&server, 2);
+    assert_eq!(next[..2], resumed[..]);
+    assert_eq!(next[2]["content"][0], found("s1"));
+    assert_eq!(next[3]["role"], "user");
+    let tools = server.requests()[2].json()["tools"].clone();
+    assert_eq!(tools, server.requests()[0].json()["tools"]);
+    assert_eq!(tools[3]["name"], "web_fetch");
+}
+
+#[tokio::test]
+async fn a_search_next_to_an_app_tool_waits_for_its_result() {
+    let server = Server::start(|_, n| match n {
+        0 => Reply::sse(
+            &sse_blocks(
+                &[
+                    server_call("s1"),
+                    json!({ "type": "tool_use", "id": "a", "name": "cars", "input": {} }),
+                ],
+                "tool_use",
+            ),
+            64,
+        ),
+        1 => Reply::error(500, "api_error"),
+        _ => Reply::sse(&sse_reply("Done.", "end_turn"), 64),
+    })
+    .await;
+    let (agent, host, client) = (agent().with_web(), Host::default(), client(&server));
+    let failed = agent.ask(&client, &key(), say("one"), &host, |_| {}).await;
+    assert_eq!(failed.unwrap_err().code(), "ai_server");
+    let resumed = messages(&server, 1);
+    assert_eq!(types(&resumed[1]), ["server_tool_use", "tool_use"]);
+    assert_eq!(types(&resumed[2]), ["tool_result"]);
+
+    agent
+        .ask(&client, &key(), say("two"), &host, |_| {})
+        .await
+        .unwrap();
+    let sent = Value::from(messages(&server, 2)).to_string();
+    assert!(
+        !sent.contains("server_tool_use"),
+        "a search without a result makes the API refuse the next question"
+    );
+}
+
+#[tokio::test]
+async fn an_organization_without_web_search_still_gets_answers() {
+    let server = Server::start(|req, _| {
+        if req.json()["tools"].to_string().contains("web_search") {
+            Reply::json(
+                400,
+                r#"{"type":"error","error":{"type":"invalid_request_error","message":"Web search is not enabled for this organization."}}"#,
+            )
+        } else {
+            Reply::sse(&sse_reply("Hello.", "end_turn"), 64)
+        }
+    })
+    .await;
+    let (agent, host, client) = (agent().with_web(), Host::default(), client(&server));
+    for _ in 0..2 {
+        let answer = agent
+            .ask(&client, &key(), say("hi"), &host, |_| {})
+            .await
+            .unwrap();
+        assert_eq!(answer.outcome, Outcome::Complete);
+    }
+    assert_eq!(
+        server.requests().len(),
+        3,
+        "asked only once per conversation"
+    );
+}
+
+#[tokio::test]
+async fn several_photos_go_in_order_with_their_numbers() {
+    let server = Server::start(|_, _| Reply::sse(&sse_reply("Two.", "end_turn"), 64)).await;
+    let photos = ["AAAA", "BBBB"]
+        .map(|data| vagflash_ai::photo::attachment("image/jpeg", data).unwrap())
+        .to_vec();
+    let question = Question {
+        photos,
+        ..say("What are these?")
+    };
+    agent()
+        .ask(&client(&server), &key(), question, &Host::default(), |_| {})
+        .await
+        .unwrap();
+    let sent = messages(&server, 0);
+    assert_eq!(
+        types(&sent[0]),
+        ["text", "text", "image", "text", "image", "text"]
+    );
+    assert_eq!(sent[0]["content"][3]["text"], "Photo 2:");
+    assert_eq!(sent[0]["content"][4]["source"]["data"], "BBBB");
 }

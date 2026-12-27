@@ -1,7 +1,6 @@
 <script lang="ts">
   import Badge from '#lib/components/Badge.svelte';
   import Button from '#lib/components/Button.svelte';
-  import Card from '#lib/components/Card.svelte';
   import CodeText from '#lib/components/CodeText.svelte';
   import { formatDate, formatPageSize } from '#lib/drives/bytes.ts';
   import { openExternal } from '#lib/external.ts';
@@ -10,7 +9,7 @@
   import { m } from '#lib/paraglide/messages.js';
   import ExternalLink from '@lucide/svelte/icons/external-link';
 
-  let { view, car }: { view: View; car: boolean } = $props();
+  let { view }: { view: View } = $props();
 
   const skin = $derived(view.skin);
   const text = (t: { en: string; uk: string }) => t[i18n.current];
@@ -22,9 +21,10 @@
   } as const;
 </script>
 
-<Card title={text(skin.name)}>
+<div class="skin">
+  <h3>{text(skin.name)}</h3>
   <div class="badges">
-    {#if car}<Badge tone={fits[view.fit]}>{m[`skins.fit_${view.fit}`]()}</Badge>{/if}
+    <Badge tone={fits[view.fit]}>{m[`skins.fit_${view.fit}`]()}</Badge>
     <Badge tone={skin.state === 'patched' ? 'danger' : 'neutral'}>
       {m[`skins.state_${skin.state}`]()}
     </Badge>
@@ -53,9 +53,24 @@
       </Button>
     </div>
   {/if}
-</Card>
+</div>
 
 <style>
+  .skin {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    font-size: var(--font-size-sm);
+    line-height: var(--line-height-sm);
+  }
+
+  h3 {
+    margin: 0;
+    font-size: var(--font-size-sm);
+    line-height: var(--line-height-sm);
+    font-weight: var(--weight-semibold);
+  }
+
   .badges {
     display: flex;
     flex-wrap: wrap;
@@ -63,13 +78,12 @@
   }
 
   p {
+    margin: 0;
     overflow-wrap: anywhere;
   }
 
   .muted,
   summary {
-    font-size: var(--font-size-sm);
-    line-height: var(--line-height-sm);
     color: var(--color-text-muted);
   }
 </style>

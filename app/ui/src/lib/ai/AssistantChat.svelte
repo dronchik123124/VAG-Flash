@@ -20,11 +20,14 @@
   import AnswerText from './AnswerText.svelte';
   import { assistant } from './assistant.svelte.ts';
   import ConnectKey from './ConnectKey.svelte';
-  import { encodePhoto, type EncodedPhoto } from './image.ts';
+  import { encodePhoto, MAX_PHOTOS, type EncodedPhoto } from './image.ts';
   import { toolLabel } from './labels.ts';
+  import WebSources from './WebSources.svelte';
 
-  let photo = $state<EncodedPhoto | null>(null);
+  let photos = $state<EncodedPhoto[]>([]);
+  let encoding = $state(false);
   let photoFailed = $state(false);
+  let photoLimit = $state(false);
   let list = $state<HTMLElement | null>(null);
   let field = $state<HTMLTextAreaElement | null>(null);
   let picker = $state<HTMLInputElement | null>(null);
@@ -78,11 +81,12 @@
   });
 
   async function send(text: string) {
-    if (text.trim() === '' || assistant.busy) return;
-    const attached = photo;
+    if (text.trim() === '' || assistant.busy || encoding) return;
+    const attached = photos;
     assistant.draft = '';
-    photo = null;
+    photos = [];
     photoFailed = false;
+    photoLimit = false;
     following = true;
     await assistant.send(text, attached);
     await tick();
@@ -91,7 +95,8 @@
 
   function submit(event: SubmitEvent) {
     event.preventDefault();
-    void send(assistant.draft || (photo ? m['agent.photo_question']() : ''));
+    const about = photos.length > 1 ? m['agent.photos_question'] : m['agent.photo_question'];
+    void send(assistant.draft || (photos.length ? about() : ''));
   }
 
   function onkeydown(event: KeyboardEvent) {
@@ -100,22 +105,31 @@
     (event.currentTarget as HTMLTextAreaElement).form?.requestSubmit();
   }
 
-  async function attach(file: Blob | null | undefined) {
-    if (!file) return;
+  async function attach(files: readonly Blob[]) {
+    if (files.length === 0 || encoding) return;
     photoFailed = false;
-    try {
-      photo = await encodePhoto(file);
-      photoFailed = photo === null;
-    } catch {
-      photoFailed = true;
+    photoLimit = false;
+    encoding = true;
+    // One after another: full-size photos of a phone take a lot of memory.
+    for (const file of files) {
+      if (photos.length >= MAX_PHOTOS) {
+        photoLimit = true;
+        break;
+      }
+      const photo = await encodePhoto(file).catch(() => null);
+      if (photo) photos.push(photo);
+      else photoFailed = true;
     }
+    encoding = false;
   }
 
   function onpaste(event: ClipboardEvent) {
-    const file = [...(event.clipboardData?.files ?? [])].find((f) => f.type.startsWith('image/'));
-    if (!file) return;
+    const files = [...(event.clipboardData?.files ?? [])].filter((f) =>
+      f.type.startsWith('image/')
+    );
+    if (files.length === 0) return;
     event.preventDefault();
-    void attach(file);
+    void attach(files);
   }
 </script>
 
@@ -156,8 +170,12 @@
         {#each assistant.exchanges as exchange, i (i)}
           <li>
             <div class="question">
-              {#if exchange.photo}
-                <img src={exchange.photo} alt={m['agent.photo_alt']()} />
+              {#if exchange.photos.length}
+                <div class="photos">
+                  {#each exchange.photos as url, k (k)}
+                    <img src={url} alt={m['agent.photo_alt']({ number: k + 1 })} />
+                  {/each}
+                </div>
               {/if}
               <p>{exchange.question}</p>
             </div>
@@ -183,6 +201,9 @@
                 />
               {/if}
             {/each}
+            {#if exchange.sources.length && exchange.finish !== null}
+              <WebSources sources={exchange.sources} />
+            {/if}
             {#if exchange.error}
               <Alert tone="danger" title={errorMessage(exchange.error.code, exchange.error.params)}>
                 {#snippet action()}
@@ -220,37 +241,49 @@
 
   {#if ai.ready}
     <form onsubmit={submit}>
-      {#if photo}
-        <div class="attached">
-          <img src={photo.url} alt={m['agent.photo_alt']()} />
-          <span class="muted">{m['agent.photo_vin']()}</span>
-          <IconButton
-            icon={X}
-            size="sm"
-            label={m['agent.photo_remove']()}
-            onclick={() => (photo = null)}
-          />
-        </div>
-      {:else if photoFailed}
+      {#if photos.length}
+        <ul class="attached">
+          {#each photos as photo, i (photo)}
+            <li>
+              <img src={photo.url} alt={m['agent.photo_alt']({ number: i + 1 })} />
+              <IconButton
+                icon={X}
+                size="sm"
+                label={m['agent.photo_remove']({ number: i + 1 })}
+                onclick={() => {
+                  photos.splice(i, 1);
+                  photoLimit = false;
+                }}
+              />
+            </li>
+          {/each}
+        </ul>
+        <p class="muted">{m['agent.photo_vin']()}</p>
+      {/if}
+      {#if photoFailed}
         <p class="failed" role="alert">{m['agent.photo_failed']()}</p>
+      {/if}
+      {#if photoLimit}
+        <p class="failed" role="alert">{m['agent.photo_limit']({ count: MAX_PHOTOS })}</p>
       {/if}
       <div class="composer">
         <input
           bind:this={picker}
           class="visually-hidden"
           type="file"
+          multiple
           tabindex="-1"
           aria-hidden="true"
           accept="image/jpeg,image/png,image/webp"
           onchange={(event) => {
-            void attach(event.currentTarget.files?.[0]);
+            void attach([...(event.currentTarget.files ?? [])]);
             event.currentTarget.value = '';
           }}
         />
         <IconButton
           icon={ImagePlus}
           label={m['agent.photo_add']()}
-          disabled={assistant.busy}
+          disabled={assistant.busy || encoding || photos.length >= MAX_PHOTOS}
           onclick={() => picker?.click()}
         />
         <textarea
@@ -272,7 +305,7 @@
             type="submit"
             class="send"
             aria-label={m['agent.send']()}
-            disabled={assistant.draft.trim() === '' && !photo}
+            disabled={encoding || (assistant.draft.trim() === '' && photos.length === 0)}
           >
             <ArrowUp size={16} strokeWidth={2} aria-hidden="true" />
           </button>
@@ -411,10 +444,30 @@
     gap: var(--space-2);
   }
 
+  .photos {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: end;
+    gap: var(--space-2);
+  }
+
+  /* Several photos share the width; one alone is shown larger. */
+  .photos img:not(:only-child) {
+    max-height: calc(var(--space-16) * 1.5);
+  }
+
   .attached {
     display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .attached li {
+    display: flex;
     align-items: center;
-    gap: var(--space-3);
   }
 
   .attached img {
@@ -422,10 +475,6 @@
     height: var(--space-12);
     border-radius: var(--radius-md);
     object-fit: cover;
-  }
-
-  .attached .muted {
-    flex: 1;
   }
 
   .failed {

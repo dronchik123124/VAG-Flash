@@ -89,7 +89,6 @@
     "guides": "Guides",
     "assistant": "Assistant",
     "settings": "Settings",
-    "skins": "Skins",
     "start": "Start here"
   },
   "garage": {
@@ -501,9 +500,10 @@
     "install": "Install {version}",
     "available": "Version {version} is available.",
     "latest": "You have the latest version.",
-    "restart": "Restart the app to finish updating.",
     "downloading": "Downloading the update",
-    "downloaded_of": "{done} of {total}"
+    "downloaded_of": "{done} of {total}",
+    "installing": "Installing the update. If the system asks for your password, enter it. The app then restarts by itself.",
+    "hint": "The app downloads the update, installs it and restarts by itself."
   },
   "radio": {
     "choose_custom": "Choose a custom MIB2 database",
@@ -556,8 +556,8 @@
   },
   "ai": {
     "title": "Assistant",
-    "what_sent": "Nothing is sent until you write a message. Then your message, an attached photo and what the assistant looks up for it go to the Anthropic API with your own key: car names and units from the garage, jobs, labels and sizes of connected drives, catalog and guides. Your notes, VINs you type, serial numbers and file paths are never sent.",
-    "cost_hint": "Requests are billed to your Anthropic account.",
+    "what_sent": "Nothing is sent until you write a message. Then your message, attached photos and what the assistant looks up for it go to the Anthropic API with your own key: car names and units from the garage, jobs, labels and sizes of connected drives, catalog and guides. If it searches the internet, Anthropic runs the search. Your notes, VINs you type, serial numbers and file paths are never sent.",
+    "cost_hint": "Requests are billed to your Anthropic account. An internet search costs about one cent more.",
     "keychain_unavailable": "The system keychain could not be read, so no key can be saved.",
     "key_saved": "A key is saved in the system keychain.",
     "key_missing": "No key saved.",
@@ -637,7 +637,8 @@
     "cache_clear_confirm": "Delete downloads",
     "expert": "Expert mode",
     "expert_mode": "Show expert-only packages and procedures",
-    "expert_hint": "Expert-only items carry more risk, such as region conversion. Leave this off unless you know the procedure."
+    "expert_hint": "Expert-only items carry more risk, such as region conversion. Leave this off unless you know the procedure.",
+    "show_start": "Show \"Start here\" in the menu"
   },
   "journey": {
     "outage": "The source was unavailable on the last attempt.",
@@ -851,7 +852,7 @@
     "ai_rate_limited": "Too many requests for now. Wait a little and try again.",
     "ai_overloaded": "Anthropic's API is overloaded. Try again in a few minutes.",
     "ai_server": "Anthropic's API had an error. Try again later.",
-    "ai_bad_request": "The request was refused as invalid. Please report this.",
+    "ai_bad_request": "Anthropic refused the request. Its answer: {reason}",
     "ai_too_large": "The request is too large. Crop the photo or start a new conversation.",
     "ai_status": "Anthropic's API answered with an unexpected status.",
     "ai_timeout": "The request took too long. Check the connection and try again.",
@@ -889,7 +890,8 @@
     "name_collision": "Two files differ only in letter case, and the card cannot tell them apart. Nothing was written. Download the package again.",
     "unsupported_file_type": "The package has something that is neither a file nor a folder. Nothing was written. Download it again.",
     "logopack_output_not_empty": "The folder for the logos already has files in it. Try again.",
-    "garage_not_damaged": "The garage can be read again."
+    "garage_not_damaged": "The garage can be read again.",
+    "ai_too_many_images": "One message takes up to {count} photos."
   },
   "example_drive_count": [
     {
@@ -979,7 +981,7 @@
     "faq_drive": "Can I reuse a card with a backup?",
     "faq_guide": "Why does the guide show extra steps?",
     "faq_key": "Do I need an API key?",
-    "key_answer": "Garage, Prepare, Skins and Guides with their error search work without a key. Photo recognition and the assistant require an Anthropic API key. Requests are billed to your Anthropic account.",
+    "key_answer": "Garage with its skins, Prepare and Guides with their error search work without a key. Photo recognition and the assistant require an Anthropic API key. Requests are billed to your Anthropic account.",
     "faq_offline": "Can I read the guide offline?",
     "offline_answer": "In the app, open the guide and choose Print or save as PDF. Save the PDF on the device you will take to the car and check it opens before you leave.",
     "chapter_car": "Identify the unit",
@@ -1009,7 +1011,7 @@
     "garage_title": "Compare update status",
     "garage_body": "Garage offers a route for the Škoda. For MHI2Q_ER_AUG22_P5092 it shows no confirmed firmware path. Check other goals separately. A newer listing alone does not establish compatibility.",
     "updates_title": "Read the version details",
-    "updates_body": "Expand Head unit and updates. Compare Installed, Recommended by VAG Flash and Latest known in branch. Open the release list for evidence. Use Edit to correct a train or MU mismatch.",
+    "updates_body": "Expand Head unit and updates. Compare Installed, Recommended by VAG Flash and Latest known in branch. Open the release list for evidence. Use Edit to correct a train or MU mismatch. Skins below lists the looks made for this unit and firmware. They are links only.",
     "delete_title": "Remove a car carefully",
     "delete_body": "Delete opens a confirmation with the car name. Choose Cancel to keep the record. Deleting the car is irreversible.",
     "unit_title": "Choose the saved unit",
@@ -1051,11 +1053,11 @@
     "qr_title": "Take a guide to the car",
     "qr_body": "Expand Open this guide on your phone. Scan the QR code or open the link below it. It points to the current procedure in the selected language. The phone needs internet access. The link contains no car details, job progress or selected packages.",
     "assistant_title": "Ask the assistant",
-    "assistant_body": "The assistant is a normal chat. With an Anthropic key it can look at your garage, check what fits, build a plan and open the right page. It asks before it changes anything. It never writes a drive: you choose the card and press the button yourself.",
+    "assistant_body": "The assistant is a normal chat. With an Anthropic key it can look at your garage, check what fits, build a plan and open the right page. It asks before it changes anything. It never writes a drive: you choose the card and press the button yourself. You can attach up to 10 photos of the unit's screens to a message. If the catalog has no answer, it can search the internet and lists the pages it used. Each search adds about one cent to your Anthropic bill.",
     "lookup_title": "Look up an error offline",
     "lookup_body": "Enter the code or the message in the search field of Guides, for example 1555. The catalog returns the cause, what to do and the sources. This search sends no request anywhere.",
     "settings_title": "Set language, access and storage",
-    "settings_body": "Choose English or Ukrainian. Keep expert mode off unless you understand the procedure. Optional Anthropic requests are billed to your account. Save the key in Settings to use the system keychain. Below the model selector you can check app updates and choose an empty cache folder. Existing files stay in the old folder.",
+    "settings_body": "Choose English or Ukrainian. Keep expert mode off unless you understand the procedure. Optional Anthropic requests are billed to your account. Save the key in Settings to use the system keychain. Below the model selector you can check app updates and choose an empty cache folder. After you select Install, the app downloads the new version and restarts by itself. The system may ask for your password. If you skipped Start here, the switch under Appearance brings it back. Existing files stay in the old folder.",
     "dark_title": "Check the theme",
     "dark_body": "Choose System to follow the operating system or select Light or Dark. Changes apply immediately. Switching language also changes the guide URL and QR code.",
     "database_title": "Build a separate radio database",
@@ -1064,7 +1066,7 @@
   "agent": {
     "open": "Ask the assistant",
     "hello": "How can I help?",
-    "hello_body": "Ask in your own words. I can see your garage, the catalog and the guides, and I can prepare the update with you.",
+    "hello_body": "Ask in your own words. I can see your garage, the catalog and the guides, look things up on the internet and prepare the update with you.",
     "suggest_add_car": "Help me add my car",
     "suggest_find_version": "Where do I see the software version of my head unit?",
     "suggest_what_app": "What can this app do?",
@@ -1086,17 +1088,17 @@
     "refused_body": "The model's safety rules declined the question. The guides may have the answer.",
     "open_guides": "Open the guides",
     "ask_again": "Ask again",
-    "photo_add": "Attach a photo of the screen",
-    "photo_remove": "Remove the photo",
-    "photo_alt": "Attached photo",
-    "photo_vin": "Cover the VIN if it is in the photo: photos are sent as they are.",
-    "photo_failed": "This image could not be opened. Use a JPEG, PNG or WebP file.",
+    "photo_add": "Attach photos of the screen",
+    "photo_remove": "Remove photo {number}",
+    "photo_alt": "Attached photo {number}",
+    "photo_vin": "Cover the VIN if a photo shows it: photos are sent as they are.",
+    "photo_failed": "Some images could not be opened. Use JPEG, PNG or WebP files.",
     "photo_question": "What is on this screen and what should I do?",
     "new": "New chat",
     "about": "About",
     "about_title": "What the assistant can do",
-    "about_can": "It looks at your garage, the catalog, your jobs and the connected drives, explains what fits your car, opens the right page and prepares an update with you. It asks before it adds a car, starts a job or starts a download.",
-    "about_cannot": "It cannot erase or write a drive: you press that button yourself. What fits your car is decided by the app's compatibility check, not by the assistant.",
+    "about_can": "It looks at your garage, the catalog, your jobs and the connected drives, explains what fits your car, opens the right page and prepares an update with you. When the app has no answer, it searches the internet and names the pages. It asks before it adds a car, starts a job or starts a download.",
+    "about_cannot": "It cannot erase or write a drive: you press that button yourself. What fits your car is decided by the app's compatibility check, not by the assistant and not by a page on the internet.",
     "about_model": "Model: {model}. You can change it in Settings.",
     "connect_title": "Connect the assistant",
     "connect_body": "The assistant answers questions about your head unit and prepares updates with you. It runs on Claude and needs your own Anthropic key. A typical answer on the default model costs less than a cent.",
@@ -1137,7 +1139,12 @@
     "tool_start_download": "Starting the download",
     "tool_other": "Working",
     "connect_key_site": "Open platform.claude.com",
-    "connect_key_example": "sk-ant-..."
+    "connect_key_example": "sk-ant-...",
+    "tool_web_search": "Searching the internet",
+    "tool_web_fetch": "Reading a web page",
+    "sources": "From the internet",
+    "photo_limit": "One message takes up to {count} photos. The rest were not added.",
+    "photos_question": "What is on these screens and what should I do?"
   },
   "map_status": {
     "release": "Released in {month}",
@@ -1167,16 +1174,9 @@
     "title": "Newest compatible firmware"
   },
   "skins": {
-    "subtitle": "Other looks for the menus of the unit",
-    "intro_title": "VAG Flash shows skins but does not install them",
-    "intro_body": "A skin changes pictures and colours, not the layout of the menus. It is loaded with a toolbox on the unit, and a skin from another firmware release can stop the unit from starting.",
+    "intro_body": "VAG Flash shows skins but does not install them. A skin changes pictures and colours, not the layout of the menus. It is loaded with a toolbox on the unit, and a skin from another firmware release can stop the unit from starting.",
     "own": "How to make your own",
-    "car": "Show for",
-    "all_units": "All units",
-    "mine": "For {car}",
-    "none": "No skins for this unit were found.",
-    "others": "For other units",
-    "others_hint": "These do not fit your unit. Do not load them.",
+    "none": "No skins for your firmware were found.",
     "fit_same_release": "Your firmware release",
     "fit_unknown_release": "Release not stated",
     "fit_other_release": "Another firmware release",
@@ -1188,7 +1188,10 @@
     "made_from": "made from {builds}",
     "checked": "checked {date}",
     "checksum": "Checksum (SHA-256)",
-    "open": "Open the page"
+    "open": "Open the page",
+    "title": "Skins",
+    "other_release": "For another firmware release",
+    "other_release_hint": "Made for this kind of unit, but not for your firmware. Do not load them."
   },
   "quit": {
     "blocked_title": "A card is being written",
@@ -1219,6 +1222,8 @@
     "ask_body": "The assistant answers in plain words and can do the steps in the app for you. The guides also work without it.",
     "ask": "Ask the assistant",
     "guides": "Open the guides",
-    "step4_action": "Which card to take"
+    "step4_action": "Which card to take",
+    "skip": "Skip",
+    "skip_hint": "Know your way around already? Skip this section and it leaves the menu. Settings can bring it back."
   }
 }

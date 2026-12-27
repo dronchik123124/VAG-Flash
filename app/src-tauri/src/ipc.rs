@@ -20,6 +20,8 @@ pub fn builder() -> Builder<Wry> {
             locale::set_locale::<Wry>,
             settings::get_expert_mode::<Wry>,
             settings::set_expert_mode::<Wry>,
+            settings::get_start_hidden::<Wry>,
+            settings::set_start_hidden::<Wry>,
             catalog::catalog_info::<Wry>,
             catalog::catalog_check::<Wry>,
             catalog::catalog_families::<Wry>,

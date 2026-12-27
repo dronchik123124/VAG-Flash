@@ -13,13 +13,8 @@
   import { catalog } from '#lib/catalog.svelte.ts';
   import { events, inTauri } from '#lib/ipc/index.ts';
   import { m } from '#lib/paraglide/messages.js';
-  import {
-    mainSections,
-    sections,
-    settingsSection,
-    shortcutSection,
-    type Section
-  } from '#lib/sections.ts';
+  import { mainSections, settingsSection, shortcutSection, type Section } from '#lib/sections.ts';
+  import { start } from '#lib/start/start.svelte.ts';
   import X from '@lucide/svelte/icons/x';
   import type { Snippet } from 'svelte';
 
@@ -53,8 +48,7 @@
 
   function onkeydown(event: KeyboardEvent) {
     if (event.defaultPrevented || document.querySelector('[aria-modal="true"]')) return;
-    const index = shortcutSection(event, isMac);
-    const section = index === undefined ? undefined : sections[index];
+    const section = shortcutSection(event, isMac, start.hidden);
     if (!section) return;
     event.preventDefault();
     void goto(resolve(section.route));
@@ -80,7 +74,7 @@
   <nav aria-label={m['nav.label']()}>
     <div class="brand">{m.app_name()}</div>
     <ul>
-      {#each mainSections as section (section.route)}
+      {#each mainSections(start.hidden) as section (section.route)}
         <li>{@render link(section)}</li>
       {/each}
     </ul>
@@ -255,13 +249,16 @@
   }
 
   main {
-    padding: var(--space-8);
+    /* Read by headings that stick to the top edge while the page scrolls. */
+    --page-padding: var(--space-8);
+
+    padding: var(--page-padding);
     overflow-y: auto;
   }
 
   @media (width < 1100px) {
     main {
-      padding: var(--space-6);
+      --page-padding: var(--space-6);
     }
   }
 

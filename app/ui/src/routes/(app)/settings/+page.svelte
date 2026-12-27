@@ -23,6 +23,7 @@
   import { ai } from '#lib/ai/ai.svelte.ts';
   import CacheSection from '#lib/settings/CacheSection.svelte';
   import { cache } from '#lib/settings/cache.svelte.ts';
+  import { start } from '#lib/start/start.svelte.ts';
   import { theme } from '#lib/theme.svelte.ts';
   import { onMount, tick } from 'svelte';
 
@@ -108,6 +109,11 @@
         onchange={(value: Theme) => save(() => theme.set(value))}
       />
     </div>
+    <Switch
+      label={m['settings.show_start']()}
+      checked={!start.hidden}
+      onchange={(shown: boolean) => save(() => start.set(!shown))}
+    />
   </section>
 
   <section aria-labelledby="language">
@@ -148,14 +154,14 @@
     <h2>{m['updates.title']()}</h2>
     <div class="row">
       <Button
-        loading={updates.busy}
-        disabled={updates.installed}
+        loading={updates.busy && !updates.version}
+        disabled={updates.busy}
         onclick={() => void updates.check()}
       >
         {m['updates.check']()}
       </Button>
       {#if updates.version}
-        <Button variant="primary" disabled={updates.busy} onclick={() => void updates.install()}>
+        <Button variant="primary" loading={updates.busy} onclick={() => void updates.install()}>
           {m['updates.install']({ version: updates.version })}
         </Button>
       {/if}
@@ -163,6 +169,9 @@
     <div aria-live="polite">
       {#if updates.error}
         <p class="hint">{errorMessage(updates.error)}</p>
+      {:else if updates.installing}
+        <ProgressBar label={m['updates.title']()} />
+        <p>{m['updates.installing']()}</p>
       {:else if updates.progress}
         <ProgressBar
           label={m['updates.downloading']()}
@@ -177,9 +186,9 @@
               })
             : formatBytes(updates.progress.done, i18n.current)}
         </p>
-      {:else if updates.installed}
-        <p>{m['updates.restart']()}</p>
-      {:else if updates.checked && !updates.version}
+      {:else if updates.version}
+        <p class="hint">{m['updates.hint']()}</p>
+      {:else if updates.checked}
         <p>{m['updates.latest']()}</p>
       {/if}
     </div>

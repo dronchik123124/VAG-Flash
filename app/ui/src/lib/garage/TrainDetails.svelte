@@ -77,13 +77,16 @@
     {#each record.sources as { url, kind }, i (i)}
       {#if url.startsWith('https://')}
         <Button
+          wrap
           variant="ghost"
           size="sm"
           icon={ExternalLink}
           onclick={() => void openExternal(url)}
         >
-          {m['garage.where_source']({ number: i + 1 })} · {url.split('/')[2]} ·
-          {m[`availability.evidence_${kind}`]()}
+          <span>
+            {m['garage.where_source']({ number: i + 1 })} · {url.split('/')[2]} ·
+            {m[`availability.evidence_${kind}`]()}
+          </span>
         </Button>
       {:else}
         {url}

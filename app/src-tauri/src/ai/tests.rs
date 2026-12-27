@@ -160,3 +160,33 @@ fn a_saved_older_model_moves_to_its_successor() {
     );
     assert_eq!(vagflash_ai::current_model("nonsense"), None);
 }
+
+/// Limits of Haiku 5.5, the default model, over all strict tools of a request:
+/// https://platform.claude.com/docs/en/build-with-claude/structured-outputs
+#[test]
+fn tools_stay_within_the_default_models_schema_limits() {
+    let strict: Vec<_> = tools::definitions()
+        .into_iter()
+        .filter(|t| t.strict)
+        .collect();
+    assert!(strict.len() <= 20, "{} strict tools", strict.len());
+    let unions = |v: &serde_json::Value| {
+        let text = v.to_string();
+        text.matches("\"type\":[").count() + text.matches("\"anyOf\"").count()
+    };
+    let total: usize = strict.iter().map(|t| unions(&t.input_schema)).sum();
+    assert!(total <= 16, "{total} nullable properties");
+}
+
+#[test]
+fn a_refused_request_says_why() {
+    let reason = |message: &str| {
+        let err = ai_error(&AiError::BadRequest {
+            message: message.into(),
+        });
+        assert_eq!(err.code, "ai_bad_request");
+        err.params["reason"].clone()
+    };
+    assert_eq!(reason("tools: too complex"), "tools: too complex");
+    assert_eq!(reason(""), "HTTP 400");
+}

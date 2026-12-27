@@ -28,6 +28,37 @@ pub fn set<R: Runtime, T: Serialize>(app: &AppHandle<R>, key: &str, value: T) ->
         .map_err(|e| CommandError::new("settings_save_failed").with("reason", e))
 }
 
+const START_HIDDEN_KEY: &str = "start_hidden";
+
+/// Whether the user skipped the introduction, which takes it off the menu.
+#[tauri::command]
+#[specta::specta]
+pub fn get_start_hidden<R: Runtime>(app: AppHandle<R>) -> bool {
+    get(&app, START_HIDDEN_KEY)
+}
+
+#[tauri::command]
+#[specta::specta]
+pub fn set_start_hidden<R: Runtime>(app: AppHandle<R>, hidden: bool) -> CommandResult<()> {
+    set(&app, START_HIDDEN_KEY, hidden)
+}
+
+const JUST_UPDATED_KEY: &str = "just_updated";
+
+/// Leaves a note for the next start that it follows an update.
+pub fn set_just_updated<R: Runtime>(app: &AppHandle<R>) -> CommandResult<()> {
+    set(app, JUST_UPDATED_KEY, true)
+}
+
+/// Reads the note once.
+pub fn take_just_updated<R: Runtime>(app: &AppHandle<R>) -> bool {
+    let updated = get(app, JUST_UPDATED_KEY);
+    if updated {
+        let _ = set(app, JUST_UPDATED_KEY, false);
+    }
+    updated
+}
+
 const EXPERT_KEY: &str = "expert_mode";
 
 /// Expert mode shows expert-only packages and procedures (PLAN §3.18). Off

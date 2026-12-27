@@ -105,7 +105,7 @@ pub fn definitions() -> Vec<Tool> {
         ),
         Tool::new(
             "list_skins",
-            "Skins (other looks for the unit's menus) the app knows about and how each fits a unit. Call it for questions about skins, themes or the look of the menus. The app does not install skins.",
+            "Skins (other looks for the unit's menus) the app knows about and how each fits a unit. Call it for questions about skins, themes or the look of the menus. The app does not install skins; it shows the ones that fit in the car's card in the garage.",
             json!({ "train": nullable("The unit's train, to see what fits it. Null lists skins for all units.") }),
         ),
         Tool::new(
@@ -140,7 +140,7 @@ pub fn definitions() -> Vec<Tool> {
             "open_page",
             "Shows a page of the app to the person. Call it when they should look at or do something there.",
             json!({
-                "page": { "type": "string", "enum": ["start", "garage", "add_car", "car", "prepare", "job", "library", "drives", "skins", "guides", "settings"] },
+                "page": { "type": "string", "enum": ["start", "garage", "add_car", "car", "prepare", "job", "library", "drives", "guides", "settings"] },
                 "id": nullable("The car for car and prepare, the job for job, the guide for guides.")
             }),
         ),

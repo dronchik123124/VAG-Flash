@@ -4,6 +4,7 @@
   import type { GoalsView_Serialize as View } from '#lib/ipc/index.ts';
   import type { Car } from './garage.svelte.ts';
   import Button from '#lib/components/Button.svelte';
+  import ScrollArea from '#lib/components/ScrollArea.svelte';
   import ExternalLink from '@lucide/svelte/icons/external-link';
 
   let { view, car }: { view: View; car: Car | null } = $props();
@@ -56,31 +57,36 @@
   {#if view.candidates.length}
     <details>
       <summary>{m['availability.candidates']()} ({view.candidates.length})</summary>
-      {#each view.candidates as item, i (i)}
-        <div class="entry">
-          {@render release(item)}
-          {#if item.variants?.length}
-            <p>{m['manifest.variants']()} · {item.variants.join(', ')}</p>
-          {/if}
-          {#if item.conflict}<p>{m['availability.conflict']()}</p>{/if}
-          {#if item.transition}<p>{m[`availability.${item.transition}`]()}</p>{/if}
-          {#if item.checked}<p>{m['availability.checked']({ date: item.checked })}</p>{/if}
-          {#each item.sources as url, j (j)}
-            {#if url.startsWith('https://')}
-              <Button
-                variant="ghost"
-                size="sm"
-                icon={ExternalLink}
-                onclick={() => void openExternal(url)}
-              >
-                {m['garage.where_source']({ number: j + 1 })} · {url.split('/')[2]}
-                {#if item.evidence[j]?.url === url}
-                  · {m[`availability.evidence_${item.evidence[j].kind}`]()}{/if}
-              </Button>
-            {:else}{url}{/if}
-          {/each}
-        </div>
-      {/each}
+      <ScrollArea label={m['availability.candidates']()}>
+        {#each view.candidates as item, i (i)}
+          <div class="entry">
+            <strong>{@render release(item)}</strong>
+            {#if item.variants?.length}
+              <p>{m['manifest.variants']()} · {item.variants.join(', ')}</p>
+            {/if}
+            {#if item.conflict}<p>{m['availability.conflict']()}</p>{/if}
+            {#if item.transition}<p>{m[`availability.${item.transition}`]()}</p>{/if}
+            {#if item.checked}<p>{m['availability.checked']({ date: item.checked })}</p>{/if}
+            {#each item.sources as url, j (j)}
+              {#if url.startsWith('https://')}
+                <Button
+                  wrap
+                  variant="ghost"
+                  size="sm"
+                  icon={ExternalLink}
+                  onclick={() => void openExternal(url)}
+                >
+                  <span>
+                    {m['garage.where_source']({ number: j + 1 })} · {url.split('/')[2]}
+                    {#if item.evidence[j]?.url === url}
+                      · {m[`availability.evidence_${item.evidence[j].kind}`]()}{/if}
+                  </span>
+                </Button>
+              {:else}<p>{url}</p>{/if}
+            {/each}
+          </div>
+        {/each}
+      </ScrollArea>
     </details>
   {/if}
 </div>
@@ -95,7 +101,12 @@
   }
   .entry {
     padding-block: var(--space-2);
-    border-bottom: thin solid var(--color-border-subtle);
+  }
+  .entry + .entry {
+    border-top: thin solid var(--color-border-subtle);
+  }
+  .entry strong {
+    font-weight: var(--weight-medium);
   }
   p,
   ol {

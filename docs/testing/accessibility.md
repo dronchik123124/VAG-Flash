@@ -4,7 +4,7 @@ Use a separate app profile with the catalog example below. Keep real drives and 
 
 ## Keyboard walkthrough
 
-Use Tab and Shift+Tab to move, Space or Enter to activate a control, and Escape to cancel a dialog. Command+1 through Command+7 on macOS and Ctrl+1 through Ctrl+7 on Windows follow the sidebar order. With a dialog open, these shortcuts must leave the dialog in place.
+Use Tab and Shift+Tab to move, Space or Enter to activate a control, and Escape to cancel a dialog. Command+1 through Command+8 on macOS and Ctrl+1 through Ctrl+8 on Windows follow the sidebar order. With Start here skipped the digits end at 7. With a dialog open, these shortcuts must leave the dialog in place.
 
 1. **Garage** - Press Tab and Enter on **Skip to content**. The next Tab should reach **Add car**. Name the example car, enter `MST2_EU_SK_ZR_P0478T` and MU `0478`. Expand train help. Open the photo dialog, move in both directions and press Escape. Focus should return to the photo button. Save, expand the version details and cancel an edit and a deletion.
 2. **Prepare** - Select the example car and the firmware goal. Inspect compatibility, the recipe and warnings. Start the job, open the manual file picker and cancel. Save the job and return to Prepare to find it again.
@@ -22,4 +22,4 @@ Note whether VoiceOver is already running. With VAG Flash in front, enable Voice
 
 Run `pnpm -C app/ui test` for keyboard behavior, dialog focus, localized titles, text contrast and focus rings. The [Windows CI job](../../.github/workflows/ci.yml) builds a debug app on a disposable runner. Its [launcher](../../.github/accessibility.ps1) sets a local WebView2 debugging port for that build only. It matches EdgeDriver to the active WebView2 runtime and connects through tauri-driver.
 
-The [desktop test](../../.github/accessibility.mjs) opens the seven sidebar destinations and the new car form with Enter. It waits for the guide article and checks WCAG 2.0 and 2.1 A and AA rules with axe. A failed audit identifies the page, rule and affected nodes. Manual checks cover focus order and spoken feedback that an automated scan cannot establish.
+The [desktop test](../../.github/accessibility.mjs) opens every sidebar destination and the new car form with Enter. It waits for the guide article and checks WCAG 2.0 and 2.1 A and AA rules with axe. A failed audit identifies the page, rule and affected nodes. Manual checks cover focus order and spoken feedback that an automated scan cannot establish.

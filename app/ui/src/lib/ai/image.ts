@@ -70,6 +70,9 @@ export interface EncodedPhoto {
   data: string;
 }
 
+/** Photos one message can carry; the Rust side refuses more. */
+export const MAX_PHOTOS = 10;
+
 function read(file: Blob): Promise<string> {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();

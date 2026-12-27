@@ -47,6 +47,10 @@ export function toolLabel(name: string): string {
       return m['agent.tool_start_job']();
     case 'start_download':
       return m['agent.tool_start_download']();
+    case 'web_search':
+      return m['agent.tool_web_search']();
+    case 'web_fetch':
+      return m['agent.tool_web_fetch']();
     default:
       return m['agent.tool_other']();
   }

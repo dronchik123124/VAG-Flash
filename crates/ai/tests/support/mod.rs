@@ -282,3 +282,25 @@ pub fn sse_tools(text: &str, calls: &[(&str, &str, &str)]) -> String {
     event("message_stop", serde_json::json!({"type":"message_stop"}));
     out
 }
+
+/// SSE text for a reply made of whole blocks, as server tools send them.
+pub fn sse_blocks(blocks: &[serde_json::Value], stop_reason: &str) -> String {
+    let mut events = vec![serde_json::json!({
+        "type": "message_start",
+        "message": { "id": "msg_1", "model": "claude-haiku-5-5", "usage": { "input_tokens": 40, "output_tokens": 1 } }
+    })];
+    for (index, block) in blocks.iter().enumerate() {
+        events.push(serde_json::json!({
+            "type": "content_block_start", "index": index, "content_block": block
+        }));
+        events.push(serde_json::json!({ "type": "content_block_stop", "index": index }));
+    }
+    events.push(serde_json::json!({
+        "type": "message_delta", "delta": { "stop_reason": stop_reason }, "usage": { "output_tokens": 25 }
+    }));
+    events.push(serde_json::json!({ "type": "message_stop" }));
+    events
+        .iter()
+        .map(|e| format!("event: {}\ndata: {e}\n\n", e["type"].as_str().unwrap()))
+        .collect()
+}

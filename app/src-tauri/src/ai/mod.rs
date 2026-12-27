@@ -70,6 +70,14 @@ pub fn ai_error(err: &AiError) -> CommandError {
             retry_after: Some(after),
         } => out = out.with("seconds", after.as_secs()),
         AiError::Server { status } | AiError::Status { status } => out = out.with("status", status),
+        AiError::BadRequest { message } => {
+            let reason = if message.is_empty() {
+                "HTTP 400"
+            } else {
+                message
+            };
+            out = out.with("reason", reason);
+        }
         _ => {}
     }
     out

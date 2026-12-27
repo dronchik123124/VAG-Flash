@@ -6,7 +6,7 @@ use std::time::Duration;
 use reqwest::header::{HeaderMap, HeaderValue};
 
 use crate::error::{AiError, from_reqwest};
-use crate::stream;
+use crate::stream::{self, Progress};
 use crate::types::{RawResponse, Reply, Request, fallback_for};
 use crate::{API_VERSION, DEFAULT_BASE_URL};
 
@@ -185,16 +185,17 @@ impl Client {
         Ok(raw.into())
     }
 
-    /// Streams the reply. `on_text` gets each piece of visible text as it
-    /// arrives; the returned reply is the whole message.
+    /// Streams the reply. `on_progress` gets each piece of visible text and
+    /// each look at the internet as it happens; the returned reply is the
+    /// whole message.
     pub async fn stream(
         &self,
         key: &ApiKey,
         request: &Request,
-        on_text: impl FnMut(&str),
+        on_progress: impl FnMut(Progress),
     ) -> Result<Reply, AiError> {
         let response = self.send(&self.stream_http, key, request, true).await?;
-        stream::read(response, on_text).await
+        stream::read(response, on_progress).await
     }
 
     /// Checks the key and that `model` is available to it. Costs no tokens.

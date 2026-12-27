@@ -9,6 +9,7 @@
   import { goalLabel } from '#lib/prepare/labels.ts';
   import FirmwareStatus from './FirmwareStatus.svelte';
   import MapStatus from './MapStatus.svelte';
+  import CarSkins from '#lib/skins/CarSkins.svelte';
   import NavigationQuestion from './NavigationQuestion.svelte';
   import Badge from '#lib/components/Badge.svelte';
   import Button from '#lib/components/Button.svelte';
@@ -124,7 +125,7 @@
   {:else if !view}
     <p>{m['availability.checking']()}</p>
   {/if}
-  <details>
+  <details class="details">
     <summary>{m['availability.details']()}</summary>
     <div class="info">
       {#if unit}<TrainDetails train={unit} observedMu={car.mu_version} />{/if}
@@ -156,6 +157,8 @@
       {/if}
     </div>
   </details>
+
+  <CarSkins train={car.train} />
 
   {#if car.notes.trim() !== ''}
     <section class="notes" aria-label={m['garage.notes']()}>
@@ -258,6 +261,14 @@
 
   summary {
     cursor: pointer;
+  }
+  /* The way to close a long card stays in view. */
+  .details[open] > summary {
+    position: sticky;
+    top: calc(-1 * var(--page-padding));
+    z-index: 1;
+    padding-block: var(--space-2);
+    background: var(--color-bg);
   }
   .info {
     display: flex;

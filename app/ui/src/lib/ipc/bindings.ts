@@ -8,6 +8,7 @@ import * as __TAURI_EVENT from "@tauri-apps/api/event";
 /** Commands */
 export const commands = {
 	checkUpdate: (options?: InvokeOptions) => typedError<string | null, CommandError>(__TAURI_INVOKE("check_update", undefined, options)),
+	/**  Ends in a restart into the new version, so it returns only when it fails. */
 	installUpdate: (version: string, onProgress: Channel<UpdateProgress_Deserialize>, options?: InvokeOptions) => typedError<null, CommandError>(__TAURI_INVOKE("install_update", { version, onProgress }, options)),
 	getTheme: (options?: InvokeOptions) => __TAURI_INVOKE<Theme>("get_theme", undefined, options),
 	setTheme: (theme: Theme, options?: InvokeOptions) => typedError<null, CommandError>(__TAURI_INVOKE("set_theme", { theme }, options)),
@@ -15,6 +16,9 @@ export const commands = {
 	setLocale: (locale: Locale, options?: InvokeOptions) => typedError<null, CommandError>(__TAURI_INVOKE("set_locale", { locale }, options)),
 	getExpertMode: (options?: InvokeOptions) => __TAURI_INVOKE<boolean>("get_expert_mode", undefined, options),
 	setExpertMode: (enabled: boolean, options?: InvokeOptions) => typedError<null, CommandError>(__TAURI_INVOKE("set_expert_mode", { enabled }, options)),
+	/**  Whether the user skipped the introduction, which takes it off the menu. */
+	getStartHidden: (options?: InvokeOptions) => __TAURI_INVOKE<boolean>("get_start_hidden", undefined, options),
+	setStartHidden: (hidden: boolean, options?: InvokeOptions) => typedError<null, CommandError>(__TAURI_INVOKE("set_start_hidden", { hidden }, options)),
 	catalogInfo: (options?: InvokeOptions) => __TAURI_INVOKE<CatalogInfo_Serialize | null>("catalog_info", undefined, options),
 	/**  Looks for a newer catalog now instead of at the next daily check. */
 	catalogCheck: (options?: InvokeOptions) => __TAURI_INVOKE<CatalogInfo_Serialize | null>("catalog_check", undefined, options),
@@ -156,7 +160,7 @@ export const commands = {
 	 *  Answers one question. Text, tool activity and confirmations arrive over
 	 *  `on_event`; the returned value closes the answer.
 	 */
-	agentAsk: (sessionId: string, question: string, photo: AgentPhoto | null, place: AgentPlace_Deserialize, language: GuideLanguage, onEvent: Channel<AgentEvent_Deserialize>, options?: InvokeOptions) => typedError<AgentAnswer, CommandError>(__TAURI_INVOKE("agent_ask", { sessionId, question, photo, place, language, onEvent }, options)),
+	agentAsk: (sessionId: string, question: string, photos: AgentPhoto[], place: AgentPlace_Deserialize, language: GuideLanguage, onEvent: Channel<AgentEvent_Deserialize>, options?: InvokeOptions) => typedError<AgentAnswer, CommandError>(__TAURI_INVOKE("agent_ask", { sessionId, question, photos, place, language, onEvent }, options)),
 	/**
 	 *  The user's answer to a confirmation. An id that no longer waits is
 	 *  ignored: the question was cancelled meanwhile.
@@ -208,7 +212,9 @@ export type AgentEvent_Deserialize = { kind: "text"; text: string } |
 /**  The tool waits for `agent_reply` with this id. */
 { kind: "confirm"; id: string; action: AgentAction_Deserialize } | { kind: "open"; page: AgentPage; id?: string | null; 
 /**  Start downloading the job that is opened. */
-download: boolean };
+download: boolean } |
+/**  A web page the answer rests on. It has to be shown with the answer. */
+{ kind: "source"; url: string; title: string };
 
 export type AgentEvent_Serialize = { kind: "text"; text: string } |
 /**  Sent when a tool starts and again when it ends, with the same id. */
@@ -216,13 +222,15 @@ export type AgentEvent_Serialize = { kind: "text"; text: string } |
 /**  The tool waits for `agent_reply` with this id. */
 { kind: "confirm"; id: string; action: AgentAction_Serialize } | { kind: "open"; page: AgentPage; id: string | null; 
 /**  Start downloading the job that is opened. */
-download: boolean };
+download: boolean } |
+/**  A web page the answer rests on. It has to be shown with the answer. */
+{ kind: "source"; url: string; title: string };
 
 export type AgentFinish = "complete" | "truncated" | "refused" |
 /**  The question took too many steps. */
 "too_long";
 
-export type AgentPage = "start" | "garage" | "add_car" | "car" | "prepare" | "job" | "library" | "drives" | "skins" | "guides" | "settings" | "assistant";
+export type AgentPage = "start" | "garage" | "add_car" | "car" | "prepare" | "job" | "library" | "drives" | "guides" | "settings" | "assistant";
 
 /**  A photo of the unit's screen, downscaled by the UI. */
 export type AgentPhoto = {

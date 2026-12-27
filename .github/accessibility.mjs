@@ -8,7 +8,6 @@ const pages = [
   'prepare',
   'library',
   'drives',
-  'skins',
   'guides',
   'assistant',
   'settings'

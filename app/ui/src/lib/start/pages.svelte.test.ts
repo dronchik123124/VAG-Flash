@@ -10,6 +10,8 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import GuidesPage from '../../routes/(app)/guides/+page.svelte';
 import SettingsPage from '../../routes/(app)/settings/+page.svelte';
 import StartPage from '../../routes/(app)/start/+page.svelte';
+import { load } from '../../routes/+page.ts';
+import { start } from './start.svelte.ts';
 
 vi.mock('$app/navigation', () => ({ goto: vi.fn(), afterNavigate: vi.fn() }));
 vi.mock('$app/paths', () => ({ resolve: (path: string) => path }));
@@ -26,6 +28,7 @@ afterEach(() => {
   garage.cars = [];
   catalog.info = null;
   focus.wantedGuide = null;
+  start.hidden = false;
   vi.clearAllMocks();
   vi.restoreAllMocks();
 });
@@ -94,4 +97,30 @@ it('says when the app is too old for the published catalog', async () => {
   await user.click(screen.getAllByRole('button', { name: m['updates.check']() })[1] as HTMLElement);
   expect(check).toHaveBeenCalledOnce();
   expect(await screen.findByText(m['catalog.app_too_old']())).toBeInTheDocument();
+});
+
+it('leaves the menu when skipped and comes back from Settings', async () => {
+  const user = userEvent.setup();
+  const save = vi.spyOn(commands, 'setStartHidden').mockResolvedValue({ status: 'ok', data: null });
+  vi.spyOn(commands, 'getExpertMode').mockResolvedValue(false);
+  const page = render(StartPage);
+  await user.click(screen.getByRole('button', { name: m['start.skip']() }));
+  expect(save).toHaveBeenLastCalledWith(true);
+  expect(start.hidden).toBe(true);
+  expect(goto).toHaveBeenLastCalledWith('/(app)/garage');
+  page.unmount();
+
+  render(SettingsPage);
+  const shown = screen.getByRole('switch', { name: m['settings.show_start']() });
+  expect(shown).toHaveAttribute('aria-checked', 'false');
+  await user.click(shown);
+  expect(save).toHaveBeenLastCalledWith(false);
+  expect(start.hidden).toBe(false);
+});
+
+it('opens the garage first once the introduction was skipped', async () => {
+  const hidden = vi.spyOn(commands, 'getStartHidden').mockResolvedValue(false);
+  await expect(load()).rejects.toMatchObject({ location: '/(app)/start' });
+  hidden.mockResolvedValue(true);
+  await expect(load()).rejects.toMatchObject({ location: '/(app)/garage' });
 });

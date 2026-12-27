@@ -1,5 +1,6 @@
 use crate::{CommandError, CommandResult, drives::Exclusive};
 use serde::Serialize;
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::Duration;
 use tauri::ipc::Channel;
 use tauri::{AppHandle, Runtime};
@@ -56,6 +57,7 @@ pub async fn check_update<R: Runtime>(app: AppHandle<R>) -> CommandResult<Option
     Ok(latest(&app).await?.map(|u| u.version))
 }
 
+/// Ends in a restart into the new version, so it returns only when it fails.
 #[tauri::command]
 #[specta::specta]
 pub async fn install_update<R: Runtime>(
@@ -63,6 +65,7 @@ pub async fn install_update<R: Runtime>(
     version: String,
     on_progress: Channel<UpdateProgress>,
 ) -> CommandResult<()> {
+    // Held until the process ends: nothing may start writing a drive meanwhile.
     let _exclusive = Exclusive::take(&app)?;
     let mut update = latest(&app)
         .await?
@@ -70,19 +73,31 @@ pub async fn install_update<R: Runtime>(
         .ok_or_else(|| CommandError::new("update_failed"))?;
     // The limit meant for the check would also cut off the download itself.
     update.timeout = Some(DOWNLOAD_TIMEOUT);
-    let mut done = 0u64;
+    let done = AtomicU64::new(0);
     let mut last = std::time::Instant::now();
     update
         .download_and_install(
             |chunk, total| {
-                done += chunk as u64;
+                let done = done.fetch_add(chunk as u64, Ordering::Relaxed) + chunk as u64;
                 if last.elapsed() >= Duration::from_millis(250) || total == Some(done) {
                     last = std::time::Instant::now();
                     let _ = on_progress.send(UpdateProgress { done, total });
                 }
             },
-            || {},
+            || {
+                // The size is not always known, but the UI has to see the end:
+                // the system may ask for a password next.
+                let done = done.load(Ordering::Relaxed);
+                let _ = on_progress.send(UpdateProgress {
+                    done,
+                    total: Some(done),
+                });
+            },
         )
         .await
-        .map_err(failed)
+        .map_err(failed)?;
+    // Without the note the new window only opens behind the others.
+    let _ = crate::settings::set_just_updated(&app);
+    // Windows never gets here: its installer closes the app and starts the new one.
+    app.restart()
 }

@@ -3,15 +3,17 @@
 //! to do, belong to the app; this module only runs the loop.
 
 use std::future::Future;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard};
 
 use serde_json::Value;
 
 use crate::client::{ApiKey, Client};
 use crate::error::AiError;
+use crate::stream::{Progress, WebEvent};
 use crate::types::{
     Effort, Finish, Message, OutputConfig, Reply, Request, SystemBlock, Tool, ToolCall, Usage,
-    text_block, tool_result_block,
+    has_open_server_call, text_block, tool_result_block, web_tools,
 };
 use crate::vin;
 
@@ -19,6 +21,9 @@ pub const PROMPT: &str = include_str!("../prompts/agent.md");
 const MAX_TOKENS: u32 = 16_000;
 /// Requests per question. A normal answer takes two to four.
 pub const MAX_ROUNDS: usize = 16;
+/// Per question. Every photo stays in the conversation and is paid for again
+/// with each later question.
+pub const MAX_PHOTOS: usize = 10;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ToolOutput {
@@ -30,6 +35,10 @@ pub struct ToolOutput {
 /// part of running it.
 pub trait ToolHost: Sync {
     fn call(&self, call: &ToolCall) -> impl Future<Output = ToolOutput> + Send;
+
+    /// The model looks something up on the internet. The app cannot step in;
+    /// it only shows this to the user.
+    fn web(&self, _event: WebEvent) {}
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -53,8 +62,8 @@ pub struct Question<'a> {
     /// What the user has open, so "this step" and "my car" mean something.
     pub state: &'a Value,
     pub text: &'a str,
-    /// An image block from [`crate::photo::attachment`].
-    pub photo: Option<Value>,
+    /// Image blocks from [`crate::photo::attachment`], at most [`MAX_PHOTOS`].
+    pub photos: Vec<Value>,
 }
 
 /// The transcript only ever grows: the API ties the model's reasoning to
@@ -64,6 +73,7 @@ pub struct Question<'a> {
 pub struct Agent {
     model: String,
     tools: Vec<Tool>,
+    web: Arc<AtomicBool>,
     history: Arc<Mutex<Vec<Message>>>,
 }
 
@@ -79,8 +89,25 @@ impl Agent {
         Self {
             model: model.into(),
             tools,
+            web: Arc::default(),
             history: Arc::default(),
         }
+    }
+
+    /// Lets the model search the internet and read pages.
+    #[must_use]
+    pub fn with_web(self) -> Self {
+        self.web.store(true, Ordering::Relaxed);
+        self
+    }
+
+    /// An organization can turn these tools off, and then every request that
+    /// names them is refused. The assistant works without them, but the list
+    /// of tools may change only before the conversation has begun.
+    fn drop_web(&self, error: &AiError) -> bool {
+        let refused = matches!(error, AiError::BadRequest { message }
+            if message.contains("not enabled") && message.to_lowercase().contains("web"));
+        refused && self.history().is_empty() && self.web.swap(false, Ordering::Relaxed)
     }
 
     fn history(&self) -> MutexGuard<'_, Vec<Message>> {
@@ -94,13 +121,18 @@ impl Agent {
     fn request(&self, messages: Vec<Message>) -> Request {
         Request::new(&self.model, MAX_TOKENS, messages)
             .tools(self.tools.clone())
+            .web(if self.web.load(Ordering::Relaxed) {
+                web_tools()
+            } else {
+                Vec::new()
+            })
             .system(vec![SystemBlock::text(PROMPT).cached()])
             .cache_conversation()
             .output(OutputConfig::effort(Effort::Medium))
     }
 
-    /// Answers one question. VINs are removed from its text first; a photo is
-    /// sent as it is.
+    /// Answers one question. VINs are removed from its text first; photos
+    /// are sent as they are.
     pub async fn ask(
         &self,
         client: &Client,
@@ -113,7 +145,14 @@ impl Agent {
             "<app_state>\n{}\n</app_state>",
             question.state
         ))];
-        content.extend(question.photo);
+        let several = question.photos.len() > 1;
+        for (i, photo) in question.photos.into_iter().enumerate() {
+            // Gives both sides a name for each: "on the second photo".
+            if several {
+                content.push(text_block(format!("Photo {}:", i + 1)));
+            }
+            content.push(photo);
+        }
         content.push(text_block(vin::redact(question.text)));
         // Not kept until a reply to it is: a refused or failed question
         // leaves the conversation as it was.
@@ -123,9 +162,16 @@ impl Agent {
         for _ in 0..MAX_ROUNDS {
             let mut messages = self.history().clone();
             messages.extend(pending.iter().cloned());
-            let mut reply = client
-                .stream(key, &self.request(messages), &mut on_text)
-                .await?;
+            let sent = client
+                .stream(key, &self.request(messages), |progress| match progress {
+                    Progress::Text(text) => on_text(&text),
+                    Progress::Web(event) => host.web(event),
+                })
+                .await;
+            let mut reply = match sent {
+                Err(e) if pending.len() == 1 && self.drop_web(&e) => continue,
+                other => other?,
+            };
             add(&mut usage, &reply.usage);
             reply.drop_declined();
             match &reply.finish {
@@ -133,8 +179,14 @@ impl Agent {
                     let results = self.run_tools(&reply, host).await;
                     pending.push(Message::assistant(reply.content));
                     pending.push(Message::user(results));
-                    self.history().append(&mut pending);
+                    // A search asked for together with the app's tools runs
+                    // only with the next request. Until then this is no place
+                    // for another question, so it is not remembered yet.
+                    if !has_open_server_call(pending.iter().flat_map(|m| &m.content)) {
+                        self.history().append(&mut pending);
+                    }
                 }
+                Finish::Paused => pending.push(Message::assistant(reply.content)),
                 Finish::Complete | Finish::Truncated => {
                     let outcome = if reply.finish == Finish::Complete {
                         Outcome::Complete
@@ -143,11 +195,12 @@ impl Agent {
                     };
                     // The API refuses a history with an empty reply, or with a
                     // call that the length limit cut off before its result.
-                    if !reply.content.is_empty()
-                        && !reply.content.iter().any(|b| b["type"] == "tool_use")
-                    {
+                    let cut = reply.content.iter().any(|b| b["type"] == "tool_use");
+                    if !reply.content.is_empty() && !cut {
                         pending.push(Message::assistant(reply.content));
-                        self.history().append(&mut pending);
+                        if !has_open_server_call(pending.iter().flat_map(|m| &m.content)) {
+                            self.history().append(&mut pending);
+                        }
                     }
                     return Ok(Answer { outcome, usage });
                 }

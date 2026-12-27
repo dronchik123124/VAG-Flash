@@ -5,7 +5,7 @@ mod support;
 use std::time::Duration;
 
 use support::{Reply, Server, sse_reply};
-use vagflash_ai::{AiError, ApiKey, Client, ClientConfig, Finish, Message, Request};
+use vagflash_ai::{AiError, ApiKey, Client, ClientConfig, Finish, Message, Progress, Request};
 
 const OK_BODY: &str = r#"{"id":"msg_1","type":"message","role":"assistant","model":"claude-haiku-5-5",
   "content":[{"type":"text","text":"OK"}],"stop_reason":"end_turn","stop_details":null,
@@ -164,7 +164,11 @@ async fn stream_split_into_tiny_pieces_is_put_back_together() {
     let server = Server::start(move |_, _| Reply::sse(&sse, 3)).await;
     let mut seen = String::new();
     let reply = client(&server)
-        .stream(&key(), &request("claude-haiku-5-5"), |t| seen.push_str(t))
+        .stream(&key(), &request("claude-haiku-5-5"), |p| {
+            if let Progress::Text(t) = p {
+                seen.push_str(&t);
+            }
+        })
         .await
         .unwrap();
     assert_eq!(seen, text);

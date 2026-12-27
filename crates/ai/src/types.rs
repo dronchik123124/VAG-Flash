@@ -110,8 +110,12 @@ impl OutputConfig {
     }
 }
 
-/// A tool the app runs itself. `strict` keeps the arguments to the schema, so
-/// every property is listed as required and optional ones allow null.
+/// A tool the app runs itself. Every property is listed as required and
+/// optional ones allow null. `strict` keeps the arguments to the schema, but
+/// Haiku 5.5 refuses a request with more than 16 nullable properties over all
+/// strict tools, so tools that have any are not strict and the app's own
+/// parsing checks them.
+/// https://platform.claude.com/docs/en/build-with-claude/structured-outputs
 #[derive(Debug, Clone, PartialEq, Serialize)]
 pub struct Tool {
     pub name: &'static str,
@@ -127,6 +131,9 @@ impl Tool {
             .as_object()
             .map(|p| p.keys().collect())
             .unwrap_or_default();
+        let strict = !properties
+            .as_object()
+            .is_some_and(|p| p.values().any(is_union));
         Self {
             name,
             description,
@@ -136,9 +143,76 @@ impl Tool {
                 "required": required,
                 "additionalProperties": false,
             }),
-            strict: true,
+            strict,
         }
     }
+}
+
+fn is_union(schema: &Value) -> bool {
+    schema["type"].is_array() || schema.get("anyOf").is_some()
+}
+
+/// A tool Anthropic runs on its own servers. The reply carries both the call
+/// and its result, so the app only watches.
+#[derive(Debug, Clone, PartialEq, Serialize)]
+pub struct WebTool {
+    #[serde(rename = "type")]
+    kind: &'static str,
+    name: &'static str,
+    /// Per question. Each search is billed, and what comes back stays in the
+    /// conversation and is paid for again with every later question.
+    max_uses: u32,
+    /// Without this the search runs inside code execution, which needs a
+    /// container carried from request to request.
+    /// https://platform.claude.com/docs/en/agents-and-tools/tool-use/server-tools
+    allowed_callers: [&'static str; 1],
+    #[serde(skip_serializing_if = "Option::is_none")]
+    max_content_tokens: Option<u32>,
+}
+
+/// Search, and reading a page that a search, a tool or the person named.
+pub fn web_tools() -> Vec<WebTool> {
+    vec![
+        WebTool {
+            kind: "web_search_20260318",
+            name: "web_search",
+            max_uses: 3,
+            allowed_callers: ["direct"],
+            max_content_tokens: None,
+        },
+        WebTool {
+            kind: "web_fetch_20260318",
+            name: "web_fetch",
+            max_uses: 3,
+            allowed_callers: ["direct"],
+            max_content_tokens: Some(10_000),
+        },
+    ]
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize)]
+#[serde(untagged)]
+pub enum AnyTool {
+    App(Tool),
+    Web(WebTool),
+}
+
+/// Calls to server tools that have no result yet, over consecutive messages.
+/// The result can arrive in a later reply than the call, and the API refuses
+/// a new question while one is missing.
+pub(crate) fn has_open_server_call<'a>(blocks: impl IntoIterator<Item = &'a Value>) -> bool {
+    let mut open = Vec::new();
+    for block in blocks {
+        match block["type"].as_str() {
+            Some("server_tool_use") => open.extend(block["id"].as_str()),
+            Some(kind) if kind != "tool_result" && kind.ends_with("_tool_result") => {
+                let id = block["tool_use_id"].as_str();
+                open.retain(|o| Some(*o) != id);
+            }
+            _ => {}
+        }
+    }
+    !open.is_empty()
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -166,7 +240,7 @@ pub struct Request {
     #[serde(skip_serializing_if = "Option::is_none")]
     cache_control: Option<Value>,
     #[serde(skip_serializing_if = "Vec::is_empty")]
-    pub tools: Vec<Tool>,
+    pub tools: Vec<AnyTool>,
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub system: Vec<SystemBlock>,
     pub messages: Vec<Message>,
@@ -201,7 +275,13 @@ impl Request {
 
     #[must_use]
     pub fn tools(mut self, tools: Vec<Tool>) -> Self {
-        self.tools = tools;
+        self.tools.extend(tools.into_iter().map(AnyTool::App));
+        self
+    }
+
+    #[must_use]
+    pub fn web(mut self, tools: Vec<WebTool>) -> Self {
+        self.tools.extend(tools.into_iter().map(AnyTool::Web));
         self
     }
 
@@ -249,6 +329,8 @@ pub enum Finish {
     },
     /// The reply asks for tools; see [`Reply::tool_calls`].
     ToolUse,
+    /// A long search was interrupted. Sent back as it is, the reply goes on.
+    Paused,
     /// A stop reason this client does not expect.
     Other {
         reason: String,
@@ -286,13 +368,21 @@ impl Reply {
         else {
             return;
         };
+        let answered: Vec<String> = self
+            .content
+            .iter()
+            .filter_map(|b| b["tool_use_id"].as_str().map(str::to_owned))
+            .collect();
         let mut index = 0;
         self.content.retain(|b| {
             let keep = index >= last
-                || !matches!(
-                    kind(b).as_deref(),
-                    Some("thinking" | "redacted_thinking" | "tool_use")
-                );
+                || match kind(b).as_deref() {
+                    Some("thinking" | "redacted_thinking" | "tool_use") => false,
+                    Some("server_tool_use") => b["id"]
+                        .as_str()
+                        .is_some_and(|id| answered.iter().any(|a| a == id)),
+                    _ => true,
+                };
             index += 1;
             keep
         });
@@ -327,6 +417,7 @@ pub(crate) fn finish(stop_reason: Option<&str>, details: Option<StopDetails>) ->
         Some("end_turn" | "stop_sequence") => Finish::Complete,
         Some("max_tokens") => Finish::Truncated,
         Some("tool_use") => Finish::ToolUse,
+        Some("pause_turn") => Finish::Paused,
         Some("refusal") => {
             let (category, explanation) = details
                 .map(|d| (d.category, d.explanation))
@@ -419,6 +510,7 @@ mod tests {
             }
         );
         assert_eq!(finish(Some("tool_use"), None), Finish::ToolUse);
+        assert_eq!(finish(Some("pause_turn"), None), Finish::Paused);
         assert_eq!(
             finish(Some("schema_enforcement_failed"), None),
             Finish::Other {
@@ -437,7 +529,38 @@ mod tests {
         let json = serde_json::to_value(&tool).unwrap();
         assert_eq!(json["input_schema"]["required"], json!(["a", "b"]));
         assert_eq!(json["input_schema"]["additionalProperties"], false);
-        assert_eq!(json["strict"], true);
+        assert_eq!(json["strict"], false);
+        assert!(Tool::new("t", "d", json!({ "a": { "type": "string" } })).strict);
+        let any_of = json!({ "a": { "anyOf": [{ "type": "string" }, { "type": "null" }] } });
+        assert!(!Tool::new("t", "d", any_of).strict);
+    }
+
+    #[test]
+    fn web_tools_sit_in_the_same_list_as_the_apps_own() {
+        let req = Request::new("m", 10, vec![])
+            .tools(vec![Tool::new("t", "d", json!({}))])
+            .web(web_tools());
+        let tools = serde_json::to_value(&req).unwrap()["tools"].clone();
+        assert_eq!(tools[0]["name"], "t");
+        assert_eq!(tools[1]["type"], "web_search_20260318");
+        assert_eq!(tools[1]["allowed_callers"], json!(["direct"]));
+        assert!(tools[1].get("max_content_tokens").is_none());
+        assert_eq!(tools[2]["name"], "web_fetch");
+        assert!(tools[2]["max_content_tokens"].is_u64());
+    }
+
+    #[test]
+    fn a_server_call_is_open_until_its_own_result() {
+        let call = |id: &str| json!({ "type": "server_tool_use", "id": id });
+        let result = |id: &str| json!({ "type": "web_search_tool_result", "tool_use_id": id });
+        assert!(!has_open_server_call(&[text_block("a")]));
+        assert!(has_open_server_call(&[call("a")]));
+        assert!(has_open_server_call(&[call("a"), call("b"), result("b")]));
+        assert!(!has_open_server_call(&[
+            call("a"),
+            tool_result_block("x", "", false),
+            result("a")
+        ]));
     }
 
     #[test]
@@ -471,6 +594,7 @@ mod tests {
                 json!({ "type": "thinking", "thinking": "", "signature": "a" }),
                 text_block("Let me look."),
                 json!({ "type": "tool_use", "id": "1", "name": "t", "input": {} }),
+                json!({ "type": "server_tool_use", "id": "s", "name": "web_search", "input": {} }),
                 json!({ "type": "fallback", "from": { "model": "a" }, "to": { "model": "b" } }),
                 json!({ "type": "thinking", "thinking": "", "signature": "b" }),
                 json!({ "type": "tool_use", "id": "2", "name": "t", "input": {} }),

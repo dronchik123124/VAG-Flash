@@ -42,18 +42,18 @@ VAG Flash gathers that knowledge into one app that does the tedious parts for yo
 
 - **Identifies your unit by its software train**, for example `MHI2_ER_VWG11_P3301`, and shows where to find it on your car's screen. The garage fills in the brand when the train matches a single brand. You can change it before saving.
 - **Checks the exact build against the local catalog.** Garage shows the listed MU and sources and flags a different MU. Paste an MST2 ZIP, 7z or RAR filename to preview its train. Saving requires the installed train from the unit. Firmware import accepts ZIP and 7z only.
-- **Introduces itself on the first launch.** The Start page walks through the whole update in five steps, from finding the firmware name to the steps in the car.
+- **Introduces itself on the first launch.** The Start page walks through the whole update in five steps, from finding the firmware name to the steps in the car. If you do not need it, skip it and it leaves the menu; Settings brings it back.
 - **Builds a plan** of exactly what fits that unit: firmware, the matching toolbox, maps, POI, station logos. Compatibility rules are deterministic and data-driven, never guessed.
 - **Tells you how fresh everything is.** Maps are shown with the month they were released, the age of their data and whether a newer release is known. Enter the map version from your screen and Garage says how old yours are. For firmware you see the newest listed release and the newest one with a documented way to install it.
 - **Downloads from several sources** with resume, mirror fallback and a browser-assisted mode for hosts that need a login or limit downloads.
 - **Checks packages** against available catalog checksums, archive contents and firmware manifests. The checks depend on the package. A matching checksum alone cannot establish manufacturer origin.
 - **Prepares the drives.** MBR and FAT32, including drives over 32 GB, written directly so macOS cannot add hidden files, then read back and checked. It refuses to format a toolbox card that still holds your unit's backup, and a card larger than the unit can read (MMI 3G takes SDHC only). Map sticks that the unit wants as exFAT are formatted by the operating system's own tool; VAG Flash then copies the files, removes the hidden files the system adds and reads everything back. NTFS drives are prepared by hand: VAG Flash builds the files in a folder for you to copy.
 - **Gives step-by-step instructions** for your exact firmware: preparation, coding, the update itself, packages to leave out, known traps and what to do afterwards. Use them on the laptop in the car, as a PDF, or on your phone.
-- **Lists skins** known for MIB2 units, with the firmware release each one was made from, and explains how to repaint your own. Skins are links only: VAG Flash does not download or install them.
+- **Lists skins** for your unit right in the car's card in the garage, with the firmware release each one was made from, and explains how to repaint your own. Skins are links only: VAG Flash does not download or install them.
 - **Answers questions offline.** Guides has a search over procedures, error codes and a glossary, and works without a key.
 - **Keeps a garage** of your cars and tells you when new firmware, maps or POI are available, with a history of everything prepared for each car. If you want, it turns a result into a prefilled GitHub issue (train, packages, result and app version only) so others with the same unit benefit.
 - **Ukrainian content:** POI and speed cameras built every month from open data (OpenStreetMap, MapAtlas, Open Charge Map) for MIB2 High and MIB2 Standard Technisat, Ukrainian station logos, and a full Ukrainian interface.
-- **Optional AI assistant** (Claude Haiku 5.5 by default, your own API key). It is a normal chat that can operate the app: look at your garage, check what fits, prepare a plan, start a job after you confirm it and open the right page. It also reads a photo of the version screen. What fits is always decided by the app's own rules, and the assistant cannot write a drive.
+- **Optional AI assistant** (Claude Haiku 5.5 by default, your own API key). It is a normal chat that can operate the app: look at your garage, check what fits, prepare a plan, start a job after you confirm it and open the right page. It also reads photos of the unit's screens, up to 10 in one message, and can search the internet when the catalog has no answer, with links to the pages it used. Each search adds about one cent to your API bill. What fits is always decided by the app's own rules, and the assistant cannot write a drive.
 
 ## Supported units
 
@@ -87,7 +87,7 @@ flowchart LR
     AI -. explains .-> E
 ```
 
-The catalog is a signed data bundle maintained in this repository and updated separately from the app. The app fetches compatible catalog updates automatically, and **Settings → Catalog** shows when it last checked. Version 1.2.0 reads catalog format 3 with map release dates, skins and a glossary. Version 1.1.0 reads format 2 and version 1.0.0 format 1. An older version keeps its last compatible catalog until you install the app update in **Settings → Application updates**.
+The catalog is a signed data bundle maintained in this repository and updated separately from the app. The app fetches compatible catalog updates automatically, and **Settings → Catalog** shows when it last checked. Versions 1.2.0 and later read catalog format 3 with map release dates, skins and a glossary. Version 1.1.0 reads format 2 and version 1.0.0 format 1. An older version keeps its last compatible catalog until you install the app update in **Settings → Application updates**.
 
 ## Installing
 
@@ -97,7 +97,7 @@ Choose the latest stable desktop version on the [releases page](https://github.c
 
 **Windows** (`VAG-Flash-setup.exe`): run the installer. If Microsoft Defender SmartScreen says it protected your PC, click **More info**, then **Run anyway**.
 
-The app checks for updates on start and in Settings, and installs one only when you click to install it. Updates are signed, and the app refuses an update whose signature does not match.
+The app checks for updates on start and in Settings, and installs one only when you click to install it. It then downloads the update, installs it and restarts into the new version by itself; the system may ask for your password. Versions up to 1.2.0 on macOS still have to be restarted by hand after the update. Updates are signed, and the app refuses an update whose signature does not match.
 
 ## What VAG Flash does not do
 
@@ -129,7 +129,7 @@ See [building the handbook](docs/site/README.md) for local preview and publicati
 | M3 | Downloads, mirrors, package verification | Done |
 | M4 | End-to-end flows for MIB2 High / MIB2.5 and MIB2 Standard Technisat | Catalog reviewed for documented paths. The original Audi K2161 and Škoda MST2 P0480T firmware archives import end to end through the browser download flow; other original archives are still untested. |
 | M5 | Ukrainian POI and station logos, Gracenote | Package builders tested. Gracenote Europe v24-v26 ZIPs pinned by SHA-256. |
-| M6 | AI assistant and knowledge pipeline | Key management, real screen photos, prompts and a knowledge draft reviewed on macOS. Since 1.2.0 the assistant is a chat that operates the app; its tools are covered by tests, a live conversation has not been recorded yet. |
+| M6 | AI assistant and knowledge pipeline | Key management, real screen photos, prompts and a knowledge draft reviewed on macOS. Since 1.2.0 the assistant is a chat that operates the app; its tools are covered by tests. Since 1.3.0 it takes several photos and searches the internet; one live question with two photos and a search was checked on macOS. |
 | M7 | MIB3, Audi MMI 3G / 3G+, Audi MIB2+ | In progress (exFAT writing through the system formatter, MIB3 offline maps and official logos, MH2p maps of Europe, MMI3G-Toolkit and MH2p ModKit cards from their web builders written; none tried on a unit) |
 | M8 | Installers without paid signing (macOS ad-hoc signed), auto-update, documentation site: release 1.0 | [Installation and signed update](https://github.com/dronchik123124/VAG-Flash/actions/runs/50529561031) tested on macOS and Windows. [Bilingual guides](https://dronchik123124.github.io/VAG-Flash/) and in-app QR codes implemented. [Keyboard and VoiceOver checks](docs/testing/accessibility.md) on macOS. Windows CI runs axe on the desktop app. See the [release checklist](docs/RELEASING.md). |
 

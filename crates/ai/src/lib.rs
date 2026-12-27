@@ -1,8 +1,9 @@
 //! Messages API client and the AI tasks built on it (PLAN §5.9).
 //!
 //! Every task here explains, extracts, summarises or, in [`agent`], calls the
-//! tools the app gives it. Nothing in this crate chooses packages or writes
-//! to a drive; the compatibility engine alone decides what is offered.
+//! tools the app gives it and searches the internet. Nothing in this crate
+//! chooses packages or writes to a drive; the compatibility engine alone
+//! decides what is offered.
 
 pub mod agent;
 mod client;
@@ -16,6 +17,7 @@ pub mod vin;
 
 pub use client::{ApiKey, Client, ClientConfig, KeyError};
 pub use error::AiError;
+pub use stream::{Progress, WebEvent, WebPage};
 pub use types::{
     Effort, Finish, Message, OutputConfig, Reply, Request, Role, SystemBlock, Tool, ToolCall,
     Usage, image_block, text_block, tool_result_block,

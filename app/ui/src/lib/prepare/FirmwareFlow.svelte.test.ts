@@ -90,6 +90,7 @@ const recipe: RecipeView = {
 };
 beforeEach(() => {
   vi.spyOn(commands, 'setLocale').mockResolvedValue({ status: 'ok', data: null });
+  vi.spyOn(commands, 'catalogSkins').mockResolvedValue([]);
   vi.spyOn(ai, 'load').mockResolvedValue(true);
   vi.spyOn(drives, 'load').mockResolvedValue();
   vi.spyOn(garage, 'load').mockResolvedValue();

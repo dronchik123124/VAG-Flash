@@ -27,9 +27,11 @@ export type Part =
 
 export interface Exchange {
   question: string;
-  photo: string | null;
+  photos: string[];
   /** What the assistant said and did, in order. */
   parts: Part[];
+  /** Web pages the answer rests on, in the order it named them. */
+  sources: { url: string; title: string }[];
   /** Null while it is still working. */
   finish: AgentFinish | 'stopped' | null;
   error: IpcError | null;
@@ -46,7 +48,6 @@ const PAGES: Record<string, AgentPage> = {
   '/(app)/garage/[id]': 'car',
   '/(app)/library': 'library',
   '/(app)/drives': 'drives',
-  '/(app)/skins': 'skins',
   '/(app)/guides': 'guides',
   '/(app)/settings': 'settings',
   '/(app)/assistant': 'assistant'
@@ -93,13 +94,14 @@ class Assistant {
     if (page.route.id !== '/(app)/assistant') this.panel = true;
   }
 
-  async send(text: string, photo: EncodedPhoto | null = null): Promise<void> {
+  async send(text: string, photos: readonly EncodedPhoto[] = []): Promise<void> {
     const question = text.trim();
     if (question === '' || this.busy || !inTauri) return;
     this.exchanges.push({
       question,
-      photo: photo?.url ?? null,
+      photos: photos.map((p) => p.url),
       parts: [],
+      sources: [],
       finish: null,
       error: null
     });
@@ -120,7 +122,7 @@ class Assistant {
         await commands.agentAsk(
           session,
           question,
-          photo && { media_type: photo.mediaType, data: photo.data },
+          photos.map((p) => ({ media_type: p.mediaType, data: p.data })),
           this.place(),
           i18n.current,
           channel
@@ -172,6 +174,11 @@ class Assistant {
           answer: 'open'
         });
         break;
+      case 'source': {
+        const { url, title } = event;
+        if (!exchange.sources.some((s) => s.url === url)) exchange.sources.push({ url, title });
+        break;
+      }
       case 'open':
         void this.show(event.page, event.id ?? null, event.download);
         break;
@@ -217,8 +224,6 @@ class Assistant {
       case 'guides':
         focus.wantedGuide = id;
         return goto(resolve('/(app)/guides'));
-      case 'skins':
-        return goto(resolve('/(app)/skins'));
       case 'library':
         return goto(resolve('/(app)/library'));
       case 'drives':

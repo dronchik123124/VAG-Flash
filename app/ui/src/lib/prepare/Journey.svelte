@@ -69,8 +69,10 @@
               <summary>{m['availability.evidence']()}</summary>
               {#each release.sources as source, i (i)}
                 {#if source.startsWith('https://')}
-                  <Button size="sm" variant="ghost" onclick={() => void openExternal(source)}>
-                    {m['garage.where_source']({ number: i + 1 })} · {source.split('/')[2]}
+                  <Button wrap size="sm" variant="ghost" onclick={() => void openExternal(source)}>
+                    <span>
+                      {m['garage.where_source']({ number: i + 1 })} · {source.split('/')[2]}
+                    </span>
                   </Button>
                 {:else}<p>{source}</p>{/if}
               {/each}

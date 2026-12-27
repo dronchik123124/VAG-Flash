@@ -8,6 +8,8 @@
     size?: 'sm' | 'md';
     icon?: Component<{ size?: number; strokeWidth?: number; 'aria-hidden'?: 'true' }>;
     loading?: boolean;
+    /** For labels of unknown length: they break into lines instead of leaving the page. */
+    wrap?: boolean;
     children: Snippet;
   }
 
@@ -16,6 +18,7 @@
     size = 'md',
     icon: Icon,
     loading = false,
+    wrap = false,
     disabled,
     type = 'button',
     children,
@@ -26,7 +29,7 @@
 <button
   {...rest}
   {type}
-  class={['button', variant, size, { loading }]}
+  class={['button', variant, size, { loading, wrap }]}
   disabled={disabled || loading}
   aria-busy={loading || undefined}
 >
@@ -77,6 +80,19 @@
     padding: 0 var(--space-3);
     font-size: var(--font-size-sm);
     line-height: var(--line-height-sm);
+  }
+
+  .wrap {
+    max-width: 100%;
+    height: auto;
+    padding-block: var(--space-1);
+    white-space: normal;
+    overflow-wrap: anywhere;
+    text-align: start;
+  }
+
+  .wrap .content :global(svg) {
+    flex-shrink: 0;
   }
 
   .primary {

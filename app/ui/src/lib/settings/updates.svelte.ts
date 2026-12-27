@@ -5,11 +5,14 @@ export class Updates {
   version = $state<string | null>(null);
   busy = $state(false);
   checked = $state(false);
-  installed = $state(false);
   error = $state('');
   progress = $state<UpdateProgress | null>(null);
+  /** Everything is downloaded; the system may be asking for a password. */
+  readonly installing = $derived(
+    this.progress !== null && this.progress.done === this.progress.total
+  );
   async check() {
-    if (!inTauri || this.busy || this.installed) return;
+    if (!inTauri || this.busy) return;
     this.busy = true;
     this.error = '';
     this.version = null;
@@ -22,8 +25,9 @@ export class Updates {
       this.busy = false;
     }
   }
+  /** The app restarts into the new version, so an answer means it did not work. */
   async install() {
-    if (!this.version || this.busy || this.installed) return;
+    if (!this.version || this.busy) return;
     this.busy = true;
     this.error = '';
     try {
@@ -32,11 +36,8 @@ export class Updates {
         this.progress = p;
       };
       unwrap(await commands.installUpdate(this.version, channel));
-      this.installed = true;
-      this.version = null;
     } catch (e) {
       this.error = e instanceof IpcError ? e.code : 'update_failed';
-    } finally {
       this.busy = false;
       this.progress = null;
     }

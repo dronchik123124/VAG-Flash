@@ -11,6 +11,7 @@
   import Map from '@lucide/svelte/icons/map';
   import ShieldCheck from '@lucide/svelte/icons/shield-check';
   import TriangleAlert from '@lucide/svelte/icons/triangle-alert';
+  import { start } from '#lib/start/start.svelte.ts';
   import { onMount } from 'svelte';
 
   onMount(() => {
@@ -22,6 +23,13 @@
   function guide(id: string) {
     focus.wantedGuide = id;
     void goto(resolve('/(app)/guides'));
+  }
+
+  async function skip() {
+    // The section is gone from the menu either way; if this cannot be saved,
+    // it is back at the next launch.
+    await start.set(true).catch(() => undefined);
+    void goto(resolve('/(app)/garage'));
   }
 
   const steps = $derived([
@@ -70,6 +78,13 @@
 </script>
 
 <Page title={m['nav.start']()} subtitle={m['start.subtitle']()}>
+  {#if !start.hidden}
+    <div class="skip">
+      <p>{m['start.skip_hint']()}</p>
+      <Button size="sm" onclick={() => void skip()}>{m['start.skip']()}</Button>
+    </div>
+  {/if}
+
   <section aria-labelledby="how">
     <h2 id="how">{m['start.steps_title']()}</h2>
     <ol>
@@ -185,6 +200,16 @@
     display: flex;
     flex-direction: column;
     gap: var(--space-2);
+  }
+
+  .skip {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-4);
+    padding: var(--space-3) var(--space-4);
+    border-radius: var(--radius-md);
+    background: var(--color-bg-subtle);
   }
 
   .actions {

@@ -8,6 +8,72 @@ use serde_json::{Map, Value};
 use crate::error::{AiError, from_reqwest};
 use crate::types::{Reply, StopDetails, Usage, finish};
 
+/// A page found or read on the internet.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct WebPage {
+    pub url: String,
+    pub title: String,
+}
+
+/// The API looking something up on the internet by itself.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum WebEvent {
+    Started {
+        id: String,
+        tool: String,
+    },
+    /// Can come in a later reply than the start, with the same id.
+    Finished {
+        id: String,
+        tool: String,
+        pages: Vec<WebPage>,
+        failed: bool,
+    },
+    /// The words just written rest on this page.
+    Cited(WebPage),
+}
+
+/// What a reply does while it is being written.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Progress {
+    Text(String),
+    Web(WebEvent),
+}
+
+fn page(value: &Value, title: &Value) -> Option<WebPage> {
+    let url = value["url"].as_str()?;
+    Some(WebPage {
+        url: url.to_owned(),
+        title: title.as_str().unwrap_or(url).to_owned(),
+    })
+}
+
+fn web_event(block: &Value) -> Option<WebEvent> {
+    let kind = block["type"].as_str()?;
+    if kind == "server_tool_use" {
+        return Some(WebEvent::Started {
+            id: block["id"].as_str()?.to_owned(),
+            tool: block["name"].as_str()?.to_owned(),
+        });
+    }
+    let tool = kind.strip_suffix("_tool_result")?;
+    let content = &block["content"];
+    // A search returns a list and a fetch one page; an error is an object
+    // with a code in both.
+    let pages = match content.as_array() {
+        Some(found) => found.iter().filter_map(|r| page(r, &r["title"])).collect(),
+        None => page(content, &content["content"]["title"])
+            .into_iter()
+            .collect(),
+    };
+    Some(WebEvent::Finished {
+        id: block["tool_use_id"].as_str()?.to_owned(),
+        tool: tool.to_owned(),
+        pages,
+        failed: content["error_code"].is_string(),
+    })
+}
+
 #[derive(Debug, Default)]
 pub(crate) struct Accumulator {
     model: String,
@@ -21,8 +87,8 @@ pub(crate) struct Accumulator {
 }
 
 impl Accumulator {
-    /// Applies one event; returns the visible text it added, if any.
-    pub(crate) fn apply(&mut self, event: &str, data: &str) -> Result<Option<String>, AiError> {
+    /// Applies one event; returns what the user can see of it, if anything.
+    pub(crate) fn apply(&mut self, event: &str, data: &str) -> Result<Option<Progress>, AiError> {
         if event == "ping" || data.is_empty() {
             return Ok(None);
         }
@@ -42,6 +108,7 @@ impl Accumulator {
                     self.partial_json.push(String::new());
                 }
                 self.blocks[index] = value["content_block"].clone();
+                return Ok(web_event(&self.blocks[index]).map(Progress::Web));
             }
             "content_block_delta" => {
                 let index = index(&value)?;
@@ -55,7 +122,7 @@ impl Accumulator {
                     Some("text_delta") => {
                         let text = delta["text"].as_str().unwrap_or_default();
                         append(block, "text", text);
-                        return Ok(Some(text.to_owned()));
+                        return Ok(Some(Progress::Text(text.to_owned())));
                     }
                     Some("thinking_delta") => {
                         append(
@@ -77,12 +144,17 @@ impl Accumulator {
                         }
                     }
                     Some("citations_delta") => {
-                        let list = block
-                            .entry("citations")
-                            .or_insert_with(|| Value::Array(Vec::new()));
-                        if let Some(list) = list.as_array_mut() {
-                            list.push(delta["citation"].clone());
+                        let citation = &delta["citation"];
+                        let list = block.entry("citations").or_insert(Value::Null);
+                        // The block can start with `null` here.
+                        if list.is_null() {
+                            *list = Value::Array(Vec::new());
                         }
+                        if let Some(list) = list.as_array_mut() {
+                            list.push(citation.clone());
+                        }
+                        return Ok(page(citation, &citation["title"])
+                            .map(|p| Progress::Web(WebEvent::Cited(p))));
                     }
                     _ => {}
                 }
@@ -177,7 +249,7 @@ fn merge_usage(usage: &mut Usage, value: &Value) {
 
 pub(crate) async fn read(
     response: reqwest::Response,
-    mut on_text: impl FnMut(&str),
+    mut on_progress: impl FnMut(Progress),
 ) -> Result<Reply, AiError> {
     let mut events = response.bytes_stream().eventsource();
     let mut acc = Accumulator::default();
@@ -186,8 +258,8 @@ pub(crate) async fn read(
             eventsource_stream::EventStreamError::Transport(e) => from_reqwest(&e),
             other => AiError::Decode(other.to_string()),
         })?;
-        if let Some(text) = acc.apply(&event.event, &event.data)? {
-            on_text(&text);
+        if let Some(progress) = acc.apply(&event.event, &event.data)? {
+            on_progress(progress);
         }
         if acc.done {
             break;
@@ -205,7 +277,7 @@ mod tests {
         let mut acc = Accumulator::default();
         let mut text = String::new();
         for (event, data) in events {
-            if let Some(t) = acc.apply(event, data)? {
+            if let Some(Progress::Text(t)) = acc.apply(event, data)? {
                 text.push_str(&t);
             }
         }
@@ -262,6 +334,66 @@ mod tests {
         assert_eq!(reply.usage.output_tokens, 7);
         assert_eq!(reply.content[0]["signature"], "sig");
         assert_eq!(reply.content[0]["thinking"], "");
+    }
+
+    #[test]
+    fn web_calls_are_reported_and_kept_as_they_came() {
+        let mut acc = Accumulator::default();
+        let mut seen = Vec::new();
+        for data in [
+            r#"{"type":"content_block_start","index":0,"content_block":{"type":"server_tool_use","id":"s1","name":"web_search","input":{}}}"#,
+            r#"{"type":"content_block_delta","index":0,"delta":{"type":"input_json_delta","partial_json":"{\"query\":\"mib2\"}"}}"#,
+            r#"{"type":"content_block_stop","index":0}"#,
+            r#"{"type":"content_block_start","index":1,"content_block":{"type":"web_search_tool_result","tool_use_id":"s1","content":[{"type":"web_search_result","url":"https://a.example/","title":"A","encrypted_content":"x"}]}}"#,
+            r#"{"type":"content_block_stop","index":1}"#,
+            r#"{"type":"content_block_start","index":2,"content_block":{"type":"web_fetch_tool_result","tool_use_id":"s2","content":{"type":"web_fetch_result","url":"https://b.example/","content":{"type":"document","title":"B"}}}}"#,
+            r#"{"type":"content_block_start","index":3,"content_block":{"type":"web_fetch_tool_result","tool_use_id":"s3","content":{"type":"web_fetch_tool_result_error","error_code":"url_not_accessible"}}}"#,
+            r#"{"type":"content_block_start","index":4,"content_block":{"type":"text","text":"","citations":null}}"#,
+            r#"{"type":"content_block_delta","index":4,"delta":{"type":"citations_delta","citation":{"type":"web_search_result_location","url":"https://a.example/","title":"A","encrypted_index":"i"}}}"#,
+            r#"{"type":"message_stop"}"#,
+        ] {
+            seen.extend(acc.apply("", data).unwrap());
+        }
+        let page = |url: &str, title: &str| WebPage {
+            url: url.into(),
+            title: title.into(),
+        };
+        let finished = |id: &str, tool: &str, pages, failed| {
+            Progress::Web(WebEvent::Finished {
+                id: id.into(),
+                tool: tool.into(),
+                pages,
+                failed,
+            })
+        };
+        assert_eq!(
+            seen,
+            [
+                Progress::Web(WebEvent::Started {
+                    id: "s1".into(),
+                    tool: "web_search".into()
+                }),
+                finished(
+                    "s1",
+                    "web_search",
+                    vec![page("https://a.example/", "A")],
+                    false
+                ),
+                finished(
+                    "s2",
+                    "web_fetch",
+                    vec![page("https://b.example/", "B")],
+                    false
+                ),
+                finished("s3", "web_fetch", vec![], true),
+                Progress::Web(WebEvent::Cited(page("https://a.example/", "A"))),
+            ]
+        );
+        let reply = acc.finish().unwrap();
+        assert_eq!(reply.content[0]["input"]["query"], "mib2");
+        // The API refuses a conversation in which these are missing.
+        assert_eq!(reply.content[1]["content"][0]["encrypted_content"], "x");
+        assert_eq!(reply.content[4]["citations"][0]["encrypted_index"], "i");
     }
 
     #[test]

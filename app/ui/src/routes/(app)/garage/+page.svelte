@@ -151,6 +151,8 @@
   ul {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(calc(var(--space-16) * 7), 1fr));
+    /* An opened card must not stretch the ones next to it. */
+    align-items: start;
     gap: var(--space-4);
     margin: 0;
     padding: 0;
