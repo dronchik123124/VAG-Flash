@@ -19,6 +19,9 @@
   let deleting = $state<Car | null>(null);
   let busy = $state(false);
   let deleteError = $state<string | null>(null);
+  let startingOver = $state(false);
+  let aside = $state<string | null>(null);
+  const damaged = $derived(garage.error?.code === 'garage_read_failed');
 
   onMount(() => {
     void garage.load();
@@ -35,6 +38,16 @@
   function closeDelete() {
     deleting = null;
     deleteError = null;
+  }
+
+  async function startOver() {
+    startingOver = false;
+    try {
+      aside = await garage.startOver();
+    } catch {
+      // The list still shows why it cannot be read.
+      await garage.load();
+    }
   }
 
   async function confirmDelete() {
@@ -54,8 +67,21 @@
 
 <Page title={m['nav.garage']()} subtitle={m['garage.subtitle']()}>
   {#if garage.error}
-    <Alert tone="danger" title={errorMessage(garage.error.code, garage.error.params)} />
+    <Alert tone="danger" title={errorMessage(garage.error.code, garage.error.params)}>
+      {#if damaged}
+        <p>{m['garage.damaged_body']()}</p>
+      {/if}
+      {#snippet action()}
+        <Button onclick={() => void garage.load()}>{m['garage.try_again']()}</Button>
+        {#if damaged}
+          <Button onclick={() => (startingOver = true)}>{m['garage.start_over']()}</Button>
+        {/if}
+      {/snippet}
+    </Alert>
   {:else if garage.loaded && garage.cars.length === 0}
+    {#if aside}
+      <Alert title={m['garage.put_aside']()}><p class="path">{aside}</p></Alert>
+    {/if}
     <EmptyState icon={Icon} title={m['garage.empty_title']()} body={m['garage.empty_body']()}>
       {#snippet action()}
         <Button variant="primary" icon={Plus} onclick={add}>{m['garage.add']()}</Button>
@@ -85,6 +111,18 @@
     </ul>
   {/if}
 </Page>
+
+<Dialog
+  open={startingOver}
+  title={m['garage.start_over_title']()}
+  description={m['garage.start_over_body']()}
+  onclose={() => (startingOver = false)}
+>
+  {#snippet actions()}
+    <Button onclick={() => (startingOver = false)}>{m['common.cancel']()}</Button>
+    <Button variant="primary" onclick={() => void startOver()}>{m['garage.start_over']()}</Button>
+  {/snippet}
+</Dialog>
 
 <Dialog
   open={deleting !== null}
@@ -117,5 +155,10 @@
     margin: 0;
     padding: 0;
     list-style: none;
+  }
+
+  .path {
+    overflow-wrap: anywhere;
+    user-select: text;
   }
 </style>

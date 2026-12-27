@@ -132,9 +132,13 @@ The [MH2P map folder](https://mibvault.com/files/Maps/MH2P) lists EU P630, P0690
 | MIB2 Standard (Discover Media 2, Amundsen, Navi System) | TomTom | 2710 / V24 ("2027"), June 2026 | EU-AS about 16 GB; ECE 2 and ECE 7 about 7 GB each | In EU-AS, ECE 2 and ECE 7 |
 | MIB2 High / MIB2.5 (Discover Pro, Columbus, Navi System Plus, Audi MHI2) | HERE | P470 ("2027"), August 2026 (`P470_N60S5MIBH3_EU.7z`); RoW 453 in September 2026 | about 15 GB | Navigable in HERE routing; depth on the head unit unverified |
 | MIB3 (MOI3) | HERE | `OI_P177_EU_202630_Offline_Update.zip` ("ECE 2026.06"), August 2026 | 31,362,367,193 bytes; 32,670,401,824 bytes unpacked | Included in EU |
+| Audi MIB2+ (MH2p) | HERE | P810, June 2026 (`P810_MIB2P_EU.7z`, data from November 2025) | see the catalog entry | Included in EU |
+| MIB3 High and Premium (MHI3, MPR3) | HERE | P1420, May 2025. The newest file found, not in the catalog: the family is not supported | 28,662,623,347 bytes | Unverified |
 | Audi MMI 3G+ | - | Europe 6.36.0 (part 8R0051884KL, seen on a reseller page 2023-03-17) | - | Dealer SD card only: Audi TSB 2037809/4 says MMI 3G+ has no myAudi map download. Link only. |
 
-Map releases come out twice a year, around June and November. The best release tracker is the [seatcupra.net MIB2 maps resource](https://www.seatcupra.net/forums/resources/updating-the-inbuilt-mib2-satnav-mib2-tricks-and-mib1.60/) and its [MIB3 counterpart](https://www.seatcupra.net/forums/threads/updating-the-inbuilt-mib3-mib-4-satnav-offline.472408/).
+Checked again on 2026-12-26: 2710, P470, P177 and P810 are still the newest releases listed. The trackers had posts up to 2026-12-19 and none named a newer one. Release months for older versions, used to say how old the maps in a car are, live in `catalog/data/map_releases.yaml` with a source each.
+
+Map releases come out twice a year. In 2026 they appeared in February and between June and August, so the next ones are expected around February 2027. The best release tracker is the [seatcupra.net MIB2 maps resource](https://www.seatcupra.net/forums/resources/updating-the-inbuilt-mib2-satnav-mib2-tricks-and-mib1.60/) and its [MIB3 counterpart](https://www.seatcupra.net/forums/threads/updating-the-inbuilt-mib3-mib-4-satnav-offline.472408/).
 
 ### Where maps come from
 
@@ -152,6 +156,8 @@ On 2026-12-18 a full download of P470 from navigation-maps.volkswagen.com matche
 Direct hosts as checked on 2026-12-05 (HEAD requests, no listing on any of them, no published checksums): `navigation-maps.volkswagen.com` serves `P470_N60S5MIBH3_EU.7z` (15,343,840,520 bytes) and `DiscoverMedia2_EU-AS_2710_V24.7z` (17,893,328,354 bytes) under `/vw-maps/Update_25_26/`; the Lighthouse Labs CDN returns the same length, date and ETag under the same `/vw-maps/` path. The Škoda Azure container still holds only the previous releases (`STD2_2610_EU_AS_2026.zip`, `HIGH2_P450_EU_202625.zip`). `infotainment-cdn.skoda-auto.com` did not answer. The catalog map entries use these two VW files.
 
 Checked on 2026-12-11: `OI_P177_EU_202630_Offline_Update.zip` sits in the same Škoda Azure container and behind `download.updateportal.skoda-auto.com/maps/` (31,362,367,193 bytes, Last-Modified 2026-08-19, same ETag on both); the VW host returns 404 for it. Neither host has a `robots.txt`. One range request for the last 4 MiB read the zip's central directory: 6,959 entries, `PACKAGE.SLIST` and the `MIB31_EU.ROOT` and `MIB31_EU*.UR*` folders at the root, largest file 1,077,792,768 bytes, so the archive root is the stick root. MHI3 and MPR3 units use `P1420_MIB3_EU.7z` on the VW host (28,662,623,347 bytes, 2025-05-27), which is not in the catalog yet.
+
+On 2026-12-26 the Škoda Azure container answered 403 to direct requests; `download.updateportal.skoda-auto.com` still served the MIB3 archive. SEAT has a separate official host, `navigationmaps.seat.com`.
 
 Official install guides that VAG Flash instructions are based on:
 
@@ -199,6 +205,19 @@ Written from the chefranov.name HIGH and TSD packages (build of 29.10.2026), by 
 Personal POI format reference: [jimmyH/mypois](https://github.com/jimmyH/mypois) (GPL-2.0, last push 2019). GPL-2.0-only code cannot be combined with this GPL-3.0 project, so VAG Flash implements the format from its documentation, not from that code.
 
 Personal POI is supported on MIB2 Standard and MIB2 High (VW, Škoda, SEAT, Audi MHI2). It is not supported on MIB2.5, MIB3, or Audi C8/D5-generation cars. A map update removes personal POI, so they must be reinstalled afterwards.
+
+## Skins
+
+Checked on 2026-12-26. The catalog (`catalog/data/skins.yaml`) keeps names, sizes, checksums and page links. VAG Flash neither downloads nor installs skins.
+
+| Source | What it has | Notes |
+|---|---|---|
+| [MIB Vault gallery](https://mibvault.com/gallery) and its Skins folders | Skins for MIB2 Standard TechniSat and one archive for Delphi | Downloads go through the browser. The Delphi archive has no description, firmware release or install method. |
+| [mrfixpl/mib-std2-skins-customization](https://github.com/mrfixpl/mib-std2-skins-customization) | Parts for repainting TechniSat skins | Includes white menu tiles. |
+| [jilleb/mib2-toolbox wiki](https://github.com/jilleb/mib2-toolbox/wiki) | Skins for MIB2 High | |
+| [olli991 toolbox](https://github.com/olli991/mib-std2-pq-zr-toolbox) | Tools to unpack and pack `images.mcf`, scripts to dump and copy skins | [Issue 137](https://github.com/olli991/mib-std2-pq-zr-toolbox/issues/137): pictures can be repainted, their positions cannot be changed. |
+
+A skin is `images.mcf` plus `ambienceColorMap.res`. Button positions and screens belong to the firmware, so the tile menu of a newer release cannot be moved to an older one with a skin. No tested way to load a skin on a Delphi unit was found.
 
 ## Radio station logos
 

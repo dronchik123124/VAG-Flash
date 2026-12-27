@@ -334,7 +334,7 @@ mod tests {
     #[test]
     fn decodes_parts() {
         let t = decode(" mst2_eu_vw_zr_p0480t ").unwrap();
-        assert_eq!(t.canonical, "MST2_EU_vw_ZR_P0480T");
+        assert_eq!(t.canonical, "MST2_EU_VW_ZR_P0480T");
         assert_eq!(t.family, "mib2_standard");
         assert_eq!(t.supplier, "technisat_preh");
         assert_eq!(t.region.as_deref(), Some("EU"));

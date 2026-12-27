@@ -8,15 +8,16 @@
   import Select from '#lib/components/Select.svelte';
   import { formatBytes } from '#lib/drives/bytes.ts';
   import { ARM_TIMEOUT_MS, ArmedConfirm } from '#lib/drives/confirm.ts';
-  import { drives } from '#lib/drives/drives.svelte.ts';
+  import { drives, sameDrive, type Drive } from '#lib/drives/drives.svelte.ts';
   import { stageLabel } from '#lib/drives/labels.ts';
   import { errorMessage, i18n } from '#lib/i18n.svelte.ts';
-  import type { PlannedDriveView_Serialize as PlannedDrive } from '#lib/ipc/index.ts';
+  import type { IpcError, PlannedDriveView_Serialize as PlannedDrive } from '#lib/ipc/index.ts';
   import { m } from '#lib/paraglide/messages.js';
   import Check from '@lucide/svelte/icons/check';
   import Eraser from '@lucide/svelte/icons/eraser';
   import FolderOpen from '@lucide/svelte/icons/folder-open';
   import HardDriveDownload from '@lucide/svelte/icons/hard-drive-download';
+  import RotateCcw from '@lucide/svelte/icons/rotate-ccw';
   import ScanSearch from '@lucide/svelte/icons/scan-search';
   import { onDestroy } from 'svelte';
   import { filesystemLabel, roleLabel } from './labels.ts';
@@ -31,18 +32,25 @@
   let { planned, now = () => Date.now() }: Props = $props();
 
   const NONE = '';
-  let driveId = $state<string>(NONE);
+  /** The drive as it was when the user picked it, to notice a swapped card. */
+  let picked = $state<Drive | null>(null);
+  /** The user asked to write an already finished card again. */
+  let again = $state(false);
   let capacityCheck = $state(false);
   /** Never saved: after a restart or a new card the user confirms again. */
   let cardBackup = $state(false);
   let armed = $state(false);
   let backupSaved = $state(false);
+  let backupError = $state<IpcError | null>(null);
   const confirm = new ArmedConfirm(() => now());
   let disarmTimer: ReturnType<typeof setTimeout> | undefined;
 
   const record = $derived(prepare.job?.drives.find((d) => d.index === planned.index) ?? null);
   const work = $derived(prepare.drives[planned.index] ?? null);
-  const drive = $derived(drives.drives.find((d) => d.id === driveId) ?? null);
+  const drive = $derived(
+    drives.drives.find((d) => picked !== null && sameDrive(d, picked)) ?? null
+  );
+  const driveId = $derived(picked?.id ?? NONE);
   const tooSmall = $derived(drive !== null && drive.size < planned.required_size);
   let selecting = $state(false);
   const busy = $derived(selecting || !!work?.running);
@@ -82,12 +90,22 @@
     if (watched.length > 0) disarm();
   });
 
-  // A different drive needs its own identity check and its own backup.
+  function pick(id: string) {
+    picked = drives.drives.find((d) => d.id === id) ?? null;
+    // A different drive needs its own identity check and its own backup.
+    cardBackup = false;
+    backupSaved = false;
+    prepare.forgetDrive(planned.index);
+  }
+
+  // The card was taken out or swapped. What was confirmed for it, the name
+  // read from it and the promise that its files are copied, was about the
+  // other card. The last result stays on screen.
   $effect(() => {
-    if (driveId && work?.drive && work.drive.id !== driveId) {
-      prepare.forgetDrive(planned.index);
-      cardBackup = false;
-    }
+    if (picked === null || drive !== null || busy) return;
+    picked = null;
+    cardBackup = false;
+    prepare.forgetIdentity(planned.index);
   });
 
   onDestroy(() => {
@@ -99,6 +117,7 @@
     if (confirm.activate()) {
       disarm();
       backupSaved = false;
+      again = false;
       void prepare.write(planned.index, drive, capacityCheck, cardBackup);
       return;
     }
@@ -112,6 +131,7 @@
   async function saveBackup() {
     if (!drive) return;
     backupSaved = await drives.saveBackup(drive, prepare.carId);
+    backupError = backupSaved ? null : (drives.job?.error ?? null);
     drives.dismissJob();
   }
 </script>
@@ -164,8 +184,28 @@
     {/if}
   </p>
 
-  {#if record}
-    <!-- Nothing more to do for this drive. -->
+  {#if record && !again && !busy}
+    <Alert tone="success" title={m['prepare.drive_ready']()}>
+      <p>
+        {work?.result && !work.result.ejected && !record.manual
+          ? m['prepare.drive_ready_eject']()
+          : m['prepare.drive_ready_take']()}
+      </p>
+      {#if work?.result?.capacity_checked}
+        <p>
+          {m['drives.capacity_ok']({
+            size: formatBytes(work.result.capacity_bytes, i18n.current)
+          })}
+        </p>
+      {/if}
+    </Alert>
+    {#if !record.manual && prepare.job?.outcome === null}
+      <div class="actions">
+        <Button size="sm" variant="ghost" icon={RotateCcw} onclick={() => (again = true)}>
+          {m['prepare.drive_again']()}
+        </Button>
+      </div>
+    {/if}
   {:else if !planned.writable}
     <Alert tone="info" title={m['prepare.manual_title']()}>
       <p>
@@ -213,14 +253,24 @@
     {#if drives.drives.length === 0}
       <p class="muted">{m['prepare.drive_insert']()}</p>
     {:else}
-      <Select label={m['prepare.drive_select']()} options={driveOptions} bind:value={driveId} />
+      <Select
+        label={m['prepare.drive_select']()}
+        options={driveOptions}
+        value={driveId}
+        disabled={busy}
+        onchange={pick}
+      />
     {/if}
 
     {#if tooSmall}
       <Alert tone="danger" title={m['error.prepare_drive_too_small']()} />
     {:else if drive}
       {#if planned.mode === 'format' && planned.filesystem === 'fat32'}
-        <Checkbox label={m['drives.capacity_check']()} bind:checked={capacityCheck} />
+        <Checkbox
+          label={m['drives.capacity_check']()}
+          disabled={busy}
+          bind:checked={capacityCheck}
+        />
       {:else if planned.filesystem === 'exfat'}
         <p class="muted">{m['prepare.exfat_note']()}</p>
       {/if}
@@ -277,6 +327,9 @@
           {#each work.result.mismatched as item (item.path)}
             <li>{m['drives.verify_mismatched']({ path: item.path })}</li>
           {/each}
+          {#each work.result.unexpected as item (item.path)}
+            <li>{m['drives.verify_unexpected']({ path: item.path })}</li>
+          {/each}
         </ul>
       </Alert>
     {/if}
@@ -290,6 +343,9 @@
           {m['drives.backup_save']()}
         </Button>
       </div>
+      {#if backupError}
+        <Alert tone="danger" title={errorMessage(backupError.code, backupError.params)} />
+      {/if}
     {:else if backupSaved}
       <Alert tone="success" title={m['prepare.backup_saved_retry']()} />
     {:else if work?.error}

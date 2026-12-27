@@ -1,6 +1,6 @@
 <script lang="ts">
   import { goalLabel } from '#lib/prepare/labels.ts';
-  const components = ['maps', 'station_database', 'logos', 'poi', 'toolbox', 'gracenote'] as const;
+  const components = ['station_database', 'logos', 'poi', 'toolbox', 'gracenote'] as const;
   import { goto } from '$app/navigation';
   import { resolve } from '$app/paths';
   import Alert from '#lib/components/Alert.svelte';
@@ -15,6 +15,7 @@
   import FindTrainPanel from '#lib/garage/FindTrainPanel.svelte';
   import TrainDetails from '#lib/garage/TrainDetails.svelte';
   import JobHistory from '#lib/prepare/JobHistory.svelte';
+  import { prepare } from '#lib/prepare/prepare.svelte.ts';
   import {
     BRANDS,
     MAX_YEAR,
@@ -54,13 +55,18 @@
   let saving = $state(false);
   let touched = $state({ name: false, year: false });
   let showHelp = $state(false);
+  /** Closed for a new car: the first visit should ask for as little as possible. */
+  let moreOpen = $state(false);
   /** Fields filled from a photo; the user checks them before saving. */
   let fromPhoto = $state({ train: false, muVersion: false, hardwarePartNumber: false });
 
   function applyPhoto(values: PhotoValues) {
     if (values.train) form.train = values.train;
     if (values.muVersion) form.muVersion = values.muVersion;
-    if (values.hardwarePartNumber) form.hardwarePartNumber = values.hardwarePartNumber;
+    if (values.hardwarePartNumber) {
+      form.hardwarePartNumber = values.hardwarePartNumber;
+      moreOpen = true;
+    }
     fromPhoto = {
       train: values.train !== undefined,
       muVersion: values.muVersion !== undefined,
@@ -84,6 +90,7 @@
     try {
       form = fromCar(await garage.get(id));
       brandPinned = form.brand !== '';
+      moreOpen = form.hardwarePartNumber !== '' || form.hardwareVersion !== '';
     } catch (error) {
       loadError =
         error instanceof IpcError ? errorMessage(error.code, error.params) : m['error.unknown']();
@@ -198,7 +205,13 @@
     try {
       const input = toInput(form);
       if (id === undefined) {
-        await garage.create(input);
+        const car = await garage.create(input);
+        // A running download or write keeps its job on screen.
+        if (!prepare.busy) {
+          prepare.forCar(car.id);
+          await goto(resolve('/(app)/prepare'));
+          return;
+        }
       } else {
         await garage.update(id, input);
       }
@@ -222,37 +235,6 @@
         {#if loadError}
           <Alert tone="danger" title={loadError} />
         {/if}
-
-        <Card>
-          <div class="fields">
-            <TextField
-              label={m['garage.name']()}
-              hint={m['garage.name_hint']()}
-              bind:value={form.name}
-              error={fieldError('name')}
-              required
-              autocomplete="off"
-              onblur={() => (touched.name = true)}
-            />
-            <div class="row">
-              <Select
-                label={m['garage.brand']()}
-                options={brandOptions}
-                bind:value={form.brand}
-                onchange={() => (brandPinned = true)}
-              />
-              <TextField label={m['garage.model']()} bind:value={form.model} autocomplete="off" />
-              <TextField
-                label={m['garage.year']()}
-                bind:value={form.year}
-                inputmode="numeric"
-                autocomplete="off"
-                error={fieldError('year')}
-                onblur={() => (touched.year = true)}
-              />
-            </div>
-          </div>
-        </Card>
 
         <Card title={m['garage.unit_title']()}>
           <div class="fields">
@@ -312,6 +294,59 @@
                 autocomplete="off"
               />
               <TextField
+                label={m['garage.map_version']()}
+                hint={m['garage.map_version_hint']()}
+                value={form.versions['maps'] ?? ''}
+                oninput={(event: Event & { currentTarget: HTMLInputElement }) =>
+                  (form.versions['maps'] = event.currentTarget.value)}
+                mono
+                autocomplete="off"
+              />
+            </div>
+            <Select
+              label={m['garage.navigation']()}
+              options={states}
+              bind:value={form.navigation}
+            />
+          </div>
+        </Card>
+
+        <Card title={m['garage.car_title']()}>
+          <div class="fields">
+            <TextField
+              label={m['garage.name']()}
+              hint={m['garage.name_hint']()}
+              bind:value={form.name}
+              error={fieldError('name')}
+              required
+              autocomplete="off"
+              onblur={() => (touched.name = true)}
+            />
+            <div class="row">
+              <Select
+                label={m['garage.brand']()}
+                options={brandOptions}
+                bind:value={form.brand}
+                onchange={() => (brandPinned = true)}
+              />
+              <TextField label={m['garage.model']()} bind:value={form.model} autocomplete="off" />
+              <TextField
+                label={m['garage.year']()}
+                bind:value={form.year}
+                inputmode="numeric"
+                autocomplete="off"
+                error={fieldError('year')}
+                onblur={() => (touched.year = true)}
+              />
+            </div>
+          </div>
+        </Card>
+
+        <details class="more" open={moreOpen}>
+          <summary>{m['garage.more_details']()}</summary>
+          <div class="fields">
+            <div class="row">
+              <TextField
                 label={m['garage.hardware_part_number']()}
                 hint={fromPhoto.hardwarePartNumber
                   ? m['photo.filled_hint']()
@@ -321,21 +356,15 @@
                 mono
                 autocomplete="off"
               />
+              <TextField
+                label={m['garage.hardware_version']()}
+                bind:value={form.hardwareVersion}
+                autocomplete="off"
+              />
             </div>
-
-            <TextField
-              label={m['garage.hardware_version']()}
-              bind:value={form.hardwareVersion}
-              autocomplete="off"
-            />
-            <Select
-              label={m['garage.navigation']()}
-              options={states}
-              bind:value={form.navigation}
-            />
             <Select label={m['garage.nav_button']()} options={states} bind:value={form.navButton} />
-            <details>
-              <summary>{m['availability.versions']()}</summary>
+            <p class="hint">{m['availability.versions']()}</p>
+            <div class="row">
               {#each components as goal (goal)}
                 <TextField
                   label={goalLabel(goal)}
@@ -345,10 +374,10 @@
                   autocomplete="off"
                 />
               {/each}
-            </details>
+            </div>
             <TextField label={m['garage.notes']()} bind:value={form.notes} autocomplete="off" />
           </div>
-        </Card>
+        </details>
 
         {#if saveError}
           <Alert tone="danger" title={saveError} />
@@ -369,7 +398,7 @@
             loading={saving}
             disabled={!checksPassed(checks)}
           >
-            {m['garage.save']()}
+            {id === undefined ? m['garage.save_next']() : m['garage.save']()}
           </Button>
         </div>
       </form>
@@ -431,6 +460,27 @@
     display: flex;
     flex-wrap: wrap;
     gap: var(--space-2);
+  }
+
+  .more {
+    padding: var(--space-4);
+    border: thin solid var(--color-border-subtle);
+    border-radius: var(--radius-lg);
+  }
+
+  .more .fields {
+    margin-top: var(--space-4);
+  }
+
+  summary {
+    cursor: pointer;
+    font-weight: var(--weight-medium);
+  }
+
+  .hint {
+    color: var(--color-text-muted);
+    font-size: var(--font-size-sm);
+    line-height: var(--line-height-sm);
   }
 
   .actions {

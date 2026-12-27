@@ -1,0 +1,91 @@
+id: skins/own-skin
+title:
+  en: Change a skin or make your own
+  uk: Змінити скін або зробити власний
+applies_to:
+  families: [mib2_standard, mib2_high]
+steps:
+  - id: what_changes
+    type: warning
+    text:
+      en: A skin is a set of pictures and colours. You can repaint tiles, icons and backgrounds. Where the buttons stand and how the screens work is part of the firmware, so the look of a newer firmware does not move to an older one with a skin alone.
+      uk: Скін - це набір картинок і кольорів. Можна перемалювати плитки, значки й фони. Розташування кнопок і робота екранів закладені в прошивку, тому вигляд новішої прошивки не перенести на старішу самим лише скіном.
+    sources:
+      - https://github.com/LateAlways/mibwiki-mirror/blob/main/docs/MST2%20TechniSat%20Preh/02xx%20to%2004xx%20firmware%20update/index.md
+      - https://github.com/olli991/mib-std2-pq-zr-toolbox/issues/137
+  - id: delphi
+    type: warning
+    text:
+      en: For Delphi units (the train ends in D) no tested way to load a skin was found. The steps below are for TechniSat and Harman units.
+      uk: Для магнітол Delphi (версія закінчується на D) перевіреного способу встановити скін не знайдено. Кроки нижче - для магнітол TechniSat і Harman.
+    sources:
+      - https://mibvault.com/files/MST2%20-%20DELPHI
+      - https://github.com/olli991/mib-std2-pq-zr-toolbox/blob/master/README.md
+  - id: same_release
+    type: warning
+    text:
+      en: Take the skin from the same firmware release that is on your unit. Picture numbers differ between releases, and a wrong file or a skin number the firmware does not have can leave the unit on the boot logo.
+      uk: Беріть скін від тієї самої версії прошивки, що стоїть на магнітолі. Номери картинок у різних версіях відрізняються, а чужий файл або номер скіна, якого немає в прошивці, може залишити магнітолу на заставці.
+    sources:
+      - https://github.com/jilleb/mib2-toolbox/wiki/Carskin%3A-Mystery-Blue-ST-Cupra-%5BSeat%5D
+      - https://github.com/LateAlways/mibwiki-mirror/blob/main/docs/MST2%20TechniSat%20Preh/02xx%20to%2004xx%20firmware%20update/index.md
+  - id: toolbox
+    type: prepare
+    text:
+      en: Install the toolbox for your unit first. It saves the original files to the card before it replaces them.
+      uk: Спершу встановіть тулбокс для своєї магнітоли. Перед заміною він зберігає оригінальні файли на картку.
+    sources:
+      - https://github.com/olli991/mib-std2-pq-zr-toolbox/blob/master/README.md
+  - id: dump
+    type: menu_path
+    text:
+      en: In the toolbox, copy the skins from the unit to the card. Keep a second copy on your computer.
+      uk: У тулбоксі скопіюйте скіни з магнітоли на картку. Ще одну копію збережіть на комп'ютері.
+    menu: ["Green Engineering Menu", "mibstd2_toolbox", "Dump", "Skins"]
+    sources:
+      - https://github.com/olli991/mib-std2-pq-zr-toolbox/blob/master/cpu/onlineservices/1/default/tsd/etc/persistence/esd/scripts/dump_skins.sh
+  - id: edit
+    type: prepare
+    text:
+      en: On the computer, unpack images.mcf with extract-mcf.py from the toolbox, repaint the pictures without changing their size or names, and pack them back with compress-mcf.py.
+      uk: На комп'ютері розпакуйте images.mcf скриптом extract-mcf.py з тулбокса, перемалюйте картинки, не змінюючи розміру й назв, і запакуйте назад скриптом compress-mcf.py.
+    sources:
+      - https://github.com/olli991/mib-std2-pq-zr-toolbox/tree/master/tools
+      - https://github.com/mrfixpl/mib-std2-skins-customization
+  - id: copy
+    type: menu_path
+    text:
+      en: Put the new images.mcf into custom/skins/skin0 to skin8 on the toolbox card, in the folder with the same number as the skin you unpacked, and copy it to the unit.
+      uk: Покладіть новий images.mcf у папку custom/skins/skin0 - skin8 на картці тулбокса, з тим самим номером, що й розпакований скін, і скопіюйте його на магнітолу.
+    menu: ["mibstd2_toolbox", "Customization", "Skins", "Copy images.mcf, ambienceColorMap.res and texts from /custom/skins"]
+    sources:
+      - https://github.com/olli991/mib-std2-pq-zr-toolbox/blob/master/cpu/onlineservices/1/default/tsd/etc/persistence/esd/mibstd2-skins.esd
+      - https://github.com/olli991/mib-std2-pq-zr-toolbox/blob/master/cpu/onlineservices/1/default/tsd/etc/persistence/esd/scripts/copy_skins.sh
+  - id: restart
+    type: wait
+    text:
+      en: Restart the unit and check every main screen.
+      uk: Перезапустіть магнітолу й перевірте всі основні екрани.
+    sources:
+      - https://github.com/mrfixpl/mib-std2-skins-customization
+  - id: restore
+    type: menu_path
+    text:
+      en: To go back, choose "Restore images.mcf, ambienceColorMap.res and texts from /backup" with the same card in the slot.
+      uk: Щоб повернути все назад, виберіть "Restore images.mcf, ambienceColorMap.res and texts from /backup" з тією самою карткою в слоті.
+    menu: ["mibstd2_toolbox", "Customization", "Skins", "Restore images.mcf, ambienceColorMap.res and texts from /backup"]
+    sources:
+      - https://github.com/olli991/mib-std2-pq-zr-toolbox/blob/master/cpu/onlineservices/1/default/tsd/etc/persistence/esd/scripts/restore_skins.sh
+  - id: before_update
+    type: warning
+    text:
+      en: A firmware update overwrites changed skins. Switch the unit to the default skin before you update.
+      uk: Оновлення прошивки перезаписує змінені скіни. Перед оновленням перемкніть магнітолу на стандартний скін.
+    sources:
+      - https://github.com/LateAlways/mibwiki-mirror/blob/main/docs/MST2%20TechniSat%20Preh/02xx%20to%2004xx%20firmware%20update/index.md
+sources:
+  - source: olli991_toolbox
+    url: https://github.com/olli991/mib-std2-pq-zr-toolbox
+  - source: jilleb_mib2_toolbox
+    url: https://github.com/jilleb/mib2-toolbox/wiki/Carskin%3A-Mystery-Blue-ST-Cupra-%5BSeat%5D
+checked: 2026-12-26

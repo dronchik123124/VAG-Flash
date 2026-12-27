@@ -6,7 +6,7 @@ use tauri::{AppHandle, Manager, Runtime};
 use tauri_specta::Event;
 use vagflash_catalog::store::{self, Store};
 use vagflash_catalog::types::{Brand, Family, Procedure};
-use vagflash_catalog::{Catalog, update};
+use vagflash_catalog::{BundleError, Catalog, update};
 
 use crate::settings;
 
@@ -16,6 +16,8 @@ mod embedded {
 
 pub const BASE_URL_SETTING: &str = "catalog_base_url";
 const CHECK_INTERVAL: Duration = Duration::from_secs(24 * 60 * 60);
+/// After a failed check, which is mostly a laptop that is not online yet.
+const RETRY_INTERVAL: Duration = Duration::from_secs(15 * 60);
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
 #[serde(rename_all = "snake_case")]
@@ -32,6 +34,25 @@ pub enum CatalogOrigin {
 pub struct CatalogInfo {
     pub version: String,
     pub origin: CatalogOrigin,
+    /// How the last check for a newer catalog in this run ended.
+    pub check: CatalogCheck,
+    /// When it ended, RFC 3339; `None` before the first one.
+    pub checked_at: Option<String>,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, specta::Type)]
+#[serde(rename_all = "snake_case")]
+pub enum CatalogCheck {
+    /// No check has ended yet.
+    Pending,
+    /// This is the newest catalog there is.
+    Current,
+    /// No connection, or the answer could not be trusted.
+    Failed,
+    /// The published catalog needs a newer version of the app.
+    AppTooOld,
+    /// This build cannot check, because it has no catalog key.
+    Off,
 }
 
 /// Sent after a newer catalog was verified and stored.
@@ -42,9 +63,22 @@ pub struct CatalogUpdated {
 
 pub struct CatalogState {
     active: RwLock<(Arc<Catalog>, CatalogOrigin)>,
+    check: RwLock<(CatalogCheck, Option<String>)>,
 }
 
 impl CatalogState {
+    #[cfg(test)]
+    pub(crate) fn of(content: vagflash_catalog::Content) -> Self {
+        let version = vagflash_catalog::CatalogVersion::parse("2026-12-26.1").unwrap();
+        Self {
+            active: RwLock::new((
+                Arc::new(Catalog::new(version, content)),
+                CatalogOrigin::Development,
+            )),
+            check: RwLock::new((CatalogCheck::Pending, None)),
+        }
+    }
+
     pub fn catalog(&self) -> Arc<Catalog> {
         match self.active.read() {
             Ok(guard) => guard.0.clone(),
@@ -57,10 +91,18 @@ impl CatalogState {
             Ok(guard) => guard,
             Err(poisoned) => poisoned.into_inner(),
         };
+        let (check, checked_at) = self.check.read().unwrap_or_else(|p| p.into_inner()).clone();
         CatalogInfo {
             version: guard.0.version.to_string(),
             origin: guard.1,
+            check,
+            checked_at,
         }
+    }
+
+    fn checked(&self, outcome: CatalogCheck) {
+        *self.check.write().unwrap_or_else(|p| p.into_inner()) =
+            (outcome, Some(crate::prepare::record::now()));
     }
 
     fn replace(&self, catalog: Catalog, origin: CatalogOrigin) {
@@ -120,13 +162,17 @@ pub fn init<R: Runtime>(app: &AppHandle<R>) -> Result<(), store::LoadError> {
     tracing::info!("catalog {} ({origin:?})", catalog.version);
     app.manage(CatalogState {
         active: RwLock::new((Arc::new(catalog), origin)),
+        check: RwLock::new((CatalogCheck::Pending, None)),
     });
 
     let app = app.clone();
     tauri::async_runtime::spawn(async move {
         loop {
-            check_for_update(&app).await;
-            tokio::time::sleep(CHECK_INTERVAL).await;
+            let wait = match check_for_update(&app).await {
+                CatalogCheck::Failed => RETRY_INTERVAL,
+                _ => CHECK_INTERVAL,
+            };
+            tokio::time::sleep(wait).await;
         }
     });
     Ok(())
@@ -141,19 +187,27 @@ pub fn base_url<R: Runtime>(app: &AppHandle<R>) -> String {
     }
 }
 
-async fn check_for_update<R: Runtime>(app: &AppHandle<R>) {
+async fn check_for_update<R: Runtime>(app: &AppHandle<R>) -> CatalogCheck {
+    let outcome = run_check(app).await;
+    if let Some(state) = app.try_state::<CatalogState>() {
+        state.checked(outcome);
+    }
+    outcome
+}
+
+async fn run_check<R: Runtime>(app: &AppHandle<R>) -> CatalogCheck {
     let Some(key) = embedded::PUBLIC_KEY else {
         tracing::info!("no catalog public key in this build; updates are off");
-        return;
+        return CatalogCheck::Off;
     };
     let (Some(state), Some(store)) = (app.try_state::<CatalogState>(), catalog_store(app)) else {
-        return;
+        return CatalogCheck::Off;
     };
     let client = match update::client() {
         Ok(client) => client,
         Err(err) => {
             tracing::warn!("catalog update client: {err}");
-            return;
+            return CatalogCheck::Failed;
         }
     };
     let current = state.catalog().version.clone();
@@ -166,11 +220,30 @@ async fn check_for_update<R: Runtime>(app: &AppHandle<R>) {
             state.replace(found.catalog, CatalogOrigin::Downloaded);
             tracing::info!("catalog updated to {version}");
             let _ = CatalogUpdated { version }.emit(app);
+            CatalogCheck::Current
         }
-        Ok(None) => tracing::debug!("catalog {current} is current"),
+        Ok(None) => {
+            tracing::debug!("catalog {current} is current");
+            CatalogCheck::Current
+        }
+        Err(update::UpdateError::Rejected(store::LoadError::Bundle(BundleError::Format(_)))) => {
+            tracing::warn!("the published catalog needs a newer app");
+            CatalogCheck::AppTooOld
+        }
         // Offline or rejected: keep the catalog we have.
-        Err(err) => tracing::warn!("catalog update failed: {err}"),
+        Err(err) => {
+            tracing::warn!("catalog update failed: {err}");
+            CatalogCheck::Failed
+        }
     }
+}
+
+/// Looks for a newer catalog now instead of at the next daily check.
+#[tauri::command]
+#[specta::specta]
+pub async fn catalog_check<R: Runtime>(app: AppHandle<R>) -> Option<CatalogInfo> {
+    check_for_update(&app).await;
+    catalog_info(app)
 }
 
 pub(crate) fn state<R: Runtime>(app: &AppHandle<R>) -> Option<Arc<Catalog>> {

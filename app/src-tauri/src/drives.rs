@@ -11,7 +11,9 @@ use serde::{Deserialize, Serialize};
 use tauri::ipc::Channel;
 use tauri::{AppHandle, Manager, Runtime};
 use tauri_specta::Event;
-use vagflash_elevate::{Job, JobError, JobReport, Operation, Stage, Target, run_privileged};
+use vagflash_elevate::{
+    Awake, Job, JobError, JobReport, Operation, Stage, Target, run_privileged, same_label,
+};
 use vagflash_media::{
     Bus, DEFAULT_CLUSTER_SIZE, DriveInfo, DriveWatcher, Manifest, MediaError, MismatchKind,
     SavedBackup, VolumeLabel, list_backups, list_targets, new_backup_folder,
@@ -257,6 +259,11 @@ impl Drop for Busy<'_> {
     }
 }
 
+/// A drive is being read or written right now.
+pub(crate) fn is_busy<R: Runtime>(app: &AppHandle<R>) -> bool {
+    state(app).is_ok_and(|s| s.busy.load(Ordering::SeqCst))
+}
+
 /// Holds the one-job-at-a-time flag for callers outside this module, such
 /// as the Prepare wizard, so its jobs and the Drives page never overlap.
 pub(crate) struct Exclusive<R: Runtime>(AppHandle<R>);
@@ -355,6 +362,7 @@ pub struct ConfirmedDrive {
     pub model: String,
     #[specta(type = specta_typescript::Number)]
     pub size: u64,
+    pub label: Option<String>,
 }
 
 /// The confirmed drive from a fresh list, so a stale UI cannot name a drive
@@ -373,6 +381,9 @@ fn pick_target(drives: Vec<DriveInfo>, confirmed: &ConfirmedDrive) -> CommandRes
     }
     if drive.size != confirmed.size {
         return Err(CommandError::new("drive_changed").with("field", "size"));
+    }
+    if !same_label(&confirmed.label, &drive.label) {
+        return Err(CommandError::new("drive_changed").with("field", "label"));
     }
     Ok(drive)
 }
@@ -463,6 +474,7 @@ fn writer_path() -> PathBuf {
 
 pub(crate) async fn run_job(job: Job, channel: Channel<JobProgress>) -> CommandResult<JobReport> {
     tauri::async_runtime::spawn_blocking(move || {
+        let _awake = Awake::keep();
         let mut throttle = Throttle::new();
         let mut progress = |stage: Stage, done: u64, total: u64| {
             if throttle.pass(stage, done, total, Instant::now()) {
@@ -635,6 +647,7 @@ mod tests {
             id: "disk4".into(),
             model: "SanDisk Ultra".into(),
             size: 31_037_849_600,
+            label: Some("OLD".into()),
         };
         assert_eq!(pick_target(vec![stick()], &confirmed).unwrap(), stick());
         // The confirmed card was pulled and another device got disk4.
@@ -653,6 +666,13 @@ mod tests {
         };
         let err = pick_target(vec![same_model], &confirmed).unwrap_err();
         assert_eq!(err.params["field"], "size");
+        // Two cards of one kind in the same reader differ only by name.
+        let other_card = DriveInfo {
+            label: Some("HOLIDAY".into()),
+            ..stick()
+        };
+        let err = pick_target(vec![other_card], &confirmed).unwrap_err();
+        assert_eq!(err.params["field"], "label");
         assert_eq!(
             pick_target(vec![], &confirmed).unwrap_err().code,
             "drive_not_found"

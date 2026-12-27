@@ -21,6 +21,17 @@
       "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
       "format": "date"
     },
+    "month": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^[0-9]{4}-(0[1-9]|1[0-2])$"
+    },
+    "year_or_month": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^[0-9]{4}(-(0[1-9]|1[0-2]))?$",
+      "description": "The year alone when no source gives the month."
+    },
     "url": {
       "type": "string",
       "minLength": 1,

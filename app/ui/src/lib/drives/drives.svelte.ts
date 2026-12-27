@@ -20,7 +20,17 @@ export type JobKind = 'format' | 'backup';
 
 /** What the backend checks before writing, so a reused id cannot point at another device. */
 export function confirmed(drive: Drive): ConfirmedDrive {
-  return { id: drive.id, model: drive.model, size: drive.size };
+  return { id: drive.id, model: drive.model, size: drive.size, label: drive.label };
+}
+
+/** An unmounted card has no name, so only two different names mean another card. */
+export function sameDrive(a: Drive, b: Drive): boolean {
+  return (
+    a.id === b.id &&
+    a.model === b.model &&
+    a.size === b.size &&
+    (a.label === null || b.label === null || a.label === b.label)
+  );
 }
 
 export interface JobState {

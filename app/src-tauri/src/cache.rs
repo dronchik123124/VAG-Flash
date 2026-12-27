@@ -6,7 +6,7 @@ use std::sync::Mutex;
 use serde::{Deserialize, Serialize};
 use tauri::{AppHandle, Manager, Runtime};
 use tauri_plugin_dialog::DialogExt;
-use vagflash_fetch::{Cache, CacheError, INDEX_FILE};
+use vagflash_fetch::{Cache, CacheError};
 
 use crate::error::{CommandError, CommandResult};
 use crate::settings;
@@ -46,6 +46,9 @@ pub struct CacheInfo {
 
 pub fn init<R: Runtime>(app: &AppHandle<R>) {
     app.manage(CacheLock::default());
+    if let Ok((root, _)) = root(app) {
+        remove_leftovers(&root);
+    }
 }
 
 pub fn cache_error(error: &CacheError) -> CommandError {
@@ -79,7 +82,7 @@ pub fn root<R: Runtime>(app: &AppHandle<R>) -> CommandResult<(PathBuf, bool)> {
 fn check_folder(path: &Path) -> CommandResult<()> {
     let mut entries = std::fs::read_dir(path)
         .map_err(|e| CommandError::new("cache_folder_unavailable").with("reason", e))?;
-    let is_cache = path.join(INDEX_FILE).is_file();
+    let is_cache = Cache::is_cache(path);
     // Finder and Explorer drop these into any folder they show.
     let ignorable = |name: &str| matches!(name, ".DS_Store" | "desktop.ini" | "Thumbs.db");
     let empty = entries.all(|e| {
@@ -104,6 +107,32 @@ fn info_of(root: &Path, is_default: bool) -> CommandResult<CacheInfo> {
         files: u32::try_from(usage.entries).unwrap_or(u32::MAX),
         free: cache.available_space().ok(),
     })
+}
+
+/// Folders the app unpacks into and deletes when done. One that is still
+/// here at startup belongs to a run that was killed, and can hold 30 GB.
+fn is_leftover(name: &str) -> bool {
+    name == "staging"
+        || [".tmp", "inspect-", "preview-"]
+            .iter()
+            .any(|prefix| name.starts_with(prefix))
+}
+
+/// Called once at startup, before anything can unpack.
+pub fn remove_leftovers(root: &Path) {
+    if !Cache::is_cache(root) {
+        return;
+    }
+    let Ok(entries) = std::fs::read_dir(root) else {
+        return;
+    };
+    for entry in entries.flatten() {
+        if entry.file_type().is_ok_and(|t| t.is_dir())
+            && is_leftover(&entry.file_name().to_string_lossy())
+        {
+            let _ = std::fs::remove_dir_all(entry.path());
+        }
+    }
 }
 
 async fn blocking<T: Send + 'static>(
@@ -207,6 +236,39 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         Cache::open(dir.path()).unwrap();
         assert!(check_folder(dir.path()).is_ok());
+    }
+
+    #[test]
+    fn a_folder_with_someone_elses_index_is_refused() {
+        let dir = tempfile::tempdir().unwrap();
+        std::fs::write(dir.path().join("index.json"), b"{\"pages\": []}").unwrap();
+        std::fs::create_dir(dir.path().join("files")).unwrap();
+        assert!(check_folder(dir.path()).is_err());
+    }
+
+    #[test]
+    fn leftovers_of_a_killed_run_are_removed_and_nothing_else() {
+        let dir = tempfile::tempdir().unwrap();
+        for name in [
+            "staging",
+            ".tmpAbC123",
+            "inspect-1",
+            "preview-2",
+            "manual",
+            "mine",
+        ] {
+            std::fs::create_dir(dir.path().join(name)).unwrap();
+        }
+        remove_leftovers(dir.path());
+        assert!(dir.path().join("staging").exists(), "not a cache yet");
+        Cache::open(dir.path()).unwrap();
+        remove_leftovers(dir.path());
+        for name in ["staging", ".tmpAbC123", "inspect-1", "preview-2"] {
+            assert!(!dir.path().join(name).exists(), "{name}");
+        }
+        for name in ["manual", "mine", "files", "downloads"] {
+            assert!(dir.path().join(name).exists(), "{name}");
+        }
     }
 
     #[test]

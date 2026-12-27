@@ -5,10 +5,10 @@ use std::path::{Path, PathBuf};
 use std::process::Command;
 
 use serde::Deserialize;
-use vagflash_media::{MediaError, check_backup_saved_mounted};
+use vagflash_media::{MediaError, check_backup_saved_mounted, list_drives};
 
 use crate::exfat::ExfatHost;
-use crate::job::JobError;
+use crate::job::{Job, JobError, validate};
 
 #[derive(Debug, Deserialize)]
 #[serde(rename_all = "PascalCase")]
@@ -198,6 +198,10 @@ impl ExfatHost for Diskutil {
             volumes.push((id, info));
         }
         check_volumes(&volumes, &self.disk, markers, saved)
+    }
+
+    fn confirm(&mut self, job: &Job) -> Result<(), JobError> {
+        validate(job, &list_drives()?).map(|_| ())
     }
 
     fn erase(&mut self, label: &str) -> Result<PathBuf, JobError> {

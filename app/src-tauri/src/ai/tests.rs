@@ -1,3 +1,5 @@
+use std::time::Duration;
+
 use super::keys::MemoryStore;
 use super::*;
 use vagflash_ai::photo::Reading;
@@ -148,4 +150,13 @@ fn rate_limit_error_carries_the_wait() {
     });
     assert_eq!(err.code, "ai_rate_limited");
     assert_eq!(err.params["seconds"], "20");
+}
+
+#[test]
+fn a_saved_older_model_moves_to_its_successor() {
+    assert_eq!(
+        vagflash_ai::current_model("claude-sonnet-5-5"),
+        Some("claude-sonnet-5-6")
+    );
+    assert_eq!(vagflash_ai::current_model("nonsense"), None);
 }

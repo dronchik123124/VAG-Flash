@@ -2,7 +2,7 @@ use std::collections::BTreeMap;
 
 use crate::block::BlockDevice;
 use crate::error::MediaError;
-use crate::fat::{Volume, VolumeDir, open_volume};
+use crate::fat::{Volume, VolumeDir, open_volume, open_volume_recounted};
 use crate::manifest::Manifest;
 use crate::mbr::{Partition, read_partition};
 use crate::verify::{Kept, VerifyReport, is_os_junk, verify_with_kept};
@@ -74,7 +74,7 @@ pub fn clean_volume<D: BlockDevice>(
         check_remove_path(path)?;
     }
     let partition = read_partition(&mut device)?;
-    let volume = open_volume(&mut device, &partition)?;
+    let volume = open_volume_recounted(&mut device, &partition)?;
     let actual = identity(&volume, &partition)?;
     if actual != *expected {
         return Err(MediaError::VolumeMismatch {
@@ -226,6 +226,21 @@ fn check_space<D: BlockDevice>(
         .sum();
     let free = u64::from(volume.stats()?.free_clusters()) + freed;
 
+    let folded: BTreeMap<String, Kept> = kept.iter().map(|(p, k)| (fold(p), *k)).collect();
+    let needed = needed_clusters(plan, cluster, |dir| folded.contains_key(&fold(dir)));
+    if needed > free {
+        return Err(MediaError::VolumeFull {
+            needed: needed * cluster,
+            available: free * cluster,
+        });
+    }
+    Ok(())
+}
+
+/// Clusters `plan` takes on a volume, directories included. `exists` says
+/// which directories are already there.
+pub(crate) fn needed_clusters(plan: &TreePlan, cluster: u64, exists: impl Fn(&str) -> bool) -> u64 {
+    let clusters = |bytes: u64| bytes.div_ceil(cluster);
     // Each long name takes one 32-byte entry per 13 UTF-16 units plus the
     // short entry.
     let entry_bytes = |path: &str| {
@@ -245,9 +260,8 @@ fn check_space<D: BlockDevice>(
         };
         *listing.entry(parent(path)).or_default() += entry_bytes(path);
     }
-    let folded: BTreeMap<String, Kept> = kept.iter().map(|(p, k)| (fold(p), *k)).collect();
     for (dir, bytes) in &listing {
-        if dir.is_empty() || folded.contains_key(&fold(dir)) {
+        if dir.is_empty() || exists(dir) {
             // An existing directory may have to grow by this much.
             needed += clusters(*bytes);
         } else {
@@ -258,18 +272,12 @@ fn check_space<D: BlockDevice>(
     for entry in plan.entries() {
         if let PlannedEntry::Dir { path } = entry
             && !listing.contains_key(path)
-            && !folded.contains_key(&fold(path))
+            && !exists(path)
         {
             needed += 1;
         }
     }
-    if needed > free {
-        return Err(MediaError::VolumeFull {
-            needed: needed * cluster,
-            available: free * cluster,
-        });
-    }
-    Ok(())
+    needed
 }
 
 fn remove_all<D: BlockDevice>(
@@ -611,6 +619,51 @@ mod tests {
         big.set_len(free + MIB).unwrap();
         drop(big);
         let plan = plan_tree(&staging).unwrap();
+        let err = clean_volume(
+            &mut image,
+            &confirmed(&partition),
+            &remove_list(),
+            &plan,
+            |_, _, _| {},
+        )
+        .unwrap_err();
+        assert!(matches!(err, MediaError::VolumeFull { .. }), "{err}");
+        assert_eq!(contents(&mut image, &partition), before);
+    }
+
+    #[test]
+    fn a_wrong_free_space_count_on_the_card_is_ignored() {
+        let dir = tempfile::tempdir().unwrap();
+        let mut image = ImageFile::create(&dir.path().join("card.img"), 512 * MIB, 512).unwrap();
+        let partition = card(&mut image, 4096);
+        populate(&mut image, &partition);
+        let staging = dir.path().join("staging");
+        put(&staging, "Navigation/version.txt", b"new");
+        let plan = plan_tree(&staging).unwrap();
+        // The sector after the boot sector, where the count is kept.
+        let set_count = |image: &mut ImageFile, count: u32| {
+            let at = partition.offset() + 512;
+            let mut sector = [0u8; 512];
+            image.read_at(at, &mut sector).unwrap();
+            sector[488..492].copy_from_slice(&count.to_le_bytes());
+            image.write_at(at, &sector).unwrap();
+        };
+        set_count(&mut image, 0);
+        clean_volume(
+            &mut image,
+            &confirmed(&partition),
+            &remove_list(),
+            &plan,
+            |_, _, _| {},
+        )
+        .unwrap();
+
+        let big = std::fs::File::create(staging.join("Navigation/Data.bin")).unwrap();
+        big.set_len(600 * MIB).unwrap();
+        drop(big);
+        let plan = plan_tree(&staging).unwrap();
+        let before = contents(&mut image, &partition);
+        set_count(&mut image, 130_000);
         let err = clean_volume(
             &mut image,
             &confirmed(&partition),

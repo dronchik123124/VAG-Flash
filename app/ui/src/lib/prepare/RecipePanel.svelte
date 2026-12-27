@@ -1,7 +1,7 @@
 <script lang="ts">
   import Alert from '#lib/components/Alert.svelte';
   import Badge from '#lib/components/Badge.svelte';
-  import { formatBytes } from '#lib/drives/bytes.ts';
+  import { formatBytes, formatMonth } from '#lib/drives/bytes.ts';
   import { i18n } from '#lib/i18n.svelte.ts';
   import type { RecipeView_Serialize as RecipeView } from '#lib/ipc/index.ts';
   import { m } from '#lib/paraglide/messages.js';
@@ -11,6 +11,11 @@
   let { recipe }: { recipe: RecipeView } = $props();
 
   const size = (bytes: number) => formatBytes(bytes, i18n.current);
+
+  function releaseText(release: { published: string; newest?: boolean }): string {
+    const when = m['map_status.release']({ month: formatMonth(release.published, i18n.current) });
+    return release.newest ? `${when} · ${m['map_status.newest']()}` : when;
+  }
 
   function tone(severity: 'info' | 'warning' | 'danger'): 'info' | 'warning' | 'danger' {
     return severity;
@@ -58,6 +63,9 @@
                         : pkg.version
                 })}
               </span>
+              {#if pkg.release}
+                <span>{releaseText(pkg.release)}</span>
+              {/if}
               <span>
                 {pkg.kind === 'firmware' && recipe.firmware_size
                   ? m['prepare.mirror_size']({ size: recipe.firmware_size })

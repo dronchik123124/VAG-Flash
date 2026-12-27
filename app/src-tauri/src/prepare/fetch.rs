@@ -139,7 +139,7 @@ pub fn check_cache(
                 return Err(CommandError::new("download_cancelled"));
             }
             if let Err(error) = checked {
-                if error.code == "archive_no_space" {
+                if computer_side(&error.code) {
                     return Err(error);
                 }
                 cached = None;
@@ -246,6 +246,36 @@ pub(crate) fn preflight(
     Ok(())
 }
 
+/// Failures of this computer, not of the file being checked.
+fn computer_side(code: &str) -> bool {
+    matches!(code, "archive_no_space" | "archive_io" | "cancelled")
+}
+
+/// Firmware is stored per job, because each job checks it against its own
+/// car. A second job for the same release starts from the copy the first one
+/// downloaded.
+pub fn reuse_firmware(cache: &mut Cache, record: &JobRecord, others: &[JobRecord]) {
+    let Ok(target) = record.firmware_target() else {
+        return;
+    };
+    for (package, file) in record.wanted_files() {
+        let name = record.cache_name(package, file);
+        if name == file || cache.get(package, &name).is_some() {
+            continue;
+        }
+        for other in others.iter().filter(|o| o.id != record.id) {
+            let theirs = other.cache_name(package, file);
+            if theirs != file
+                && other.firmware_target().is_ok_and(|t| t == target)
+                && cache.get(package, &theirs).is_some()
+                && cache.link(package, &theirs, &name).unwrap_or(false)
+            {
+                break;
+            }
+        }
+    }
+}
+
 fn download_error(error: &DownloadError) -> CommandError {
     let base = CommandError::new(error.code());
     match error {
@@ -271,10 +301,11 @@ pub async fn fetch(
         let dest = {
             let _guard = lock(cache_lock);
             let result = Cache::open(root).and_then(|(cache, _)| {
+                let dest = cache.download_path(&item.package, &item.file)?;
                 if let Some(size) = item.size {
-                    cache.ensure_space(size)?;
+                    cache.ensure_space(size.saturating_sub(cache.downloaded(&dest)))?;
                 }
-                cache.download_path(&item.package, &item.file)
+                Ok(dest)
             });
             match result {
                 Ok(dest) => dest,
@@ -323,10 +354,17 @@ pub async fn fetch(
                 .await
                 .unwrap_or_else(|_| Err(CommandError::new("archive_corrupt")))
                 {
-                    let _ = tokio::fs::remove_file(&done.path).await;
-                    if control.cancelled() || error.code == "archive_no_space" {
+                    // The file itself is whole; only the trial unpacking
+                    // could not finish. Keep it, so freeing some space does
+                    // not cost another 20 GB download.
+                    if control.cancelled() || computer_side(&error.code) {
+                        let _guard = lock(cache_lock);
+                        let _ = Cache::open(root).and_then(|(mut cache, _)| {
+                            cache.insert(&item.package, &item.file, &done.path, &done.sha256)
+                        });
                         return Fetched::Failed(error);
                     }
+                    let _ = tokio::fs::remove_file(&done.path).await;
                     last = Some(error);
                     continue;
                 }

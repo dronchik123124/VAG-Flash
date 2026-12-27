@@ -15,6 +15,8 @@
 
   interface Props {
     status: AiStatus | null;
+    /** The key could not be checked at all. */
+    failed?: boolean;
     busy?: boolean;
     test: TestState;
     testError: IpcError | null;
@@ -26,6 +28,7 @@
 
   let {
     status,
+    failed = false,
     busy = false,
     test,
     testError,
@@ -66,7 +69,13 @@
   {/if}
 
   <p class="state" aria-live="polite">
-    {status?.has_key ? m['ai.key_saved']() : m['ai.key_missing']()}
+    {#if status}
+      {status.has_key ? m['ai.key_saved']() : m['ai.key_missing']()}
+    {:else if failed}
+      {m['ai.key_unknown']()}
+    {:else}
+      {m['ai.key_checking']()}
+    {/if}
   </p>
 
   <form class="key" onsubmit={save}>

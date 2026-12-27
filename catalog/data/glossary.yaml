@@ -1,0 +1,65 @@
+# Words the app uses that a car owner may not know, in plain language.
+- id: train
+  term: { en: "Train", uk: "Трейн" }
+  text:
+    en: "The name of the software on the unit, such as MST2_EU_VW_E0220D. It says which unit it is, for which region and brand, and which release is installed. The unit shows it on its version screen."
+    uk: "Назва програмного забезпечення магнітоли, наприклад MST2_EU_VW_E0220D. З неї видно, яка це магнітола, для якого регіону й марки і яка версія встановлена. Магнітола показує її на екрані версій."
+  guide: find-train/generic
+- id: mu
+  term: { en: "MU version", uk: "Версія MU" }
+  text:
+    en: "A four-digit number of the installed software, such as 0624. A higher number usually means newer software for the same unit."
+    uk: "Чотиризначний номер встановленого програмного забезпечення, наприклад 0624. Більший номер зазвичай означає новішу версію для тієї самої магнітоли."
+  guide: find-train/generic
+- id: firmware
+  term: { en: "Firmware", uk: "Прошивка" }
+  text:
+    en: "The unit's own software: menus, radio, navigation, phone connection. An update can fix faults, but a wrong or interrupted one can stop the unit from working."
+    uk: "Власне програмне забезпечення магнітоли: меню, радіо, навігація, зв'язок із телефоном. Оновлення може виправити збої, але невідповідне чи перерване оновлення може вивести магнітолу з ладу."
+- id: toolbox
+  term: { en: "Toolbox", uk: "Тулбокс" }
+  text:
+    en: "A set of extra tools made by enthusiasts that is installed on the unit. It adds a service menu for backups, station logos and skins. It is not made by the manufacturer."
+    uk: "Набір додаткових інструментів від ентузіастів, який встановлюють на магнітолу. Він додає сервісне меню для резервних копій, логотипів станцій і скінів. Виробник до нього не має стосунку."
+- id: supplier
+  term: { en: "Delphi, TechniSat, Harman", uk: "Delphi, TechniSat, Harman" }
+  text:
+    en: "Companies that make the units. The menus look alike, but the files are different, so a file for one does not work on another. On MIB2 Standard a train that ends in D is Delphi, one that ends in T is TechniSat."
+    uk: "Компанії, які роблять магнітоли. Меню схожі, але файли різні, тому файл для однієї не працює на іншій. У MIB2 Standard трейн, що закінчується на D, - це Delphi, на T - TechniSat."
+- id: mib
+  term: { en: "MIB2 Standard, MIB2 High", uk: "MIB2 Standard, MIB2 High" }
+  text:
+    en: "Two kinds of the same generation of units. Standard is Discover Media and similar, with maps on an SD card. High is Discover Pro and similar, with maps stored in the unit."
+    uk: "Два види магнітол одного покоління. Standard - це Discover Media та подібні, карти в них на SD-картці. High - це Discover Pro та подібні, карти зберігаються в самій магнітолі."
+- id: fat32
+  term: { en: "FAT32 and exFAT", uk: "FAT32 і exFAT" }
+  text:
+    en: "Ways to lay out files on a card. The unit reads only some of them, so the app formats the card the way your unit needs."
+    uk: "Способи розміщення файлів на картці. Магнітола читає не всі, тому застосунок форматує картку так, як треба саме вашій магнітолі."
+- id: poi
+  term: { en: "POI", uk: "POI" }
+  text:
+    en: "Points of interest: your own places on the map, such as filling stations or speed cameras. They are added to the maps and do not replace them."
+    uk: "Точки на карті: ваші власні місця, наприклад заправки чи камери. Вони доповнюють карти, а не замінюють їх."
+  guide: poi/install
+- id: activation
+  term: { en: "FEC, SWaP", uk: "FEC, SWaP" }
+  text:
+    en: "Codes that switch on paid functions of the unit, such as navigation or phone mirroring. The app does not make or change them."
+    uk: "Коди, які вмикають платні функції магнітоли, наприклад навігацію чи підключення телефона. Застосунок їх не створює і не змінює."
+- id: component_protection
+  term: { en: "Component protection", uk: "Захист компонентів" }
+  text:
+    en: "Theft protection that ties the unit to one car. A unit from another car asks for a workshop to unlock it. The app does not touch it."
+    uk: "Захист від крадіжки, який прив'язує магнітолу до одного авто. Магнітолу з іншого авто має розблокувати сервіс. Застосунок цього не зачіпає."
+- id: skin
+  term: { en: "Skin", uk: "Скін" }
+  text:
+    en: "The set of pictures and colours of the menus. Changing it repaints the menus but does not move the buttons or add functions."
+    uk: "Набір картинок і кольорів меню. Заміна скіна перефарбовує меню, але не пересуває кнопки й не додає функцій."
+  guide: skins/own-skin
+- id: checksum
+  term: { en: "Checksum", uk: "Контрольна сума" }
+  text:
+    en: "A long number calculated from a file. If it matches the published one, the file was downloaded whole and nobody changed it. The app checks it for you."
+    uk: "Довге число, обчислене з файлу. Якщо воно збігається з опублікованим, файл завантажився повністю і його ніхто не змінив. Застосунок перевіряє це сам."

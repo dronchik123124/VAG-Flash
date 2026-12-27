@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { assistant } from '#lib/ai/assistant.svelte.ts';
+  import { focus } from '#lib/ai/focus.svelte.ts';
   import Alert from '#lib/components/Alert.svelte';
   import Badge from '#lib/components/Badge.svelte';
   import Button from '#lib/components/Button.svelte';
@@ -15,18 +17,21 @@
   import Printer from '@lucide/svelte/icons/printer';
   import { untrack } from 'svelte';
   import { partLabel, stepKindLabel } from './labels.ts';
-  import { firstOpenStep, moveStep, safeLink } from './wizard.ts';
+  import { firstOpenStep, moveStep, safeLink, splitSteps } from './wizard.ts';
 
   interface Props {
     steps: StepView[];
     done: string[];
     title: string;
     ontoggle: (key: string, done: boolean) => void;
-    /** Opens help for the current step when the user reports a problem. */
-    onproblem?: (step: StepView) => void;
+    /** Set for the steps of a job: offers help with the step on screen. */
+    help?: boolean;
   }
 
-  let { steps, done, title, ontoggle, onproblem }: Props = $props();
+  let { steps: all, done, title, ontoggle, help = false }: Props = $props();
+
+  const parts = $derived(splitSteps(all));
+  const steps = $derived(parts.main);
 
   let index = $state(
     untrack(() =>
@@ -38,6 +43,17 @@
   );
   const step = $derived(steps[Math.min(index, steps.length - 1)]);
   const procedure = $derived(step?.procedure);
+  // The advice may come from a shared recovery guide, so it cannot be tied to
+  // the procedure on screen; its title says what it is about.
+  const { trouble } = $derived(parts);
+  const mixed = $derived(new Set(trouble.map((s) => s.procedure)).size > 1);
+
+  $effect(() => {
+    focus.stepKey = step?.key ?? null;
+    return () => {
+      focus.stepKey = null;
+    };
+  });
   const qr = $derived(
     inTauri && procedure ? commands.catalogGuideQr(procedure, i18n.current).catch(() => null) : null
   );
@@ -65,17 +81,11 @@
       return;
     // Keys typed into a control belong to that control.
     const target = event.target as HTMLElement | null;
-    if (
-      target &&
-      target !== event.currentTarget &&
-      target.closest('a, button, input, select, textarea')
-    ) {
-      if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
-    }
-    if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(event.key)) {
+    if (target?.closest('input, select, textarea')) return;
+    if (['ArrowLeft', 'ArrowRight'].includes(event.key)) {
       event.preventDefault();
       const next = moveStep(index, steps.length, event.key);
-      if (next === index && last && (event.key === 'ArrowRight' || event.key === 'ArrowDown')) {
+      if (next === index && last && event.key === 'ArrowRight') {
         markDone();
       } else {
         go(next);
@@ -175,14 +185,30 @@
         {/await}
       {/if}
 
-      {#if onproblem}
+      {#if trouble.length > 0}
+        <details>
+          <summary>{m['steps.trouble']()}</summary>
+          <ul class="trouble">
+            {#each trouble as s (s.key)}
+              <li>
+                {#if mixed}<p class="hint">{s.procedure_title}</p>{/if}
+                <p>{s.text}</p>
+                {#if s.detail}<p class="detail">{s.detail}</p>{/if}
+                {#if s.menu.length > 0}<p class="path">{s.menu.join(' › ')}</p>{/if}
+              </li>
+            {/each}
+          </ul>
+        </details>
+      {/if}
+
+      {#if help}
         <div>
           <Button
             size="sm"
             variant="ghost"
             icon={LifeBuoy}
             onclick={() => {
-              onproblem(step);
+              assistant.ask(m['agent.ask_step']());
             }}
           >
             {m['steps.problem']()}
@@ -213,7 +239,7 @@
 <div class="print">
   <h2>{title}</h2>
   <ol>
-    {#each steps as s (s.key)}
+    {#each all as s (s.key)}
       <li data-print="keep">
         <p class="print-meta">
           {s.procedure_title}{s.part !== 'steps' ? ` · ${partLabel(s.part)}` : ''}{s.duration
@@ -312,6 +338,19 @@
     display: inline-flex;
     align-items: center;
     gap: var(--space-1);
+  }
+
+  .trouble {
+    display: grid;
+    gap: var(--space-3);
+    margin: var(--space-3) 0 0;
+    padding-left: var(--space-5);
+  }
+
+  .path {
+    font-family: var(--font-mono);
+    font-size: var(--font-size-sm);
+    line-height: var(--line-height-sm);
   }
 
   .sources {

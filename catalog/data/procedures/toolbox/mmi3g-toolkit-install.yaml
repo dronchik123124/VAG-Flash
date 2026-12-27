@@ -1,7 +1,7 @@
 id: toolbox/mmi3g-toolkit-install
 title:
   en: Run an MMI3G-Toolkit card on Audi MMI 3G and 3G+
-  uk: Запуск карти MMI3G-Toolkit на Audi MMI 3G і 3G+
+  uk: Запуск картки MMI3G-Toolkit на Audi MMI 3G і 3G+
 applies_to:
   families: [audi_mmi3g_high, audi_mmi3g_plus]
 steps:
@@ -9,10 +9,10 @@ steps:
     type: prepare
     text:
       en: Pick the modules in the MMI3G-Toolkit web builder and save the card zip. VAG Flash imports it from Downloads, checks it and writes it to the SDHC card {toolbox_label}.
-      uk: Виберіть модулі у вебзбирачі MMI3G-Toolkit і збережіть zip карти. VAG Flash імпортує його з Downloads, перевіряє і записує на SDHC-карту {toolbox_label}.
+      uk: Виберіть модулі у вебзбирачі MMI3G-Toolkit і збережіть zip картки. VAG Flash імпортує його з Downloads, перевіряє і записує на SDHC-картку {toolbox_label}.
     detail:
       en: The unit reads SDHC cards up to 32 GB only, FAT32. SDXC cards do not work in MMI 3G+.
-      uk: Магнітола читає лише SDHC-карти до 32 ГБ у FAT32. SDXC-карти в MMI 3G+ не працюють.
+      uk: Магнітола читає лише SDHC-картки до 32 ГБ у FAT32. SDXC-картки в MMI 3G+ не працюють.
     sources:
       - https://github.com/dspl1236/MMI3G-Toolkit/blob/main/README.md
       - https://static.nhtsa.gov/odi/tsbs/2023/MC-10233737-0001.pdf
@@ -28,21 +28,21 @@ steps:
     type: car_action
     text:
       en: Insert the {toolbox_label} card into SD slot 1 or 2. The card runs only when it goes into a running unit; if it was already in at start-up, take it out and put it back.
-      uk: Вставте карту {toolbox_label} у слот SD 1 або 2. Карта запускається лише тоді, коли її вставляють у вже запущену магнітолу; якщо вона була вставлена під час запуску, вийміть її і вставте знову.
+      uk: Вставте картку {toolbox_label} у слот SD 1 або 2. Картка запускається лише тоді, коли її вставляють у вже запущену магнітолу; якщо вона була вставлена під час запуску, вийміть її і вставте знову.
     sources:
       - https://github.com/dspl1236/MMI3G-Toolkit/blob/main/README.md
   - id: wait
     type: wait
     text:
       en: Wait for the card to finish. Most MMI 3G+ units show each step and then DONE or FAILED; other units show simpler picture screens.
-      uk: Дочекайтеся завершення роботи карти. Більшість MMI 3G+ показують кожен крок, а потім DONE або FAILED; інші магнітоли показують простіші екрани з картинками.
+      uk: Дочекайтеся завершення роботи картки. Більшість MMI 3G+ показують кожен крок, а потім DONE або FAILED; інші магнітоли показують простіші екрани з картинками.
     sources:
       - https://github.com/dspl1236/MMI3G-Toolkit/blob/main/README.md
   - id: remove
     type: car_action
     text:
       en: Remove the card.
-      uk: Вийміть карту.
+      uk: Вийміть картку.
     sources:
       - https://github.com/dspl1236/MMI3G-Toolkit/blob/main/README.md
   - id: gem
@@ -58,7 +58,7 @@ if_it_fails:
       type: decision
       text:
         en: If the screen shows FAILED or nothing happens, open the builder's "Check card" tab on the computer and pick the card. It shows which modules finished, which failed and their last lines.
-        uk: Якщо на екрані FAILED або нічого не відбувається, відкрийте на комп'ютері вкладку "Check card" у збирачі й виберіть карту. Вона покаже, які модулі завершилися, які впали, і їхні останні рядки.
+        uk: Якщо на екрані FAILED або нічого не відбувається, відкрийте на комп'ютері вкладку "Check card" у збирачі й виберіть картку. Вона покаже, які модулі завершилися, які впали, і їхні останні рядки.
       sources:
         - https://github.com/dspl1236/MMI3G-Toolkit/blob/main/README.md
     - id: reboot
@@ -74,7 +74,7 @@ after_update:
       type: check
       text:
         en: Open "Check card" once more. It flags private files the modules left on the card, such as Wi-Fi keys, and can delete them. Do not keep such a card in the glovebox.
-        uk: Ще раз відкрийте "Check card". Вона позначає приватні файли, які модулі залишили на карті, наприклад ключі Wi-Fi, і може їх видалити. Не тримайте таку карту в бардачку.
+        uk: Ще раз відкрийте "Check card". Вона позначає приватні файли, які модулі залишили на картці, наприклад ключі Wi-Fi, і може їх видалити. Не тримайте таку картку в бардачку.
       sources:
         - https://github.com/dspl1236/MMI3G-Toolkit/blob/main/README.md
 sources:

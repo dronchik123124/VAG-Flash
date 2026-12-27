@@ -7,8 +7,8 @@
 use std::path::{Path, PathBuf};
 
 use vagflash_media::{
-    DriveInfo, TreeTarget, VolumeLabel, copy_tree, hash_tree, plan_tree_for, sweep_junk,
-    verify_tree,
+    DriveInfo, MediaError, TreePlan, TreeTarget, VolumeLabel, copy_tree, hash_tree, plan_tree_for,
+    sweep_junk, verify_tree,
 };
 
 use crate::job::{
@@ -25,6 +25,11 @@ pub trait ExfatHost {
         markers: &[String],
         saved: Option<&Path>,
     ) -> Result<(), JobError>;
+
+    /// Finds the drive again right before [`erase`](Self::erase), which knows
+    /// it only by its number. Reading the staged tree takes minutes, enough
+    /// to pull the card out and put another one in.
+    fn confirm(&mut self, job: &Job) -> Result<(), JobError>;
 
     /// Replaces everything on the drive with one exFAT partition labelled
     /// `label` and returns where it is mounted.
@@ -62,6 +67,7 @@ pub fn run_exfat(
     VolumeLabel::new(label)?;
     let plan = plan_tree_for(&job.staging, TreeTarget::Exfat)?;
     check_manifest(&hash_tree(&plan)?, job)?;
+    check_room(&plan, drive.size)?;
     if drive.mount_points.is_empty() {
         host.check_unmounted_backup(backup_markers, saved_backup.as_deref())?;
     } else {
@@ -70,6 +76,7 @@ pub fn run_exfat(
     progress(Stage::Prepare, 1, 1);
 
     progress(Stage::Format, 0, 1);
+    host.confirm(job)?;
     let root = host.erase(label)?;
     host.quiet(&root);
     progress(Stage::Format, 1, 1);
@@ -97,6 +104,20 @@ pub fn run_exfat(
     })
 }
 
+/// Refuses a tree that cannot fit before the card is erased. The OS picks the
+/// cluster size, 128 KiB at most on the cards units take.
+fn check_room(plan: &TreePlan, size: u64) -> Result<(), JobError> {
+    const CLUSTER: u64 = 128 * 1024;
+    // Partition alignment, allocation bitmap and up-case table.
+    const OVERHEAD: u64 = 16 << 20;
+    let needed = plan.bytes_in_clusters(CLUSTER);
+    let available = size.saturating_sub(OVERHEAD);
+    if needed > available {
+        return Err(MediaError::VolumeFull { needed, available }.into());
+    }
+    Ok(())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -111,6 +132,7 @@ mod tests {
         root: PathBuf,
         erased: Option<String>,
         junk_after_sweep: bool,
+        swapped: bool,
         log: Vec<&'static str>,
     }
 
@@ -120,6 +142,7 @@ mod tests {
                 root: root.to_owned(),
                 erased: None,
                 junk_after_sweep: false,
+                swapped: false,
                 log: Vec::new(),
             }
         }
@@ -134,6 +157,14 @@ mod tests {
         ) -> Result<(), JobError> {
             self.log.push("check_unmounted");
             vagflash_media::check_backup_saved_mounted(&self.root, markers, saved)?;
+            Ok(())
+        }
+
+        fn confirm(&mut self, _: &Job) -> Result<(), JobError> {
+            self.log.push("confirm");
+            if self.swapped {
+                return Err(JobError::DriveChanged { field: "size" });
+            }
             Ok(())
         }
 
@@ -210,7 +241,7 @@ mod tests {
         assert!(report.verify.is_clean(), "{:?}", report.verify);
         assert!(report.ejected);
         assert_eq!(host.erased.as_deref(), Some("VFLASH_MAP"));
-        assert_eq!(host.log, ["erase", "quiet", "remount", "eject"]);
+        assert_eq!(host.log, ["confirm", "erase", "quiet", "remount", "eject"]);
         assert!(!volume.path().join("old.txt").exists());
         assert!(!volume.path().join(".fseventsd").exists());
         assert!(!volume.path().join(".metadata_never_index").exists());
@@ -299,6 +330,49 @@ mod tests {
         assert_eq!(err.code(), "backup_not_saved");
         assert_eq!(host.log, ["check_unmounted"]);
         assert!(card.path().join("backup/MU1234/ifs.bin").exists());
+    }
+
+    #[test]
+    fn a_card_swapped_while_files_were_read_is_not_erased() {
+        let staging = staging();
+        let volume = tempfile::tempdir().unwrap();
+        fs::write(volume.path().join("photo.jpg"), b"theirs").unwrap();
+        let mut host = FolderHost::new(volume.path());
+        host.swapped = true;
+        let drive = DriveInfo {
+            mount_points: vec![volume.path().to_string_lossy().into_owned()],
+            ..stick()
+        };
+        let err = run_exfat(
+            &job(staging.path(), &[], None),
+            &drive,
+            &mut host,
+            &mut |_, _, _| {},
+        )
+        .unwrap_err();
+        assert_eq!(err.code(), "drive_changed");
+        assert_eq!(host.log, ["confirm"]);
+        assert!(volume.path().join("photo.jpg").exists());
+    }
+
+    #[test]
+    fn a_tree_that_does_not_fit_is_refused_before_erasing() {
+        let staging = staging();
+        let volume = tempfile::tempdir().unwrap();
+        let mut host = FolderHost::new(volume.path());
+        let small = DriveInfo {
+            size: (16 << 20) + 200_000,
+            ..stick()
+        };
+        let err = run_exfat(
+            &job(staging.path(), &[], None),
+            &small,
+            &mut host,
+            &mut |_, _, _| {},
+        )
+        .unwrap_err();
+        assert_eq!(err.code(), "volume_full");
+        assert!(host.log.is_empty());
     }
 
     #[test]

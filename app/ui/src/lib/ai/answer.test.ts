@@ -1,39 +1,43 @@
 import { describe, expect, it } from 'vitest';
 import { parseAnswer } from './answer.ts';
 
-const allowed = ['https://github.com/a/wiki', 'https://driver.top/exp/470587/'];
+const GUIDE = 'https://example.org/guide';
 
 describe('parseAnswer', () => {
-  it('turns allowed Markdown links into link segments', () => {
-    const [p] = parseAnswer('Use SD1 [M.I.B. wiki](https://github.com/a/wiki).', allowed);
-    expect(p?.cited).toBe(true);
-    expect(p?.segments).toEqual([
-      { kind: 'text', text: 'Use SD1 ' },
-      { kind: 'link', text: 'M.I.B. wiki', url: 'https://github.com/a/wiki' },
-      { kind: 'text', text: '.' }
-    ]);
-  });
-
-  it('keeps only the words of links that were not in the context', () => {
-    const [p] = parseAnswer('See [this](https://evil.example/x).', allowed);
-    expect(p?.cited).toBe(false);
-    expect(p?.segments).toEqual([
-      { kind: 'text', text: 'See ' },
-      { kind: 'text', text: 'this' },
-      { kind: 'text', text: '.' }
-    ]);
-  });
-
-  it('marks each paragraph separately', () => {
-    const paragraphs = parseAnswer(
-      'First [s](https://driver.top/exp/470587/)\n\n  \n\nSecond without a source',
-      allowed
+  it('links only to pages the tools returned', () => {
+    const [known, unknown] = parseAnswer(
+      `See [the guide](${GUIDE}).\n\nOr [this](https://evil.example/x).`,
+      [GUIDE]
     );
-    expect(paragraphs.map((p) => p.cited)).toEqual([true, false]);
+    expect(known).toEqual({
+      kind: 'paragraph',
+      segments: [
+        { kind: 'text', text: 'See ' },
+        { kind: 'link', text: 'the guide', url: GUIDE },
+        { kind: 'text', text: '.' }
+      ]
+    });
+    expect(JSON.stringify(unknown)).not.toContain('evil.example');
+    expect(JSON.stringify(unknown)).toContain('this');
   });
 
-  it('never makes javascript or relative URLs clickable', () => {
-    const [p] = parseAnswer('[x](javascript:alert(1)) [y](/settings)', allowed);
-    expect(p?.segments.every((s) => s.kind === 'text')).toBe(true);
+  it('keeps lists together across blank lines and splits kinds', () => {
+    const blocks = parseAnswer('Кроки:\n1. Один\n\n2. **Два**\n- a\n- `b`\nКінець', []);
+    expect(blocks.map((b) => b.kind)).toEqual(['paragraph', 'list', 'list', 'paragraph']);
+    const [, ordered, bullets] = blocks;
+    expect(ordered).toMatchObject({ ordered: true, start: 1 });
+    expect(ordered?.kind === 'list' && ordered.items[1]).toEqual([{ kind: 'strong', text: 'Два' }]);
+    expect(bullets?.kind === 'list' && bullets.items[1]).toEqual([{ kind: 'code', text: 'b' }]);
+  });
+
+  it('numbers a list that continues after text', () => {
+    const blocks = parseAnswer('1. a\n\ntext\n\n2. b', []);
+    expect(blocks[2]).toMatchObject({ kind: 'list', start: 2 });
+  });
+
+  it('shows half-streamed markup as text', () => {
+    expect(parseAnswer('**Поча', [])).toEqual([
+      { kind: 'paragraph', segments: [{ kind: 'text', text: '**Поча' }] }
+    ]);
   });
 });

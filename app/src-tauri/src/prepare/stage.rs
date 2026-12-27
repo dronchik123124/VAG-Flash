@@ -14,7 +14,7 @@ use vagflash_core::media_plan::{PlannedDrive, role_label};
 use vagflash_elevate::{Identity, Job, Operation, Target};
 use vagflash_fetch::Cache;
 use vagflash_media::{
-    DEFAULT_CLUSTER_SIZE, DriveInfo, Manifest, TreeTarget, hash_tree, plan_tree_for,
+    DriveInfo, Manifest, TreeTarget, fitting_cluster_size, hash_tree, plan_tree_for,
 };
 use vagflash_verify::archive::{self, ArchiveSource};
 use vagflash_verify::metainfo::Metainfo;
@@ -854,7 +854,9 @@ pub fn drive_job(input: JobInput<'_>) -> CommandResult<Job> {
             }
             Operation::Format {
                 label,
-                cluster_size: planned.cluster_size.unwrap_or(DEFAULT_CLUSTER_SIZE),
+                cluster_size: planned
+                    .cluster_size
+                    .unwrap_or_else(|| fitting_cluster_size(drive.size, 512)),
                 volume_id: input.volume_id,
                 backup_markers: input.backup_markers,
                 saved_backup: input.saved_backup,

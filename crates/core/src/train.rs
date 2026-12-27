@@ -298,15 +298,19 @@ impl Region {
     }
 }
 
-/// Brand variant such as `VWG11` or `AU57x`. Kept as written because some
-/// variants contain lowercase letters; compared case-insensitively.
+/// Brand variant such as `VWG11` or `AU57x`. The brand letters it starts with
+/// are upper case on every unit; the rest is kept as written because some
+/// variants contain lowercase letters. Compared case-insensitively.
 #[derive(Debug, Clone, Eq)]
 pub struct BrandVariant(String);
 
 impl BrandVariant {
     fn parse(s: &str) -> Option<Self> {
         let shaped = (2..=8).contains(&s.len()) && s.chars().all(|c| c.is_ascii_alphanumeric());
-        shaped.then(|| Self(s.to_owned()))
+        let brand = s
+            .find(|c: char| !c.is_ascii_alphabetic())
+            .unwrap_or(s.len());
+        shaped.then(|| Self(s[..brand].to_ascii_uppercase() + &s[brand..]))
     }
 
     pub fn as_str(&self) -> &str {
@@ -980,16 +984,20 @@ mod tests {
         let t = parse("MHI2_ER_AU57x_K3663");
         assert_eq!(t.brand().unwrap().as_str(), "AU57x");
         assert_eq!(parse("mhi2_er_au57X_k3663"), t);
+        assert_eq!(
+            parse("mhi2_er_au57x_k3663").to_string(),
+            "MHI2_ER_AU57x_K3663"
+        );
     }
 
     #[test]
     fn accepts_any_case_and_whitespace() {
         let t = parse("  mhi2q_er_aug22_p5092 \n");
         assert_eq!(t.prefix(), &Prefix::Mhi2q);
-        assert_eq!(t.to_string(), "MHI2Q_ER_aug22_P5092");
+        assert_eq!(t.to_string(), "MHI2Q_ER_AUG22_P5092");
         assert_eq!(
             parse("mst2_eu_vw_zr_p0480t").to_string(),
-            "MST2_EU_vw_ZR_P0480T"
+            "MST2_EU_VW_ZR_P0480T"
         );
         assert_eq!(parse("MS2P_EU_X_P1").prefix(), &Prefix::Ms2p);
         assert_eq!(parse("MHI2_row_VWG11_P1").region(), Some(&Region::RoW));

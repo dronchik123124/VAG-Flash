@@ -19,14 +19,14 @@ const chapters = {
   files: ['download', 'browser', 'manual', 'resume', 'history', 'library', 'database'],
   media: ['drives', 'target'],
   steps: ['steps', 'problem', 'result', 'report'],
-  help: ['guides', 'menu', 'qr', 'assistant', 'chat', 'lookup'],
+  help: ['guides', 'menu', 'qr', 'assistant', 'lookup'],
   prefs: ['settings', 'dark']
 };
 const groups = {
-  find: ['find-train'],
+  find: ['find-train', 'card'],
   flash: ['firmware', 'recovery', 'after-update'],
   data: ['maps', 'poi'],
-  radio: ['logos', 'gracenote'],
+  radio: ['logos', 'gracenote', 'skins'],
   tools: ['developer-mode', 'toolbox', 'activation', 'region-conversion']
 };
 

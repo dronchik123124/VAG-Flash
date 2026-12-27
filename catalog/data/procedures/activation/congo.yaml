@@ -24,7 +24,7 @@ steps:
     type: car_action
     text:
       en: Install the card like a normal software update, following the author's instructions. Keep the unit powered the whole time.
-      uk: Встановіть карту як звичайне оновлення ПЗ, за інструкцією автора. Весь час тримайте магнітолу під живленням.
+      uk: Встановіть картку як звичайне оновлення ПЗ, за інструкцією автора. Весь час тримайте магнітолу під живленням.
     sources:
       - https://mibvault.com/files/MST2%20-%20DELPHI
   - id: check

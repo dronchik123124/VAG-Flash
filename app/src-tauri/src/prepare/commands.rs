@@ -49,9 +49,16 @@ pub struct PrepareState {
 }
 
 pub fn init<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<()> {
+    manage(app, &app.path().app_data_dir()?)
+}
+
+pub(crate) fn manage<R: Runtime>(
+    app: &AppHandle<R>,
+    data_dir: &std::path::Path,
+) -> tauri::Result<()> {
     let client = vagflash_fetch::client().map_err(std::io::Error::other)?;
     app.manage(PrepareState {
-        store: JobStore::new(&app.path().app_data_dir()?),
+        store: JobStore::new(data_dir),
         downloader: Downloader::new(client, DEFAULT_CONCURRENCY),
         failures: Mutex::new(FailureLog::default()),
         control: Mutex::new(None),
@@ -135,13 +142,12 @@ pub fn prepare_plan<R: Runtime>(
     app: AppHandle<R>,
     car_id: String,
     goals: Vec<Goal>,
-    map_id: Option<String>,
+    picks: Vec<String>,
 ) -> CommandResult<RecipeView> {
     let expert = crate::settings::expert(&app);
     let catalog = catalog(&app)?;
     let car = car(&app, &car_id)?;
-    let mut planned =
-        super::plan::plan_selected(&catalog.content, &car, &goals, expert, map_id.as_deref())?;
+    let mut planned = super::plan::plan_selected(&catalog.content, &car, &goals, expert, &picks)?;
     if goals.contains(&Goal::Firmware) && goals.len() > 1 {
         planned = super::plan::plan_for(&catalog.content, &car, &[Goal::Firmware], expert)?;
     }
@@ -155,13 +161,13 @@ pub fn prepare_start<R: Runtime>(
     app: AppHandle<R>,
     car_id: String,
     goals: Vec<Goal>,
-    map_id: Option<String>,
+    picks: Vec<String>,
     seen: RecipeView,
 ) -> CommandResult<JobView> {
     let expert = crate::settings::expert(&app);
     let catalog = catalog(&app)?;
     let car = car(&app, &car_id)?;
-    let mut record = start_record(&catalog.content, &car, goals, expert, map_id, &seen)?;
+    let mut record = start_record(&catalog.content, &car, goals, expert, &picks, &seen)?;
     state(&app)?.store.save(&mut record)?;
     Ok(record.view(&catalog.content))
 }
@@ -174,10 +180,10 @@ pub fn start_record(
     car: &crate::garage::Car,
     goals: Vec<Goal>,
     expert: bool,
-    map_id: Option<String>,
+    picks: &[String],
     seen: &RecipeView,
 ) -> CommandResult<JobRecord> {
-    let mut planned = super::plan::plan_selected(content, car, &goals, expert, map_id.as_deref())?;
+    let mut planned = super::plan::plan_selected(content, car, &goals, expert, picks)?;
     if goals.contains(&Goal::Firmware) && goals.len() > 1 {
         planned = super::plan::plan_for(content, car, &[Goal::Firmware], expert)?;
     }
@@ -202,7 +208,15 @@ pub fn start_record(
     if record.has_firmware() {
         let mut journey = super::journey::Journey::start(content, car)?;
         journey.review = review;
-        journey.map_id = map_id;
+        journey.map_id = picks
+            .iter()
+            .find(|id| {
+                content
+                    .packages
+                    .iter()
+                    .any(|p| &p.id == *id && p.kind == vagflash_catalog::types::PackageKind::Maps)
+            })
+            .cloned();
         record.journey = Some(journey);
     }
     record.mu_before.clone_from(&car.mu_version);
@@ -232,7 +246,9 @@ pub fn prepare_get<R: Runtime>(app: AppHandle<R>, job_id: String) -> CommandResu
             release.mu.clone().unwrap_or_default(),
         );
     }
-    validate_recipe(&app, &record)?;
+    if !record.follows_saved_plan() {
+        validate_recipe(&app, &record)?;
+    }
     Ok(record.view(&catalog(&app)?.content))
 }
 
@@ -256,6 +272,11 @@ pub fn prepare_list<R: Runtime>(
 #[tauri::command]
 #[specta::specta]
 pub async fn prepare_delete<R: Runtime>(app: AppHandle<R>, job_id: String) -> CommandResult<()> {
+    // The card being written reads from this job's folders.
+    let _exclusive = Exclusive::take(&app)?;
+    if state(&app)?.downloading.load(Ordering::SeqCst) {
+        return Err(CommandError::new("prepare_busy"));
+    }
     state(&app)?.store.delete(&job_id)?;
     if let Ok((root, _)) = cache::root(&app) {
         for dir in [STAGING_DIR, MANUAL_DIR] {
@@ -367,7 +388,9 @@ async fn cached_files<R: Runtime>(
     let cache = {
         let lock = app.state::<CacheLock>();
         let _guard = lock.lock();
-        Cache::open(&root).map_err(|e| cache_error(&e))?.0
+        let mut cache = Cache::open(&root).map_err(|e| cache_error(&e))?.0;
+        super::fetch::reuse_firmware(&mut cache, record, &state(app)?.store.list());
+        cache
     };
     let failures = state(app)?
         .failures
@@ -869,7 +892,9 @@ pub fn prepare_steps<R: Runtime>(
     language: GuideLanguage,
 ) -> CommandResult<Vec<StepView>> {
     let record = state(&app)?.store.get(&job_id)?;
-    validate_recipe(&app, &record)?;
+    if !record.follows_saved_plan() {
+        validate_recipe(&app, &record)?;
+    }
     steps(&record, &catalog(&app)?.content, language)
 }
 

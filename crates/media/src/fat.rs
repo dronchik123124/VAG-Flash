@@ -1,10 +1,13 @@
 use fatfs::{FatType, FileSystem, FormatVolumeOptions, FsOptions, StdIoWrapper};
 
 use crate::aligned::{Aligned, DeviceRange};
+use crate::backup::fs_info_range;
 use crate::block::BlockDevice;
 use crate::cache::WriteBack;
+use crate::clean::needed_clusters;
 use crate::error::{LabelError, MediaError};
 use crate::mbr::Partition;
+use crate::writer::TreePlan;
 
 pub const DEFAULT_CLUSTER_SIZE: u32 = 32 * 1024;
 
@@ -167,6 +170,35 @@ pub fn check_format(partition: &Partition, options: &FormatOptions) -> Result<()
     check_volume(partition.len(), partition.sector_size, options.cluster_size).map(|_| ())
 }
 
+/// The largest cluster this volume can have and still be FAT32, up to the
+/// usual 32 KiB. Cards of 2 GB and less need smaller ones.
+pub fn fitting_cluster_size(size: u64, sector_size: u32) -> u32 {
+    [DEFAULT_CLUSTER_SIZE, 16 * 1024, 8 * 1024]
+        .into_iter()
+        .find(|c| min_fat32_size(sector_size, *c).is_ok_and(|min| size >= min))
+        .unwrap_or(4096)
+}
+
+/// Refuses a tree that would not fit on the freshly formatted partition, so
+/// a card is not wiped only to run out of room halfway through.
+pub fn check_fits(
+    partition: &Partition,
+    options: &FormatOptions,
+    plan: &TreePlan,
+) -> Result<(), MediaError> {
+    let cluster = u64::from(options.cluster_size);
+    let sectors = partition.len() / u64::from(partition.sector_size);
+    let free = fat32_clusters(sectors, partition.sector_size, options.cluster_size);
+    let needed = needed_clusters(plan, cluster, |_| false);
+    if needed > free {
+        return Err(MediaError::VolumeFull {
+            needed: needed * cluster,
+            available: free * cluster,
+        });
+    }
+    Ok(())
+}
+
 /// Formats the partition as FAT32. Nothing is written if the options or the
 /// partition size are invalid.
 pub fn format_fat32<D: BlockDevice>(
@@ -199,6 +231,46 @@ pub fn open_volume<D: BlockDevice>(
     partition: &Partition,
 ) -> Result<Volume<D>, MediaError> {
     mount(WriteBack::new(device), partition)
+}
+
+/// Hides the free-space count stored on the card, so it is counted from the
+/// allocation table. The stored one is only a hint, and a card pulled out
+/// without ejecting often has a wrong one.
+pub(crate) struct Recounted<D> {
+    device: D,
+    count: Option<(u64, u64)>,
+}
+
+impl<D: BlockDevice> BlockDevice for Recounted<D> {
+    fn sector_size(&self) -> u32 {
+        self.device.sector_size()
+    }
+    fn len(&self) -> u64 {
+        self.device.len()
+    }
+    fn read_at(&mut self, offset: u64, buf: &mut [u8]) -> std::io::Result<()> {
+        self.device.read_at(offset, buf)?;
+        if let Some((start, end)) = self.count {
+            for at in start.max(offset)..end.min(offset + buf.len() as u64) {
+                buf[(at - offset) as usize] = 0xFF;
+            }
+        }
+        Ok(())
+    }
+    fn write_at(&mut self, offset: u64, data: &[u8]) -> std::io::Result<()> {
+        self.device.write_at(offset, data)
+    }
+    fn flush(&mut self) -> std::io::Result<()> {
+        self.device.flush()
+    }
+}
+
+pub(crate) fn open_volume_recounted<D: BlockDevice>(
+    mut device: D,
+    partition: &Partition,
+) -> Result<Volume<Recounted<D>>, MediaError> {
+    let count = fs_info_range(&mut device, partition)?.map(|(start, _)| (start + 488, start + 492));
+    mount(WriteBack::new(Recounted { device, count }), partition)
 }
 
 /// Like `open_volume`, but writes are not held back, for devices that refuse
@@ -454,5 +526,33 @@ pub(crate) mod tests {
             std::fs::remove_file(&image).unwrap();
             std::fs::remove_file(&volume).unwrap();
         }
+    }
+
+    #[test]
+    fn small_cards_get_smaller_clusters() {
+        assert_eq!(fitting_cluster_size(31_037_849_600, 512), 32 * 1024);
+        assert_eq!(fitting_cluster_size(1_977_614_336, 512), 16 * 1024);
+        assert_eq!(fitting_cluster_size(1_000_341_504, 512), 8 * 1024);
+        assert_eq!(fitting_cluster_size(300 * MIB, 512), 4096);
+    }
+
+    #[test]
+    fn a_tree_that_does_not_fit_is_noticed_before_formatting() {
+        let dir = tempfile::tempdir().unwrap();
+        let file = std::fs::File::create(dir.path().join("big.bin")).unwrap();
+        let partition = Partition {
+            first_lba: 2048,
+            sectors: (300 * MIB / 512) as u32,
+            sector_size: 512,
+        };
+        file.set_len(200 * MIB).unwrap();
+        let plan = crate::writer::plan_tree(dir.path()).unwrap();
+        check_fits(&partition, &options(4096), &plan).unwrap();
+        file.set_len(300 * MIB).unwrap();
+        let plan = crate::writer::plan_tree(dir.path()).unwrap();
+        assert!(matches!(
+            check_fits(&partition, &options(4096), &plan),
+            Err(MediaError::VolumeFull { .. })
+        ));
     }
 }

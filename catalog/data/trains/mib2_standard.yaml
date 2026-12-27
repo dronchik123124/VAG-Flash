@@ -1659,24 +1659,29 @@ builds:
     number: "0220D"
     firmware:
       notice:
-        en: "An owner cites VW 2051186/2 for 3Q0035846 MU0624 to MU0633. The report omits the source train. E0220D to P0231D remains unconfirmed. P0883D is blocked."
-        uk: "Власник посилається на VW 2051186/2 для 3Q0035846 MU0624 → MU0633. Вихідну назву прошивки не наведено. Перехід E0220D → P0231D не підтверджено. P0883D заблоковано."
+        en: "Owners of the same unit (3Q0035846, Touran 2016) report that P0231D MU0633 works. The 06xx and 08xx builds are for other hardware: a stock update from 02xx to them is refused or leaves the unit dead."
+        uk: "Власники такої самої магнітоли (3Q0035846, Touran 2016) пишуть, що P0231D MU0633 працює. Збірки 06xx і 08xx зроблено для іншого обладнання: звичайне оновлення з 02xx на них або не почнеться, або виведе магнітолу з ладу."
       transitions:
         - to: "P0231D"
           status: "reported"
-          reason: "A separate owner cites the part and MU pair from 2051186/2 without naming E0220D. No confirmed stock transition."
-          sources: [{"url": "https://www.digital-eliteboard.com/threads/how-to-do-pdf-congo-auto-activator-sd-karte-mst2-delphi-unit-s-mst2_eu_vw_xnnnnd.517852/page-33"}, {"url": "https://www.motor-talk.de/forum/updates-aus-tpi-s-nicht-gemacht-t6807219.html"}]
-          checked: "2026-12-21"
+          reason: "Two owners of 3Q0035846 name E0220D as the starting train; a third gives the same part and MU pair from bulletin 2051186/2. No manufacturer document names E0220D."
+          sources:
+            - url: "https://github.com/xPaiiN/mst2-carplay-vc/issues/14"
+            - url: "https://www.digital-eliteboard.com/threads/how-to-do-pdf-congo-auto-activator-sd-karte-mst2-delphi-unit-s-mst2_eu_vw_xnnnnd.517852/page-33"
+            - url: "https://www.motor-talk.de/forum/updates-aus-tpi-s-nicht-gemacht-t6807219.html"
+          checked: "2026-12-26"
         - to: "P0883D"
           status: "blocked"
-          reason: "No confirmed cross-generation route."
-          sources: [{"url": "https://mib-helper.com/index.php?train=MST2_EU_VW_E0220D"}]
-          checked: "2026-12-16"
+          reason: "Another hardware generation. The only described way from 02xx rewrites the unit's installation manager over telnet."
+          sources:
+            - url: "https://github.com/LateAlways/mibwiki-mirror/blob/main/docs/MST2%20Delphi/Direct%20eMMC%20access/Delphi%2002xx%20to%2008xx%20firmware%20upgrade/index.md"
+            - url: "https://mib-helper.com/index.php?train=MST2_EU_VW_E0220D"
+          checked: "2026-12-26"
     verified: false
     sources:
       - url: "https://mib-helper.com/index.php?train=MST2_EU_VW_E0220D"
       - url: "https://www.motor-talk.de/forum/updates-aus-tpi-s-nicht-gemacht-t6807219.html"
-    checked: "2026-12-21"
+    checked: "2026-12-26"
     mu_version: "MU0624"
   - train: "MST2_EU_VW"
     kind: "K"

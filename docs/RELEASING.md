@@ -81,15 +81,15 @@ Review the draft title and notes with `gh release view "$tag"`. Include installe
 
 ## 4. Publish and verify
 
-Publish the catalog under its own fixed tag. Keep it a prerelease and use `--latest=false` for data releases, including POI. The desktop updater relies on GitHub’s latest stable release. For the **first catalog only**, run
+Publish the catalog under a fixed tag that names its format: `catalog-3` for format 3 (`FORMAT` in `crates/catalog/src/update.rs` and the default URL are tied by a test). The `catalog` release holds format 2 for versions up to 1.1.0. Leave it as it is: those versions refuse a newer format and would show an error on every check. Keep it a prerelease and use `--latest=false` for data releases, including POI. The desktop updater relies on GitHub’s latest stable release. For the **first catalog of a format**, run
 
 ```bash
-gh release create catalog --target "$sha" --prerelease --latest=false \
+gh release create catalog-3 --target "$sha" --prerelease --latest=false \
   --title "VAG Flash catalog" --notes "Signed data for automatic catalog updates." \
   "$work/catalog/catalog.json" "$work/catalog/catalog.json.minisig"
 ```
 
-For a **later catalog change**, first download the existing pair with `gh release download catalog -D "$work/old"`, verify it with minisign and compare versions. Keep the old pair for recovery. Replace both assets together with `gh release upload catalog --clobber "$work/catalog/catalog.json" "$work/catalog/catalog.json.minisig"`. For identical JSON skip replacement. Compare the public JSON and verify its signature independently, since two valid signatures can differ.
+For a **later catalog change**, first download the existing pair with `gh release download catalog-3 -D "$work/old"`, verify it with minisign and compare versions. Keep the old pair for recovery. Replace both assets together with `gh release upload catalog-3 --clobber "$work/catalog/catalog.json" "$work/catalog/catalog.json.minisig"`. For identical JSON skip replacement. Compare the public JSON and verify its signature independently, since two valid signatures can differ.
 
 Check the public catalog before publishing the desktop draft. Then compare all public downloads with the tested files, using the same unauthenticated URLs as the app.
 
@@ -97,7 +97,7 @@ Check the public catalog before publishing the desktop draft. Then compare all p
 base=https://github.com/dronchik123124/VAG-Flash/releases
 mkdir "$work/public"
 for file in catalog.json catalog.json.minisig; do
-  curl -fsSL "$base/download/catalog/$file" -o "$work/public/$file"
+  curl -fsSL "$base/download/catalog-3/$file" -o "$work/public/$file"
 done
 cmp "$work/catalog/catalog.json" "$work/public/catalog.json"
 minisign -Vm "$work/public/catalog.json" -p catalog/keys/catalog.pub

@@ -42,6 +42,7 @@
   }
 
   li {
+    position: relative;
     display: flex;
     flex: 1;
     align-items: center;
@@ -69,6 +70,14 @@
     font-size: var(--font-size-xs);
     line-height: var(--line-height-xs);
     font-weight: var(--weight-medium);
+  }
+
+  /* Six names do not fit in a narrow window; the current one still does. */
+  @media (width < 1100px) {
+    li:not(.current) .label {
+      position: absolute;
+      clip-path: inset(50%);
+    }
   }
 
   .label {

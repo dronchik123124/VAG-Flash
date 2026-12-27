@@ -336,6 +336,44 @@ impl Cache {
         Ok(entry)
     }
 
+    /// Makes a stored file available under a second name without copying it.
+    /// Returns `false` when the volume has no hard links.
+    pub fn link(&mut self, package: &str, from: &str, to: &str) -> Result<bool, CacheError> {
+        check_name(to)?;
+        let Some(source) = self.get(package, from).cloned() else {
+            return Ok(false);
+        };
+        let entry = Entry {
+            file: to.to_owned(),
+            last_used: now(),
+            ..source.clone()
+        };
+        let target = self.root.join(entry.rel_path());
+        if file_len(&target).is_none()
+            && fs::hard_link(self.root.join(source.rel_path()), &target).is_err()
+        {
+            return Ok(false);
+        }
+        self.entries
+            .retain(|e| !(e.package == package && e.file == to));
+        self.entries.push(entry);
+        self.save()?;
+        Ok(true)
+    }
+
+    /// Whether `root` holds an index this app wrote, not just a file of
+    /// that name.
+    pub fn is_cache(root: &Path) -> bool {
+        root.join(FILES_DIR).is_dir()
+            && fs::read(root.join(INDEX_FILE))
+                .is_ok_and(|bytes| serde_json::from_slice::<Index>(&bytes).is_ok())
+    }
+
+    /// Bytes of this download that are already on disk.
+    pub fn downloaded(&self, dest: &Path) -> u64 {
+        file_len(&crate::download::part_path(dest)).unwrap_or(0)
+    }
+
     pub fn touch(&mut self, package: &str, file: &str) -> Result<(), CacheError> {
         let time = now();
         if let Some(entry) = self

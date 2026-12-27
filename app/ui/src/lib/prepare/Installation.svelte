@@ -20,8 +20,9 @@
   <p>{m['journey.observe']({ name })}</p>
   <PhotoReader
     onresult={(values: PhotoValues) => {
-      train = values.train ?? '';
-      mu = values.muVersion ?? '';
+      // A photo of one screen rarely shows both; keep what is typed.
+      train = values.train ?? train;
+      mu = values.muVersion ?? mu;
       photo = true;
     }}
   />

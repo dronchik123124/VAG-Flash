@@ -2,7 +2,7 @@ id: mmi3g_toolkit_card
 kind: toolbox
 name:
   en: MMI3G-Toolkit card (dspl1236)
-  uk: Карта MMI3G-Toolkit (dspl1236)
+  uk: Картка MMI3G-Toolkit (dspl1236)
 version: builder
 files:
   - name: MMI3G-Toolkit.zip

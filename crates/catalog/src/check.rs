@@ -199,6 +199,7 @@ impl<'a> Checker<'a> {
         self.unique("procedure", c.procedures.iter().map(|p| p.id.clone()));
         self.unique("note", c.notes.iter().map(|n| n.id.clone()));
         self.unique("known issue", c.known_issues.iter().map(|i| i.id.clone()));
+        self.unique("glossary term", c.glossary.iter().map(|t| t.id.clone()));
 
         for source in &c.sources {
             self.url(&format!("source {}", source.id), &source.url);
@@ -375,6 +376,10 @@ impl<'a> Checker<'a> {
         for package in &c.packages {
             let at = format!("package {}", package.id);
             self.text(&at, "name", &package.name);
+            // The user has to see how old maps are before a 15 GB download.
+            if package.kind == PackageKind::Maps && package.release.is_none() {
+                self.report(&at, "maps need a release date");
+            }
             for source in &package.sources {
                 self.reference(
                     &at,
@@ -556,6 +561,52 @@ impl<'a> Checker<'a> {
             self.text(&at, "cause", &issue.cause);
             self.text(&at, "fix", &issue.fix);
             self.citations(&at, &issue.sources);
+        }
+
+        let mut dated = BTreeSet::new();
+        for release in &c.map_releases {
+            let at = format!("map release {}", release.version);
+            for train in &release.trains {
+                self.train_pattern(&at, train);
+                if !dated.insert((train.to_ascii_uppercase(), &release.version)) {
+                    self.report(&at, format!("is dated twice for {train}"));
+                }
+            }
+            self.citations(&at, &release.sources);
+        }
+        for term in &c.glossary {
+            let at = format!("glossary term {}", term.id);
+            self.text(&at, "term", &term.term);
+            self.text(&at, "text", &term.text);
+            if let Some(id) = &term.guide {
+                self.reference(
+                    &at,
+                    "procedure",
+                    id,
+                    c.procedures.iter().any(|p| &p.id == id),
+                );
+            }
+        }
+
+        let mut skins = BTreeSet::new();
+        for skin in &c.skins {
+            let at = format!("skin {}", skin.id);
+            if !skins.insert(&skin.id) {
+                self.report(&at, "is listed twice".to_owned());
+            }
+            self.text(&at, "name", &skin.name);
+            self.text(&at, "summary", &skin.summary);
+            if let Some(note) = &skin.note {
+                self.text(&at, "note", note);
+            }
+            for train in &skin.trains {
+                self.train_pattern(&at, train);
+            }
+            if skin.state == SkinState::Ready && skin.builds.is_empty() {
+                self.report(&at, "is ready but names no firmware release".to_owned());
+            }
+            self.url(&at, &skin.page);
+            self.citations(&at, &skin.sources);
         }
 
         if let Err(error) = engine::engine_catalog(c) {
@@ -992,6 +1043,12 @@ mod tests {
             expect: vec![],
             identity: vec![],
             logo_pack: None,
+            release: Some(ReleaseInfo {
+                published: Month::parse("2026-06").unwrap(),
+                label: None,
+                data: None,
+                newest: true,
+            }),
             verified: false,
             citations: cite(None),
             checked: date(),
@@ -1092,6 +1149,36 @@ mod tests {
         c.packages[0].version = "activator".into();
         c.sources[0].access = SourceAccess::LinkOnly;
         assert_eq!(messages(&c), Vec::<String>::new());
+    }
+
+    #[test]
+    fn maps_state_how_old_they_are() {
+        let mut c = base();
+        c.packages.push(package(PackageKind::Maps, "2710", None));
+        assert!(messages(&c).is_empty(), "{:?}", messages(&c));
+        c.packages[0].release = None;
+        assert_eq!(messages(&c), ["package pkg: maps need a release date"]);
+    }
+
+    #[test]
+    fn a_map_version_is_dated_once_per_train() {
+        let mut c = base();
+        let release = MapRelease {
+            trains: vec!["MST2_EU_*".into()],
+            version: "2710".into(),
+            published: Month::parse("2026-06").unwrap(),
+            label: None,
+            sources: vec![Citation {
+                source: None,
+                url: "https://example.org".into(),
+            }],
+            checked: date(),
+        };
+        c.map_releases = vec![release.clone(), release];
+        assert_eq!(
+            messages(&c),
+            ["map release 2710: is dated twice for MST2_EU_*"]
+        );
     }
 
     #[test]

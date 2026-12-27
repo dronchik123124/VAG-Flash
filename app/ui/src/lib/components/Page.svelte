@@ -1,5 +1,8 @@
 <script lang="ts">
+  import { assistant } from '#lib/ai/assistant.svelte.ts';
   import { m } from '#lib/paraglide/messages.js';
+  import MessageSquare from '@lucide/svelte/icons/message-square';
+  import Button from './Button.svelte';
   import type { Snippet } from 'svelte';
 
   interface Props {
@@ -17,9 +20,24 @@
 
 <div class="page">
   <header>
-    <h1>{title}</h1>
-    {#if subtitle}
-      <p>{subtitle}</p>
+    <div>
+      <h1>{title}</h1>
+      {#if subtitle}
+        <p>{subtitle}</p>
+      {/if}
+    </div>
+    {#if !assistant.panel}
+      <div data-print="hide">
+        <Button
+          size="sm"
+          icon={MessageSquare}
+          onclick={() => {
+            assistant.ask();
+          }}
+        >
+          {m['agent.open']()}
+        </Button>
+      </div>
     {/if}
   </header>
   {@render children()}
@@ -34,6 +52,13 @@
   }
 
   header {
+    display: flex;
+    align-items: start;
+    justify-content: space-between;
+    gap: var(--space-4);
+  }
+
+  header > div:first-child {
     display: flex;
     flex-direction: column;
     gap: var(--space-1);

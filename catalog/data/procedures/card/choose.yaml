@@ -1,0 +1,66 @@
+id: card/choose
+title:
+  en: Which card to take and how to check it
+  uk: Яку картку взяти і як її перевірити
+steps:
+  - id: separate
+    type: warning
+    text:
+      en: Take a separate card. The original navigation card from the car stays untouched, unless the plan says that it is the one to update.
+      uk: Візьміть окрему картку. Оригінальну картку навігації з машини не чіпайте, хіба що план прямо каже оновити саме її.
+    sources:
+      - https://app-connect.volkswagen.com/mapupdates/manuals/Discover_Media_Gen.2_November_2020.pdf
+  - id: kind
+    type: prepare
+    text:
+      en: For MIB2 take a full-size SD card from a known brand. A microSD card in an adapter is a common cause of read errors.
+      uk: Для MIB2 візьміть повнорозмірну SD-картку відомого виробника. MicroSD в адаптері - часта причина помилок читання.
+    sources:
+      - https://github.com/Mr-MIBonk/M.I.B._More-Incredible-Bash/wiki/Prepare-M.I.B-SD-card-&-install-M.I.B
+      - https://github.com/harman-f/MHI2_MIB2_AIO_FW_Update_Template/wiki/Trouble-shooting
+    when:
+      families: [mib2_high, mib25_high, mib2_standard]
+  - id: kind_mmi3g
+    type: prepare
+    text:
+      en: Take an SDHC card of 32 GB or less. MMI 3G and 3G+ do not read larger ones.
+      uk: Візьміть SDHC-картку на 32 ГБ або менше. Більших MMI 3G і 3G+ не читають.
+    sources:
+      - https://github.com/dspl1236/MMI3G-Toolkit
+    when:
+      families: [audi_mmi3g_high, audi_mmi3g_plus, audi_mmi3g_basic]
+  - id: size
+    type: prepare
+    text:
+      en: The needed size is shown in the plan, before anything is downloaded. Maps take the most.
+      uk: Потрібний розмір показано в плані ще до завантаження. Найбільше місця займають карти.
+    sources:
+      - https://github.com/LateAlways/mibwiki-mirror/blob/main/docs/General%20information/Bench%20Setup%20%26%20Tools/SD%20card%20testing/index.md
+  - id: check
+    type: check
+    text:
+      en: Test a new or unknown card first. In VAG Flash open Drives and choose the check of real capacity. It fills the card, reads it back and erases everything on it.
+      uk: Нову або незнайому картку спершу перевірте. У VAG Flash відкрийте «Накопичувачі» і виберіть перевірку реальної місткості. Вона заповнює картку, читає її назад і стирає все, що на ній було.
+    detail:
+      en: Fake cards report more space than they have. Part of the files is lost without a warning, and an update from such a card can disable the unit.
+      uk: Підроблені картки показують більший обсяг, ніж мають. Частина файлів губиться без попередження, а оновлення з такої картки може вивести магнітолу з ладу.
+    sources:
+      - https://github.com/LateAlways/mibwiki-mirror/blob/main/docs/General%20information/Bench%20Setup%20%26%20Tools/SD%20card%20testing/index.md
+  - id: lock
+    type: check
+    text:
+      en: Slide the lock switch on the side of the card to the open position, otherwise neither the computer nor the toolbox can write to it.
+      uk: Посуньте перемикач збоку картки в положення «відкрито», інакше ні комп'ютер, ні тулбокс не зможуть на неї писати.
+    sources:
+      - https://github.com/Mr-MIBonk/M.I.B._More-Incredible-Bash/wiki/Prepare-M.I.B-SD-card-&-install-M.I.B
+  - id: spare
+    type: prepare
+    text:
+      en: Before a firmware update keep a second good card at hand. New cards can be faulty too, and the unit waits in update mode until it gets the files.
+      uk: Перед оновленням прошивки тримайте напоготові ще одну справну картку. Навіть нова може бути бракованою, а магнітола чекатиме на файли в режимі оновлення.
+    sources:
+      - https://github.com/LateAlways/mibwiki-mirror/blob/main/docs/MHI2%20MHI2Q%20Harman%20Aisin/Recovery/Conversion%20%26%20Cross-flashing/FW%20Update%20-%20SWDL/SWDLClient%20-%20Error%20Code%20tables/index.md
+sources:
+  - source: mibwiki_mirror
+    url: https://github.com/LateAlways/mibwiki-mirror/blob/main/docs/General%20information/Bench%20Setup%20%26%20Tools/SD%20card%20testing/index.md
+checked: 2026-12-27

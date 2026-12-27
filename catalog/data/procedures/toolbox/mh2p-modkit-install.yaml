@@ -16,7 +16,7 @@ steps:
     type: prepare
     text:
       en: On an SD card, make sure the lock slider is in the unlocked position.
-      uk: На SD-карті переконайтеся, що повзунок захисту від запису в положенні "розблоковано".
+      uk: На SD-картці переконайтеся, що повзунок захисту від запису в положенні "розблоковано".
     sources:
       - https://lawpaul.github.io/MH2p_SD_ModKit_Site/
   - id: start
@@ -46,7 +46,7 @@ if_it_fails:
       type: decision
       text:
         en: '"update not supported" or no reaction means the card format or the folder layout is wrong. Prepare it again with VAG Flash.'
-        uk: '"update not supported" або відсутність реакції означає неправильний формат карти чи структуру папок. Підготуйте її ще раз через VAG Flash.'
+        uk: '"update not supported" або відсутність реакції означає неправильний формат картки чи структуру папок. Підготуйте її ще раз через VAG Flash.'
       sources:
         - https://lawpaul.github.io/MH2p_SD_ModKit_Site/
     - id: bem_level
@@ -60,14 +60,14 @@ if_it_fails:
       type: decision
       text:
         en: An error number part way through usually means a faulty card. Prepare another card and try again.
-        uk: Номер помилки посеред оновлення зазвичай означає несправну карту. Підготуйте іншу карту й спробуйте ще раз.
+        uk: Номер помилки посеред оновлення зазвичай означає несправну картку. Підготуйте іншу картку й спробуйте ще раз.
       sources:
         - https://lawpaul.github.io/MH2p_SD_ModKit_Site/
     - id: failsafe
       type: decision
       text:
         en: After the ModKit has run once, a card with failsafe.sh at its root is run early at start-up, which can undo a mistake and leave a boot loop. Ask in the ModKit community before you write one.
-        uk: Після першого запуску ModKit карта з failsafe.sh у корені виконується на початку завантаження, що дає змогу виправити помилку й вийти з циклу перезавантажень. Перш ніж писати такий скрипт, запитайте в спільноті ModKit.
+        uk: Після першого запуску ModKit картка з failsafe.sh у корені виконується на початку завантаження, що дає змогу виправити помилку й вийти з циклу перезавантажень. Перш ніж писати такий скрипт, запитайте в спільноті ModKit.
       sources:
         - https://github.com/LawPaul/MH2p_SD_ModKit/blob/main/README.md
 after_update:
@@ -76,14 +76,14 @@ after_update:
       type: check
       text:
         en: Put the card into the computer and look in the Logs folder; each mod writes its own log there.
-        uk: Вставте карту в комп'ютер і подивіться папку Logs; кожен мод записує туди свій журнал.
+        uk: Вставте картку в комп'ютер і подивіться папку Logs; кожен мод записує туди свій журнал.
       sources:
         - https://lawpaul.github.io/MH2p_SD_ModKit_Site/
     - id: uninstall
       type: decision
       text:
         en: To remove a mod later, build a card with the same mod and an empty uninstall.txt in its folder under Mods.
-        uk: Щоб пізніше видалити мод, зберіть карту з тим самим модом і порожнім uninstall.txt у його папці в Mods.
+        uk: Щоб пізніше видалити мод, зберіть картку з тим самим модом і порожнім uninstall.txt у його папці в Mods.
       sources:
         - https://lawpaul.github.io/MH2p_SD_ModKit_Site/
         - https://github.com/LawPaul/MH2p_SD_ModKit/blob/main/README.md

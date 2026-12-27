@@ -1,0 +1,290 @@
+# Skins found on MIB Vault and GitHub. Metadata only: the app shows them and links to the page.
+# Archives were not opened, so what they contain is what the page or the file name says.
+# Two pairs on MIB Vault are the same file under two names (equal SHA-256) and are listed once.
+# The startup logos in the same gallery are for RNS 510, not MIB2.
+- id: delphi_skins
+  name:
+    en: "Delphi skins"
+    uk: "Скіни для Delphi"
+  summary:
+    en: "A set of menu looks for the Delphi version of MIB2 Standard. The only skin archive for Delphi units on MIB Vault; the page has no pictures or description."
+    uk: "Набір оформлень меню для MIB2 Standard виробництва Delphi. Це єдиний архів скінів для Delphi на MIB Vault; картинок і опису на сторінці немає."
+  state: unclear
+  trains: ["MST2_*D"]
+  page: "https://mibvault.com/files/MST2%20-%20DELPHI"
+  file: "DelphiSkins.zip"
+  size: "825 MB"
+  sha256: "9f49415b64d80916bc932c97168ab7e1245e68262135b5de243531047dfbec6e"
+  note:
+    en: "The page names neither the firmware release nor a way to install it. Files from another release can leave the unit on the boot logo."
+    uk: "На сторінці не вказано ні версії прошивки, ні способу встановлення. Файли від іншої версії можуть залишити магнітолу на заставці."
+  sources:
+    - url: "https://mibvault.com/files/MST2%20-%20DELPHI"
+    - url: "https://mibvault.com/gallery"
+  checked: "2026-12-26"
+- id: seat_multicolor_large
+  name:
+    en: "SEAT multi-colour skin, full archive"
+    uk: "Різнокольоровий скін SEAT, повний архів"
+  summary:
+    en: "Eight accent colours for the SEAT menus: red, green, sunflower, purple, blue, yellow, apple green and sky blue. The layout stays as it is."
+    uk: "Вісім кольорів акценту для меню SEAT: червоний, зелений, соняшниковий, фіолетовий, синій, жовтий, яблучно-зелений і небесно-блакитний. Розташування меню не змінюється."
+  state: unclear
+  trains: ["MST2_*_SE_ZR_*"]
+  builds: ["P0515T"]
+  page: "https://mibvault.com/files/MST2%20-TechniSat%20Preh/Skins"
+  file: "MST2_EU_SE_ZR_P0515T multi-color-skin.7z"
+  size: "284 MB"
+  sha256: "07b92fb17251aa3dc8f74bee5d11c97d2c33a37972854f8ed0d1d8580ff41bcc"
+  note:
+    en: "Made from release P0515T. The page has 21 pictures from a real unit but does not say how to load the files."
+    uk: "Зроблено з версії P0515T. На сторінці є 21 фото з реальної магнітоли, але не сказано, як встановити файли."
+  sources:
+    - url: "https://mibvault.com/files/MST2%20-TechniSat%20Preh/Skins"
+    - url: "https://mibvault.com/gallery"
+  checked: "2026-12-26"
+- id: seat_multicolor_small
+  name:
+    en: "SEAT multi-colour skin, with pictures"
+    uk: "Різнокольоровий скін SEAT, з фото"
+  summary:
+    en: "Eight accent colours for the SEAT menus: red, green, sunflower, purple, blue, yellow, apple green and sky blue. The layout stays as it is."
+    uk: "Вісім кольорів акценту для меню SEAT: червоний, зелений, соняшниковий, фіолетовий, синій, жовтий, яблучно-зелений і небесно-блакитний. Розташування меню не змінюється."
+  state: unclear
+  trains: ["MST2_*_SE_ZR_*"]
+  builds: ["P0515T"]
+  page: "https://mibvault.com/files/MST2%20-TechniSat%20Preh/Skins/MST2_EU_SE_ZR_P0515T%20multi-color-skin"
+  file: "MST2_EU_SE_ZR_P0515T multi-color-skin.7z"
+  size: "108 MB"
+  sha256: "eeb06219fffe96415c80c01c68bee66684b60165ed217e183a3cf242b48e41d4"
+  note:
+    en: "Made from release P0515T. The page has 21 pictures from a real unit but does not say how to load the files."
+    uk: "Зроблено з версії P0515T. На сторінці є 21 фото з реальної магнітоли, але не сказано, як встановити файли."
+  sources:
+    - url: "https://mibvault.com/files/MST2%20-TechniSat%20Preh/Skins/MST2_EU_SE_ZR_P0515T%20multi-color-skin"
+    - url: "https://mibvault.com/gallery"
+  checked: "2026-12-26"
+- id: vw_pq_audi
+  name:
+    en: "Audi look for Volkswagen PQ"
+    uk: "Оформлення Audi для Volkswagen PQ"
+  summary:
+    en: "Audi-style menus for the one-piece TechniSat unit in PQ cars."
+    uk: "Меню в стилі Audi для суцільної магнітоли TechniSat в авто на платформі PQ."
+  state: unclear
+  trains: ["MST2_*_VW_PQ_*"]
+  builds: ["P0478T"]
+  page: "https://mibvault.com/files/MST2%20-TechniSat%20Preh/Skins"
+  file: "MST2_EU_VW_PQ_P0478T - Audi Skins.zip"
+  size: "415 MB"
+  sha256: "7d26b21b70bf2ccee8826d20b8d306239a26aa67ca030d849a5a5477bbd4d53d"
+  note:
+    en: "The archive page marks these files as able to disable the unit and names firmware 04xx only. It does not say how to load them."
+    uk: "На сторінці архіву вказано, що ці файли можуть вивести магнітолу з ладу і що вони лише для прошивок 04xx. Як їх встановити, там не сказано."
+  sources:
+    - url: "https://mibvault.com/files/MST2%20-TechniSat%20Preh/Skins"
+    - url: "https://mibvault.com/gallery"
+  checked: "2026-12-26"
+- id: vw_pq_audi_eight
+  name:
+    en: "Audi look, eight skins"
+    uk: "Оформлення Audi, вісім скінів"
+  summary:
+    en: "Eight Audi-style looks in one archive for the TechniSat unit in PQ cars."
+    uk: "Вісім оформлень у стилі Audi в одному архіві для магнітоли TechniSat в авто на платформі PQ."
+  state: unclear
+  trains: ["MST2_*_VW_PQ_*"]
+  builds: ["P0478T"]
+  page: "https://mibvault.com/files/MST2%20-TechniSat%20Preh/Skins"
+  file: "MST2_EU_VW_PQ_P0478T_audi_8skins.zip"
+  size: "409 MB"
+  sha256: "57617cd189572ccf00096018ed4d2ee371282331e14b40f17a2b359be74e2269"
+  note:
+    en: "The archive page marks these files as able to disable the unit and names firmware 04xx only. It does not say how to load them."
+    uk: "На сторінці архіву вказано, що ці файли можуть вивести магнітолу з ладу і що вони лише для прошивок 04xx. Як їх встановити, там не сказано."
+  sources:
+    - url: "https://mibvault.com/files/MST2%20-TechniSat%20Preh/Skins"
+    - url: "https://mibvault.com/gallery"
+  checked: "2026-12-26"
+- id: pq_alpine
+  name:
+    en: "Alpine look for PQ"
+    uk: "Оформлення Alpine для PQ"
+  summary:
+    en: "Menus in the style of Alpine head units."
+    uk: "Меню в стилі магнітол Alpine."
+  state: unclear
+  trains: ["MST2_*_PQ_*"]
+  page: "https://mibvault.com/files/MST2%20-TechniSat%20Preh/Skins/AlpineSkins"
+  file: "PQ_AlpineSkins_WithCP.7z"
+  size: "359 MB"
+  sha256: "4c14602c83a58fcf538fe94a37dca7efa3a81d0c3846e63374db84122aec7635"
+  note:
+    en: "The archive page marks these files as able to disable the unit and names firmware 04xx only. It does not say how to load them."
+    uk: "На сторінці архіву вказано, що ці файли можуть вивести магнітолу з ладу і що вони лише для прошивок 04xx. Як їх встановити, там не сказано."
+  sources:
+    - url: "https://mibvault.com/files/MST2%20-TechniSat%20Preh/Skins/AlpineSkins"
+    - url: "https://mibvault.com/gallery"
+  checked: "2026-12-26"
+- id: zr_alpine
+  name:
+    en: "Alpine look for ZR (MQB)"
+    uk: "Оформлення Alpine для ZR (MQB)"
+  summary:
+    en: "Menus in the style of Alpine head units."
+    uk: "Меню в стилі магнітол Alpine."
+  state: unclear
+  trains: ["MST2_*_ZR_*"]
+  page: "https://mibvault.com/files/MST2%20-TechniSat%20Preh/Skins/AlpineSkins"
+  file: "ZR_AplineSkins_WithCP.7z"
+  size: "359 MB"
+  sha256: "232a093d31eb9740fa8247576908e45d875b3697cec02941895e61d6ba2b5dd6"
+  note:
+    en: "The archive page marks these files as able to disable the unit and names firmware 04xx only. It does not say how to load them."
+    uk: "На сторінці архіву вказано, що ці файли можуть вивести магнітолу з ладу і що вони лише для прошивок 04xx. Як їх встановити, там не сказано."
+  sources:
+    - url: "https://mibvault.com/files/MST2%20-TechniSat%20Preh/Skins/AlpineSkins"
+    - url: "https://mibvault.com/gallery"
+  checked: "2026-12-26"
+- id: vw_pq_gold
+  name:
+    en: "Gold look for Volkswagen PQ"
+    uk: "Золоте оформлення для Volkswagen PQ"
+  summary:
+    en: "Gold accents in the menus."
+    uk: "Золоті акценти в меню."
+  state: patched
+  trains: ["MST2_*_VW_PQ_*"]
+  builds: ["P0478T"]
+  page: "https://mibvault.com/gallery"
+  note:
+    en: "The archive also carries patches that remove component protection or change activation codes. VAG Flash does not offer it."
+    uk: "В архіві є ще й патчі, які знімають захист компонентів або змінюють коди активації. VAG Flash його не пропонує."
+  sources:
+    - url: "https://mibvault.com/files/MST2%20-TechniSat%20Preh/Skins"
+  checked: "2026-12-26"
+- id: vw_pq_six
+  name:
+    en: "Six skins for Volkswagen PQ"
+    uk: "Шість скінів для Volkswagen PQ"
+  summary:
+    en: "Six looks and the car menu in one archive."
+    uk: "Шість оформлень і меню авто в одному архіві."
+  state: patched
+  trains: ["MST2_*_VW_PQ_*"]
+  builds: ["P0480T"]
+  page: "https://mibvault.com/gallery"
+  note:
+    en: "The archive also carries patches that remove component protection or change activation codes. VAG Flash does not offer it."
+    uk: "В архіві є ще й патчі, які знімають захист компонентів або змінюють коди активації. VAG Flash його не пропонує."
+  sources:
+    - url: "https://mibvault.com/files/MST2%20-TechniSat%20Preh/Skins"
+  checked: "2026-12-26"
+- id: vw_pq_alpine_seat_skoda
+  name:
+    en: "Alpine, SEAT and Skoda looks for Volkswagen PQ"
+    uk: "Оформлення Alpine, SEAT і Skoda для Volkswagen PQ"
+  summary:
+    en: "Looks of three other brands in one archive."
+    uk: "Оформлення трьох інших марок в одному архіві."
+  state: patched
+  trains: ["MST2_*_VW_PQ_*"]
+  builds: ["P0478T"]
+  page: "https://mibvault.com/gallery"
+  note:
+    en: "The archive also carries patches that remove component protection or change activation codes. VAG Flash does not offer it."
+    uk: "В архіві є ще й патчі, які знімають захист компонентів або змінюють коди активації. VAG Flash його не пропонує."
+  sources:
+    - url: "https://mibvault.com/files/MST2%20-TechniSat%20Preh/Firmware/VW_PQ/EU"
+  checked: "2026-12-26"
+- id: vw_pq_multicolor_dump
+  name:
+    en: "Multi-colour car menu, copy of a unit"
+    uk: "Різнокольорове меню авто, копія магнітоли"
+  summary:
+    en: "Everything copied from a unit that has a multi-colour skin."
+    uk: "Повна копія даних магнітоли, на якій стоїть різнокольоровий скін."
+  state: dump
+  trains: ["MST2_*_VW_PQ_*"]
+  builds: ["P0478T"]
+  page: "https://mibvault.com/files/MST2%20-TechniSat%20Preh/Skins"
+  file: "MST2_EU_VW_PQ_P0478T_CM_Milti color_Car_dump.rar"
+  size: "1.4 GB"
+  sha256: "dab8dcaf6f517680bd21e4fdbf2337ba954cdb37a763ef2ac596c936a8e9d309"
+  note:
+    en: "A copy of someone's unit. It can hold their data and serial numbers and cannot be loaded as a skin."
+    uk: "Це копія чужої магнітоли. У ній можуть бути дані й серійні номери власника, встановити її як скін не можна."
+  sources:
+    - url: "https://mibvault.com/files/MST2%20-TechniSat%20Preh/Skins"
+  checked: "2026-12-26"
+- id: mhi2_jp_vw_dump
+  name:
+    en: "Japanese Volkswagen menus, raw files"
+    uk: "Меню японського Volkswagen, необроблені файли"
+  summary:
+    en: "Menu files copied from a Japanese Discover Pro."
+    uk: "Файли меню, скопійовані з японського Discover Pro."
+  state: dump
+  trains: ["MHI2_*_VW*"]
+  builds: ["P1101"]
+  page: "https://mibvault.com/files/MHI2%20-%20HARMAN/Skin"
+  file: "MHI2_JP_VW48x_P1101.7z"
+  size: "135 MB"
+  sha256: "61a0e19f03f9212008ff7ec241c4a0d8f5689d0343e8d68fb320e89d2f8f1011"
+  note:
+    en: "The page itself says it is not a ready skin."
+    uk: "На самій сторінці сказано, що це не готовий скін."
+  sources:
+    - url: "https://mibvault.com/files/MHI2%20-%20HARMAN/Skin"
+  checked: "2026-12-26"
+- id: seat_leon_cupra_mystery_blue
+  name:
+    en: "SEAT Leon ST Cupra in Mystery Blue"
+    uk: "SEAT Leon ST Cupra, колір Mystery Blue"
+  summary:
+    en: "Replaces the pictures of the car in the menus with a Leon ST Cupra in this colour. The layout stays as it is."
+    uk: "Замінює зображення авто в меню на Leon ST Cupra цього кольору. Розташування меню не змінюється."
+  state: ready
+  trains: ["MHI2_*_SEG11_*"]
+  builds: ["P4708", "P4709"]
+  page: "https://github.com/jilleb/mib2-toolbox/wiki/Carskin%3A-Mystery-Blue-ST-Cupra-%5BSeat%5D"
+  note:
+    en: "The ready file is for MU1409 and MU1447. It needs the MIB2 High Toolbox on the unit; save your own skin first."
+    uk: "Готовий файл підходить для MU1409 і MU1447. На магнітолі має бути MIB2 High Toolbox; спершу збережіть свій скін."
+  sources:
+    - url: "https://github.com/jilleb/mib2-toolbox/wiki/Carskin%3A-Mystery-Blue-ST-Cupra-%5BSeat%5D"
+  checked: "2026-12-26"
+- id: seat_leon_cupra_silver
+  name:
+    en: "SEAT Leon ST Cupra in Silver"
+    uk: "SEAT Leon ST Cupra, колір Silver"
+  summary:
+    en: "Replaces the pictures of the car in the menus with a Leon ST Cupra in this colour. The layout stays as it is."
+    uk: "Замінює зображення авто в меню на Leon ST Cupra цього кольору. Розташування меню не змінюється."
+  state: ready
+  trains: ["MHI2_*_SEG11_*"]
+  builds: ["P4708", "P4709"]
+  page: "https://github.com/jilleb/mib2-toolbox/wiki/Carskin%3A-Silver-ST-Cupra-%5BSeat%5D"
+  note:
+    en: "The ready file is for MU1409 and MU1447. It needs the MIB2 High Toolbox on the unit; save your own skin first."
+    uk: "Готовий файл підходить для MU1409 і MU1447. На магнітолі має бути MIB2 High Toolbox; спершу збережіть свій скін."
+  sources:
+    - url: "https://github.com/jilleb/mib2-toolbox/wiki/Carskin%3A-Silver-ST-Cupra-%5BSeat%5D"
+  checked: "2026-12-26"
+- id: std2_customization
+  name:
+    en: "Parts for your own TechniSat skin"
+    uk: "Заготовки для власного скіна TechniSat"
+  summary:
+    en: "Replacement icons, white menu tiles, offroad dials and clock faces to put into the skin of your own unit."
+    uk: "Значки, білі плитки меню, шкали для офроуд-екрана й циферблати, які вставляють у скін власної магнітоли."
+  state: unclear
+  trains: ["MST2_EU_VW_ZR_*"]
+  builds: ["P0245T", "P0480T"]
+  page: "https://github.com/mrfixpl/mib-std2-skins-customization"
+  note:
+    en: "The author marks the project as not ready. Pictures only: you build the skin file yourself."
+    uk: "Автор позначив проєкт як незавершений. Тут лише картинки: файл скіна треба зібрати самому."
+  sources:
+    - url: "https://github.com/mrfixpl/mib-std2-skins-customization"
+  checked: "2026-12-26"

@@ -41,6 +41,22 @@ describe('AiSection', () => {
     expect(screen.getByText('No key saved.')).toBeTruthy();
   });
 
+  it('does not claim that no key is saved before the answer', async () => {
+    const props = {
+      test: 'idle' as const,
+      testError: null,
+      onsave: vi.fn(() => Promise.resolve(true)),
+      onremove: vi.fn(),
+      ontest: vi.fn(),
+      onmodel: vi.fn()
+    };
+    const { rerender } = render(AiSection, { status: null, ...props });
+    expect(screen.queryByText('No key saved.')).toBeNull();
+    expect(screen.getByText(/Checking for a saved key/)).toBeTruthy();
+    await rerender({ status: null, failed: true, ...props });
+    expect(screen.getByText('The saved key could not be checked.')).toBeTruthy();
+  });
+
   it('shows the saved state without any part of the key', () => {
     setup({ has_key: true });
     expect(screen.getByText('A key is saved in the system keychain.')).toBeTruthy();

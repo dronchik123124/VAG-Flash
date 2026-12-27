@@ -30,6 +30,13 @@ class GarageState {
     }
   }
 
+  /** Puts a damaged garage file aside and starts empty; returns where it went. */
+  async startOver(): Promise<string> {
+    const path = unwrap(await commands.garageStartOver());
+    await this.load();
+    return path;
+  }
+
   async get(id: string): Promise<Car> {
     return unwrap(await commands.garageGet(id));
   }

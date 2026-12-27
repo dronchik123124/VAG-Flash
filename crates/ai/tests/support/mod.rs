@@ -233,3 +233,52 @@ pub fn sse_reply(text: &str, stop_reason: &str) -> String {
     event("message_stop", serde_json::json!({"type":"message_stop"}));
     out
 }
+
+/// SSE text for a reply that says `text` and then calls tools, given as
+/// `(id, name, arguments as JSON)`.
+pub fn sse_tools(text: &str, calls: &[(&str, &str, &str)]) -> String {
+    let mut out = String::new();
+    let mut event = |name: &str, data: serde_json::Value| {
+        out.push_str(&format!("event: {name}\ndata: {data}\n\n"));
+    };
+    event(
+        "message_start",
+        serde_json::json!({"type":"message_start","message":{"id":"msg_1","model":"claude-haiku-5-5","usage":{"input_tokens":40,"output_tokens":1}}}),
+    );
+    event(
+        "content_block_start",
+        serde_json::json!({"type":"content_block_start","index":0,"content_block":{"type":"text","text":""}}),
+    );
+    event(
+        "content_block_delta",
+        serde_json::json!({"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":text}}),
+    );
+    event(
+        "content_block_stop",
+        serde_json::json!({"type":"content_block_stop","index":0}),
+    );
+    for (i, (id, name, input)) in calls.iter().enumerate() {
+        let index = i + 1;
+        event(
+            "content_block_start",
+            serde_json::json!({"type":"content_block_start","index":index,"content_block":{"type":"tool_use","id":id,"name":name,"input":{}}}),
+        );
+        let (a, b) = input.split_at(input.len() / 2);
+        for part in [a, b] {
+            event(
+                "content_block_delta",
+                serde_json::json!({"type":"content_block_delta","index":index,"delta":{"type":"input_json_delta","partial_json":part}}),
+            );
+        }
+        event(
+            "content_block_stop",
+            serde_json::json!({"type":"content_block_stop","index":index}),
+        );
+    }
+    event(
+        "message_delta",
+        serde_json::json!({"type":"message_delta","delta":{"stop_reason":"tool_use"},"usage":{"output_tokens":25}}),
+    );
+    event("message_stop", serde_json::json!({"type":"message_stop"}));
+    out
+}

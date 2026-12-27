@@ -56,6 +56,17 @@ impl TreePlan {
         self.total_bytes
     }
 
+    /// Room the tree takes with this cluster size, a cluster per directory.
+    pub fn bytes_in_clusters(&self, cluster: u64) -> u64 {
+        self.entries
+            .iter()
+            .map(|entry| match entry {
+                PlannedEntry::File { size, .. } => size.next_multiple_of(cluster),
+                PlannedEntry::Dir { .. } => cluster,
+            })
+            .sum()
+    }
+
     pub(crate) fn entries(&self) -> &[PlannedEntry] {
         &self.entries
     }

@@ -8,17 +8,20 @@ import * as __TAURI_EVENT from "@tauri-apps/api/event";
 /** Commands */
 export const commands = {
 	checkUpdate: (options?: InvokeOptions) => typedError<string | null, CommandError>(__TAURI_INVOKE("check_update", undefined, options)),
-	installUpdate: (version: string, options?: InvokeOptions) => typedError<null, CommandError>(__TAURI_INVOKE("install_update", { version }, options)),
+	installUpdate: (version: string, onProgress: Channel<UpdateProgress_Deserialize>, options?: InvokeOptions) => typedError<null, CommandError>(__TAURI_INVOKE("install_update", { version, onProgress }, options)),
 	getTheme: (options?: InvokeOptions) => __TAURI_INVOKE<Theme>("get_theme", undefined, options),
 	setTheme: (theme: Theme, options?: InvokeOptions) => typedError<null, CommandError>(__TAURI_INVOKE("set_theme", { theme }, options)),
 	getLocale: (options?: InvokeOptions) => __TAURI_INVOKE<Locale>("get_locale", undefined, options),
 	setLocale: (locale: Locale, options?: InvokeOptions) => typedError<null, CommandError>(__TAURI_INVOKE("set_locale", { locale }, options)),
 	getExpertMode: (options?: InvokeOptions) => __TAURI_INVOKE<boolean>("get_expert_mode", undefined, options),
 	setExpertMode: (enabled: boolean, options?: InvokeOptions) => typedError<null, CommandError>(__TAURI_INVOKE("set_expert_mode", { enabled }, options)),
-	catalogInfo: (options?: InvokeOptions) => __TAURI_INVOKE<CatalogInfo | null>("catalog_info", undefined, options),
+	catalogInfo: (options?: InvokeOptions) => __TAURI_INVOKE<CatalogInfo_Serialize | null>("catalog_info", undefined, options),
+	/**  Looks for a newer catalog now instead of at the next daily check. */
+	catalogCheck: (options?: InvokeOptions) => __TAURI_INVOKE<CatalogInfo_Serialize | null>("catalog_check", undefined, options),
 	catalogFamilies: (options?: InvokeOptions) => __TAURI_INVOKE<Family_Serialize[]>("catalog_families", undefined, options),
 	catalogGuides: (options?: InvokeOptions) => __TAURI_INVOKE<Procedure_Serialize[]>("catalog_guides", undefined, options),
 	catalogGuideQr: (procedure: string, locale: Locale, options?: InvokeOptions) => __TAURI_INVOKE<GuideQr | null>("catalog_guide_qr", { procedure, locale }, options),
+	catalogSkins: (train: string | null, options?: InvokeOptions) => __TAURI_INVOKE<SkinView_Serialize[]>("catalog_skins", { train }, options),
 	/**  The brand's "find the train" procedure, or the generic one. */
 	findTrainProcedure: (brand: Brand | null, options?: InvokeOptions) => __TAURI_INVOKE<Procedure_Serialize | null>("find_train_procedure", { brand }, options),
 	trainFirmwareStatus: (train: string, mu: string | null, brand: Brand | null, options?: InvokeOptions) => __TAURI_INVOKE<FirmwareView_Serialize>("train_firmware_status", { train, mu, brand }, options),
@@ -30,18 +33,20 @@ export const commands = {
 	checkHardwarePartNumber: (input: string, options?: InvokeOptions) => typedError<string, CommandError>(__TAURI_INVOKE("check_hardware_part_number", { input }, options)),
 	garageList: (options?: InvokeOptions) => typedError<Car_Serialize[], CommandError>(__TAURI_INVOKE("garage_list", undefined, options)),
 	garageGet: (id: string, options?: InvokeOptions) => typedError<Car_Serialize, CommandError>(__TAURI_INVOKE("garage_get", { id }, options)),
+	/**  For a damaged garage file: returns where the old one was put. */
+	garageStartOver: (options?: InvokeOptions) => typedError<string, CommandError>(__TAURI_INVOKE("garage_start_over", undefined, options)),
 	garageCreate: (car: CarInput_Deserialize, options?: InvokeOptions) => typedError<Car_Serialize, CommandError>(__TAURI_INVOKE("garage_create", { car }, options)),
 	garageUpdate: (id: string, car: CarInput_Deserialize, options?: InvokeOptions) => typedError<Car_Serialize, CommandError>(__TAURI_INVOKE("garage_update", { id, car }, options)),
 	garageDelete: (id: string, options?: InvokeOptions) => typedError<null, CommandError>(__TAURI_INVOKE("garage_delete", { id }, options)),
 	drivesList: (options?: InvokeOptions) => typedError<DriveView_Serialize[], CommandError>(__TAURI_INVOKE("drives_list", undefined, options)),
 	driveBackups: (options?: InvokeOptions) => typedError<BackupView_Serialize[], CommandError>(__TAURI_INVOKE("drive_backups", undefined, options)),
 	/**  Erases the drive and formats it as one FAT32 volume with no files. */
-	driveFormat: (drive: ConfirmedDrive, request: FormatRequest, onProgress: Channel<JobProgress>, options?: InvokeOptions) => typedError<JobResult, CommandError>(__TAURI_INVOKE("drive_format", { drive, request, onProgress }, options)),
+	driveFormat: (drive: ConfirmedDrive_Deserialize, request: FormatRequest, onProgress: Channel<JobProgress>, options?: InvokeOptions) => typedError<JobResult, CommandError>(__TAURI_INVOKE("drive_format", { drive, request, onProgress }, options)),
 	/**
 	 *  Copies the unit backup on the drive to `<app data>/backups`. A later
 	 *  format of the same drive in this session uses the copy.
 	 */
-	driveSaveBackup: (drive: ConfirmedDrive, carId: string | null, onProgress: Channel<JobProgress>, options?: InvokeOptions) => typedError<BackupView_Serialize, CommandError>(__TAURI_INVOKE("drive_save_backup", { drive, carId, onProgress }, options)),
+	driveSaveBackup: (drive: ConfirmedDrive_Deserialize, carId: string | null, onProgress: Channel<JobProgress>, options?: InvokeOptions) => typedError<BackupView_Serialize, CommandError>(__TAURI_INVOKE("drive_save_backup", { drive, carId, onProgress }, options)),
 	cacheInfo: (options?: InvokeOptions) => typedError<CacheInfo_Serialize, CommandError>(__TAURI_INVOKE("cache_info", undefined, options)),
 	/**
 	 *  Opens a folder picker; `None` when the user cancels. Files already in the
@@ -84,9 +89,9 @@ export const commands = {
 	 *  The recipe for a car and goals, for the Recipe step. Nothing is saved
 	 *  and nothing is downloaded.
 	 */
-	preparePlan: (carId: string, goals: Goal[], mapId: string | null, options?: InvokeOptions) => typedError<RecipeView_Serialize, CommandError>(__TAURI_INVOKE("prepare_plan", { carId, goals, mapId }, options)),
+	preparePlan: (carId: string, goals: Goal[], picks: string[], options?: InvokeOptions) => typedError<RecipeView_Serialize, CommandError>(__TAURI_INVOKE("prepare_plan", { carId, goals, picks }, options)),
 	/**  Creates the job when the user presses Start. */
-	prepareStart: (carId: string, goals: Goal[], mapId: string | null, seen: RecipeView_Deserialize, options?: InvokeOptions) => typedError<JobView_Serialize, CommandError>(__TAURI_INVOKE("prepare_start", { carId, goals, mapId, seen }, options)),
+	prepareStart: (carId: string, goals: Goal[], picks: string[], seen: RecipeView_Deserialize, options?: InvokeOptions) => typedError<JobView_Serialize, CommandError>(__TAURI_INVOKE("prepare_start", { carId, goals, picks, seen }, options)),
 	prepareGet: (jobId: string, options?: InvokeOptions) => typedError<JobView_Serialize, CommandError>(__TAURI_INVOKE("prepare_get", { jobId }, options)),
 	/**  Jobs newest first; all of them, or one car's history. */
 	prepareList: (carId: string | null, options?: InvokeOptions) => typedError<JobView_Serialize[], CommandError>(__TAURI_INVOKE("prepare_list", { carId }, options)),
@@ -106,12 +111,12 @@ export const commands = {
 	 *  Reads the label and size of the volume on a drive that will be cleaned,
 	 *  for the user to confirm.
 	 */
-	prepareReadIdentity: (drive: ConfirmedDrive, onProgress: Channel<JobProgress>, options?: InvokeOptions) => typedError<IdentityView, CommandError>(__TAURI_INVOKE("prepare_read_identity", { drive, onProgress }, options)),
+	prepareReadIdentity: (drive: ConfirmedDrive_Deserialize, onProgress: Channel<JobProgress>, options?: InvokeOptions) => typedError<IdentityView, CommandError>(__TAURI_INVOKE("prepare_read_identity", { drive, onProgress }, options)),
 	/**
 	 *  Builds the drive's files, then formats or cleans the drive, writes and
 	 *  verifies them through the privileged writer.
 	 */
-	prepareWriteDrive: (jobId: string, index: number, drive: ConfirmedDrive, request: WriteRequest_Deserialize, onStage: Channel<StageProgress>, onProgress: Channel<JobProgress>, options?: InvokeOptions) => typedError<WriteResult_Serialize, CommandError>(__TAURI_INVOKE("prepare_write_drive", { jobId, index, drive, request, onStage, onProgress }, options)),
+	prepareWriteDrive: (jobId: string, index: number, drive: ConfirmedDrive_Deserialize, request: WriteRequest_Deserialize, onStage: Channel<StageProgress>, onProgress: Channel<JobProgress>, options?: InvokeOptions) => typedError<WriteResult_Serialize, CommandError>(__TAURI_INVOKE("prepare_write_drive", { jobId, index, drive, request, onStage, onProgress }, options)),
 	/**
 	 *  For drives VAG Flash cannot write itself (exFAT): builds the files in a
 	 *  folder and shows it, so the user copies them to a drive they formatted.
@@ -145,30 +150,115 @@ export const commands = {
 	 *  the UI fills the form and the user confirms.
 	 */
 	aiReadPhoto: (mediaType: string, data: string, options?: InvokeOptions) => typedError<PhotoResult_Serialize, CommandError>(__TAURI_INVOKE("ai_read_photo", { mediaType, data }, options)),
-	assistantStart: (jobId: string | null, carId: string | null, language: GuideLanguage, options?: InvokeOptions) => typedError<AssistantSession, CommandError>(__TAURI_INVOKE("assistant_start", { jobId, carId, language }, options)),
+	/**  Opens a conversation. Nothing is sent until the first question. */
+	agentStart: (options?: InvokeOptions) => typedError<AgentStarted, CommandError>(__TAURI_INVOKE("agent_start", undefined, options)),
 	/**
-	 *  Streams the answer as text pieces, at most four a second, then returns
-	 *  the whole answer.
+	 *  Answers one question. Text, tool activity and confirmations arrive over
+	 *  `on_event`; the returned value closes the answer.
 	 */
-	assistantAsk: (sessionId: string, question: string, onText: Channel<string>, options?: InvokeOptions) => typedError<AssistantAnswer, CommandError>(__TAURI_INVOKE("assistant_ask", { sessionId, question, onText }, options)),
-	assistantCancel: (sessionId: string, options?: InvokeOptions) => typedError<null, CommandError>(__TAURI_INVOKE("assistant_cancel", { sessionId }, options)),
-	assistantEnd: (sessionId: string, options?: InvokeOptions) => typedError<null, CommandError>(__TAURI_INVOKE("assistant_end", { sessionId }, options)),
+	agentAsk: (sessionId: string, question: string, photo: AgentPhoto | null, place: AgentPlace_Deserialize, language: GuideLanguage, onEvent: Channel<AgentEvent_Deserialize>, options?: InvokeOptions) => typedError<AgentAnswer, CommandError>(__TAURI_INVOKE("agent_ask", { sessionId, question, photo, place, language, onEvent }, options)),
 	/**
-	 *  Catalog first: known issues that list exactly this code for the unit.
-	 *  When there is one, the UI shows it and no request is made.
+	 *  The user's answer to a confirmation. An id that no longer waits is
+	 *  ignored: the question was cancelled meanwhile.
 	 */
-	explainLookup: (code: string, jobId: string | null, carId: string | null, options?: InvokeOptions) => typedError<IssueMatch[], CommandError>(__TAURI_INVOKE("explain_lookup", { code, jobId, carId }, options)),
-	/**  An explanation conversation about one step and what the unit showed. */
-	explainStart: (jobId: string | null, carId: string | null, stepKey: string | null, code: string | null, language: GuideLanguage, options?: InvokeOptions) => typedError<AssistantSession, CommandError>(__TAURI_INVOKE("explain_start", { jobId, carId, stepKey, code, language }, options)),
+	agentReply: (sessionId: string, callId: string, approved: boolean, options?: InvokeOptions) => typedError<null, CommandError>(__TAURI_INVOKE("agent_reply", { sessionId, callId, approved }, options)),
+	agentCancel: (sessionId: string, options?: InvokeOptions) => typedError<null, CommandError>(__TAURI_INVOKE("agent_cancel", { sessionId }, options)),
+	agentEnd: (sessionId: string, options?: InvokeOptions) => typedError<null, CommandError>(__TAURI_INVOKE("agent_end", { sessionId }, options)),
+	helpSearch: (query: string, carId: string | null, options?: InvokeOptions) => __TAURI_INVOKE<HelpResults_Serialize>("help_search", { query, carId }, options),
+	/**  Every word of the glossary, for the list on the Guides page. */
+	catalogGlossary: (options?: InvokeOptions) => __TAURI_INVOKE<Term_Serialize[]>("catalog_glossary", undefined, options),
 };
 
 /** Events */
 export const events = {
 	catalogUpdated: makeEvent<CatalogUpdated, CatalogUpdated>("catalog-updated"),
+	closeBlocked: makeEvent<CloseBlocked, CloseBlocked>("close-blocked"),
 	drivesChanged: makeEvent<DrivesChanged_Serialize, DrivesChanged_Deserialize>("drives-changed"),
 };
 
 /* Types */
+/**  What the user is asked to agree to, in full. */
+export type AgentAction = AgentAction_Serialize | AgentAction_Deserialize;
+
+/**  What the user is asked to agree to, in full. */
+export type AgentAction_Deserialize = { kind: "add_car"; car: CarInput_Deserialize } | { kind: "update_car"; name: string; 
+/**  Only the fields that change. */
+changes: FieldChange_Deserialize[] } | { kind: "start_job"; car: string; goals: Goal[]; recipe: RecipeView_Deserialize } | { kind: "start_download"; car: string; goals: Goal[]; recipe: RecipeView_Deserialize };
+
+/**  What the user is asked to agree to, in full. */
+export type AgentAction_Serialize = { kind: "add_car"; car: CarInput_Serialize } | { kind: "update_car"; name: string; 
+/**  Only the fields that change. */
+changes: FieldChange_Serialize[] } | { kind: "start_job"; car: string; goals: Goal[]; recipe: RecipeView_Serialize } | { kind: "start_download"; car: string; goals: Goal[]; recipe: RecipeView_Serialize };
+
+export type AgentAnswer = {
+	finish: AgentFinish,
+	usage: AiUsage,
+	/**
+	 *  Pages the tools returned in this conversation; an answer may link only
+	 *  to these.
+	 */
+	links: string[],
+};
+
+export type AgentEvent = AgentEvent_Serialize | AgentEvent_Deserialize;
+
+export type AgentEvent_Deserialize = { kind: "text"; text: string } |
+/**  Sent when a tool starts and again when it ends, with the same id. */
+{ kind: "tool"; id: string; name: string; status: ToolStatus } |
+/**  The tool waits for `agent_reply` with this id. */
+{ kind: "confirm"; id: string; action: AgentAction_Deserialize } | { kind: "open"; page: AgentPage; id?: string | null; 
+/**  Start downloading the job that is opened. */
+download: boolean };
+
+export type AgentEvent_Serialize = { kind: "text"; text: string } |
+/**  Sent when a tool starts and again when it ends, with the same id. */
+{ kind: "tool"; id: string; name: string; status: ToolStatus } |
+/**  The tool waits for `agent_reply` with this id. */
+{ kind: "confirm"; id: string; action: AgentAction_Serialize } | { kind: "open"; page: AgentPage; id: string | null; 
+/**  Start downloading the job that is opened. */
+download: boolean };
+
+export type AgentFinish = "complete" | "truncated" | "refused" |
+/**  The question took too many steps. */
+"too_long";
+
+export type AgentPage = "start" | "garage" | "add_car" | "car" | "prepare" | "job" | "library" | "drives" | "skins" | "guides" | "settings" | "assistant";
+
+/**  A photo of the unit's screen, downscaled by the UI. */
+export type AgentPhoto = {
+	media_type: string,
+	/**  Base64 without a data-URL prefix. */
+	data: string,
+};
+
+/**  Where the user is when they ask, so "this step" or "my car" mean something. */
+export type AgentPlace = AgentPlace_Serialize | AgentPlace_Deserialize;
+
+/**  Where the user is when they ask, so "this step" or "my car" mean something. */
+export type AgentPlace_Deserialize = {
+	page: AgentPage,
+	car_id?: string | null,
+	job_id?: string | null,
+	/**  The step on screen, `procedure/part/step`. */
+	step_key?: string | null,
+	guide_id?: string | null,
+};
+
+/**  Where the user is when they ask, so "this step" or "my car" mean something. */
+export type AgentPlace_Serialize = {
+	page: AgentPage,
+	car_id: string | null,
+	job_id: string | null,
+	/**  The step on screen, `procedure/part/step`. */
+	step_key: string | null,
+	guide_id: string | null,
+};
+
+export type AgentStarted = {
+	id: string,
+	model: string,
+};
+
 /**  What Settings shows. There is deliberately no field for the key itself. */
 export type AiStatus = {
 	has_key: boolean,
@@ -183,8 +273,6 @@ export type AiUsage = {
 	output_tokens: number,
 	cache_read_tokens: number,
 };
-
-export type AnswerFinish = "complete" | "truncated" | "refused";
 
 /**  Empty lists mean "any". */
 export type AppliesTo = AppliesTo_Serialize | AppliesTo_Deserialize;
@@ -203,25 +291,6 @@ export type AppliesTo_Serialize = {
 	trains?: string[],
 	brands?: Brand[],
 	package_kinds?: PackageKind[],
-};
-
-export type AssistantAnswer = {
-	text: string,
-	finish: AnswerFinish,
-	usage: AiUsage,
-};
-
-/**
- *  A new conversation. `context` is exactly what is sent with every
- *  question, shown to the user before the first one.
- */
-export type AssistantSession = {
-	id: string,
-	kind: SessionKind,
-	model: string,
-	context: string,
-	/**  The only URLs an answer may link to. */
-	links: string[],
 };
 
 export type BackupView = BackupView_Serialize | BackupView_Deserialize;
@@ -376,12 +445,39 @@ export type CatalogBuild_Serialize = {
 	variants?: string[],
 };
 
+export type CatalogCheck = 
+/**  No check has ended yet. */
+"pending" |
+/**  This is the newest catalog there is. */
+"current" |
+/**  No connection, or the answer could not be trusted. */
+"failed" |
+/**  The published catalog needs a newer version of the app. */
+"app_too_old" |
+/**  This build cannot check, because it has no catalog key. */
+"off";
+
 /**  Calendar date written as `YYYY-MM-DD`. */
 export type CatalogDate = string;
 
-export type CatalogInfo = {
+export type CatalogInfo = CatalogInfo_Serialize | CatalogInfo_Deserialize;
+
+export type CatalogInfo_Deserialize = {
 	version: string,
 	origin: CatalogOrigin,
+	/**  How the last check for a newer catalog in this run ended. */
+	check: CatalogCheck,
+	/**  When it ended, RFC 3339; `None` before the first one. */
+	checked_at?: string | null,
+};
+
+export type CatalogInfo_Serialize = {
+	version: string,
+	origin: CatalogOrigin,
+	/**  How the last check for a newer catalog in this run ended. */
+	check: CatalogCheck,
+	/**  When it ended, RFC 3339; `None` before the first one. */
+	checked_at: string | null,
 };
 
 export type CatalogOrigin = 
@@ -412,6 +508,9 @@ export type Citation_Serialize = {
 	url: string,
 };
 
+/**  The user tried to close the app during a write; the UI says why it stays. */
+export type CloseBlocked = null;
+
 /**
  *  Error sent to the UI. The UI renders `error.<code>` from its message
  *  files with `params`, so no user-facing text is produced on the Rust side.
@@ -421,15 +520,46 @@ export type CommandError = {
 	params: { [key in string]: string },
 };
 
+/**  What stands behind "this unit can take that firmware". */
+export type Confidence = 
+/**  The unit already runs it. */
+"installed" |
+/**  Every step there is documented; the app can prepare it. */
+"documented" |
+/**  Owners of the same unit report it; the app does not prepare it. */
+"reported" |
+/**  A workshop bulletin covers it. */
+"workshop";
+
 /**
  *  The drive as the user saw it when confirming. macOS hands a freed
  *  `diskN` to the next device plugged in, so the id alone does not say the
  *  card is still the one the user picked.
  */
-export type ConfirmedDrive = {
+export type ConfirmedDrive = ConfirmedDrive_Serialize | ConfirmedDrive_Deserialize;
+
+/**
+ *  The drive as the user saw it when confirming. macOS hands a freed
+ *  `diskN` to the next device plugged in, so the id alone does not say the
+ *  card is still the one the user picked.
+ */
+export type ConfirmedDrive_Deserialize = {
 	id: string,
 	model: string,
 	size: number,
+	label?: string | null,
+};
+
+/**
+ *  The drive as the user saw it when confirming. macOS hands a freed
+ *  `diskN` to the next device plugged in, so the id alone does not say the
+ *  card is still the one the user picked.
+ */
+export type ConfirmedDrive_Serialize = {
+	id: string,
+	model: string,
+	size: number,
+	label: string | null,
 };
 
 export type DecodedTrain = DecodedTrain_Serialize | DecodedTrain_Deserialize;
@@ -609,6 +739,20 @@ export type Family_Serialize = {
 	todo?: string,
 };
 
+export type FieldChange = FieldChange_Serialize | FieldChange_Deserialize;
+
+export type FieldChange_Deserialize = {
+	field: string,
+	before?: string | null,
+	after: string,
+};
+
+export type FieldChange_Serialize = {
+	field: string,
+	before: string | null,
+	after: string,
+};
+
 /**  A package file once it is in the cache. */
 export type FileRecord = {
 	package: string,
@@ -620,6 +764,18 @@ export type FileRecord = {
 };
 
 export type Filesystem = "fat32" | "exfat" | "ntfs";
+
+export type FirmwareAnswer = FirmwareAnswer_Serialize | FirmwareAnswer_Deserialize;
+
+export type FirmwareAnswer_Deserialize = {
+	confidence: Confidence,
+	release: ReleaseView_Deserialize,
+};
+
+export type FirmwareAnswer_Serialize = {
+	confidence: Confidence,
+	release: ReleaseView_Serialize,
+};
 
 /**  What the garage card says about a car's firmware. */
 export type FirmwareStatus = { kind: "up_to_date" } | { kind: "newer_known"; build: string } | { kind: "unconfirmed" } | { kind: "conflict" } | { kind: "no_data" };
@@ -676,6 +832,12 @@ export type GoalsView = GoalsView_Serialize | GoalsView_Deserialize;
 /**  The goals the Goals step offers for a car. */
 export type GoalsView_Deserialize = {
 	cards: GoalCard_Deserialize[],
+	/**  The newest firmware this unit can take, as far as anyone knows. */
+	firmware?: FirmwareAnswer_Deserialize | null,
+	/**  The highest build listed for the unit's branch, when that is another one. */
+	newest_listed?: ReleaseView_Deserialize | null,
+	/**  The release the maps in the car come from, when the owner entered it. */
+	maps_installed?: InstalledMaps_Deserialize | null,
 	candidates: ReleaseView_Deserialize[],
 	route: ReleaseView_Deserialize[],
 	/**  In install order. */
@@ -694,6 +856,12 @@ export type GoalsView_Deserialize = {
 /**  The goals the Goals step offers for a car. */
 export type GoalsView_Serialize = {
 	cards: GoalCard_Serialize[],
+	/**  The newest firmware this unit can take, as far as anyone knows. */
+	firmware: FirmwareAnswer_Serialize | null,
+	/**  The highest build listed for the unit's branch, when that is another one. */
+	newest_listed: ReleaseView_Serialize | null,
+	/**  The release the maps in the car come from, when the owner entered it. */
+	maps_installed: InstalledMaps_Serialize | null,
 	candidates: ReleaseView_Serialize[],
 	route: ReleaseView_Serialize[],
 	/**  In install order. */
@@ -716,6 +884,22 @@ export type GuideQr = {
 	image: string,
 };
 
+export type HelpResults = HelpResults_Serialize | HelpResults_Deserialize;
+
+export type HelpResults_Deserialize = {
+	/**  Ids, best match first; the page already has the guides. */
+	guides: string[],
+	problems: KnownIssue_Deserialize[],
+	terms: Term_Deserialize[],
+};
+
+export type HelpResults_Serialize = {
+	/**  Ids, best match first; the page already has the guides. */
+	guides: string[],
+	problems: KnownIssue_Serialize[],
+	terms: Term_Serialize[],
+};
+
 export type IdentityView = {
 	label: string,
 	size: number,
@@ -732,13 +916,30 @@ export type ImportResult = {
 	verified: boolean,
 };
 
-export type IssueMatch = {
-	id: string,
-	severity: Severity,
-	symptom: Text,
-	cause: Text,
-	fix: Text,
-	sources: string[],
+export type InstalledMaps = InstalledMaps_Serialize | InstalledMaps_Deserialize;
+
+export type InstalledMaps_Deserialize = {
+	/**  As the owner typed it. */
+	entered: string,
+	version?: string | null,
+	/**  For a version the catalog does not list, the last release before it. */
+	published?: Month | null,
+	exact: boolean,
+	label?: string | null,
+	/**  As new as the maps the app offers. */
+	newest: boolean,
+};
+
+export type InstalledMaps_Serialize = {
+	/**  As the owner typed it. */
+	entered: string,
+	version: string | null,
+	/**  For a version the catalog does not list, the last release before it. */
+	published: Month | null,
+	exact: boolean,
+	label: string | null,
+	/**  As new as the maps the app offers. */
+	newest: boolean,
 };
 
 export type JobProgress = {
@@ -834,6 +1035,36 @@ export type Journey_Serialize = {
 	part: string | null,
 	revision: string | null,
 	navigation: boolean | null,
+};
+
+export type KnownIssue = KnownIssue_Serialize | KnownIssue_Deserialize;
+
+export type KnownIssue_Deserialize = {
+	id: string,
+	applies_to?: AppliesTo_Deserialize,
+	symptom: Text,
+	cause: Text,
+	fix: Text,
+	severity: Severity,
+	/**  Error codes or messages as the unit shows them, for exact lookup. */
+	codes?: string[],
+	sources: Citation_Deserialize[],
+	checked: CatalogDate,
+	verified?: boolean,
+};
+
+export type KnownIssue_Serialize = {
+	id: string,
+	applies_to: AppliesTo_Serialize,
+	symptom: Text,
+	cause: Text,
+	fix: Text,
+	severity: Severity,
+	/**  Error codes or messages as the unit shows them, for exact lookup. */
+	codes?: string[],
+	sources: Citation_Serialize[],
+	checked: CatalogDate,
+	verified?: boolean,
 };
 
 export type LibraryFile = {
@@ -967,6 +1198,12 @@ export type MismatchView = {
 	path: string,
 	problem: MismatchProblem,
 };
+
+/**
+ *  Year and month written as `YYYY-MM`, or the year alone when no source
+ *  gives the month.
+ */
+export type Month = string;
 
 export type OutcomeView = OutcomeView_Serialize | OutcomeView_Deserialize;
 
@@ -1176,6 +1413,10 @@ export type RecipePackageView_Deserialize = {
 	kind: PackageKind,
 	name?: Text | null,
 	version: string,
+	/**  How old the data is; maps always have it. */
+	release?: ReleaseInfo_Deserialize | null,
+	/**  When the catalog entry was last compared with its sources. */
+	checked?: CatalogDate | null,
 	reason: ReasonView,
 	files: RecipeFileView_Deserialize[],
 	role: MediumRole,
@@ -1188,6 +1429,10 @@ export type RecipePackageView_Serialize = {
 	kind: PackageKind,
 	name: Text | null,
 	version: string,
+	/**  How old the data is; maps always have it. */
+	release: ReleaseInfo_Serialize | null,
+	/**  When the catalog entry was last compared with its sources. */
+	checked: CatalogDate | null,
 	reason: ReasonView,
 	files: RecipeFileView_Serialize[],
 	role: MediumRole,
@@ -1240,6 +1485,43 @@ export type RecipeWarningView_Serialize = {
 };
 
 export type RejectionView = { kind: "wrong_size"; expected: number; actual: number } | { kind: "wrong_hash" } | { kind: "empty" } | { kind: "declined" };
+
+/**  How old a data package is, so the user can judge it before the download. */
+export type ReleaseInfo = ReleaseInfo_Serialize | ReleaseInfo_Deserialize;
+
+/**  How old a data package is, so the user can judge it before the download. */
+export type ReleaseInfo_Deserialize = {
+	published: Month,
+	/**
+	 *  The edition as the publisher prints it, such as `2026/2027`. Often
+	 *  a marketing year ahead of the data.
+	 */
+	label?: string | null,
+	/**
+	 *  When the map files inside the archive were made. The roads in them
+	 *  cannot be newer than this.
+	 */
+	data?: Month | null,
+	/**  Nothing newer was found for these units on the package's `checked` date. */
+	newest?: boolean,
+};
+
+/**  How old a data package is, so the user can judge it before the download. */
+export type ReleaseInfo_Serialize = {
+	published: Month,
+	/**
+	 *  The edition as the publisher prints it, such as `2026/2027`. Often
+	 *  a marketing year ahead of the data.
+	 */
+	label?: string,
+	/**
+	 *  When the map files inside the archive were made. The roads in them
+	 *  cannot be newer than this.
+	 */
+	data?: Month,
+	/**  Nothing newer was found for these units on the package's `checked` date. */
+	newest?: boolean,
+};
 
 export type ReleaseView = ReleaseView_Serialize | ReleaseView_Deserialize;
 
@@ -1305,9 +1587,90 @@ export type Section_Deserialize = ({ procedure: string }) & { steps?: never } | 
  */
 export type Section_Serialize = ({ procedure: string }) & { steps?: never } | ({ steps: Step_Serialize[] }) & { procedure?: never };
 
-export type SessionKind = "assistant" | "explain";
-
 export type Severity = "info" | "warning" | "danger";
+
+/**
+ *  A replacement look for the unit's menus. Listed for information: the app
+ *  never puts one on a drive.
+ */
+export type Skin = Skin_Serialize | Skin_Deserialize;
+
+export type SkinFit = "same_release" |
+/**  For this kind of unit, but the page names no firmware release. */
+"unknown_release" | "other_release" | "other_unit";
+
+/**  What is known about a skin archive. */
+export type SkinState = 
+/**  Image files for a named firmware release, with a known way to load them. */
+"ready" |
+/**  The page does not say which release it is for or how it is loaded. */
+"unclear" |
+/**  Files copied out of a unit, not a skin that can be loaded. */
+"dump" |
+/**  Comes with patches to the unit's protection, so the app only names it. */
+"patched";
+
+export type SkinView = SkinView_Serialize | SkinView_Deserialize;
+
+export type SkinView_Deserialize = {
+	skin: Skin_Deserialize,
+	fit: SkinFit,
+};
+
+export type SkinView_Serialize = {
+	skin: Skin_Serialize,
+	fit: SkinFit,
+};
+
+/**
+ *  A replacement look for the unit's menus. Listed for information: the app
+ *  never puts one on a drive.
+ */
+export type Skin_Deserialize = {
+	id: string,
+	name: Text,
+	/**  What changes on the screen. */
+	summary: Text,
+	state: SkinState,
+	/**  Matched against the whole train string the unit shows. */
+	trains: string[],
+	/**  Firmware releases the archive was made from, such as `P0478T`. */
+	builds?: string[],
+	/**  The page that offers the archive. */
+	page: string,
+	file?: string | null,
+	/**  As the page prints it. */
+	size?: string | null,
+	sha256?: string | null,
+	note?: Text | null,
+	sources: Citation_Deserialize[],
+	checked: CatalogDate,
+};
+
+/**
+ *  A replacement look for the unit's menus. Listed for information: the app
+ *  never puts one on a drive.
+ */
+export type Skin_Serialize = {
+	id: string,
+	name: Text,
+	/**  What changes on the screen. */
+	summary: Text,
+	state: SkinState,
+	/**  Matched against the whole train string the unit shows. */
+	trains: string[],
+	/**  Firmware releases the archive was made from, such as `P0478T`. */
+	builds?: string[],
+	/**  The page that offers the archive. */
+	page: string,
+	file?: string,
+	/**  As the page prints it. */
+	size?: string,
+	sha256?: string,
+	note?: Text,
+	sources: Citation_Serialize[],
+	checked: CatalogDate,
+};
 
 export type StageProgress = {
 	done: number,
@@ -1407,6 +1770,27 @@ export type Step_Serialize = {
 
 export type Supplier = "panasonic" | "harman" | "harman_aisin" | "lg" | "technisat_preh" | "delphi" | "aptiv" | "alpine" | "preh_joynext" | "unknown";
 
+/**  A word the app uses that a car owner may not know. */
+export type Term = Term_Serialize | Term_Deserialize;
+
+/**  A word the app uses that a car owner may not know. */
+export type Term_Deserialize = {
+	id: string,
+	term: Text,
+	text: Text,
+	/**  A procedure that shows it in practice. */
+	guide?: string | null,
+};
+
+/**  A word the app uses that a car owner may not know. */
+export type Term_Serialize = {
+	id: string,
+	term: Text,
+	text: Text,
+	/**  A procedure that shows it in practice. */
+	guide?: string,
+};
+
 /**  User-facing text. Both languages are required. */
 export type Text = {
 	en: string,
@@ -1415,12 +1799,26 @@ export type Text = {
 
 export type Theme = "system" | "light" | "dark";
 
+export type ToolStatus = "running" | "done" | "failed" | "declined";
+
 export type TransitionStatus = "documented" | "reported" | "blocked" | "service";
 
 export type UnexpectedView = {
 	path: string,
 	is_dir: boolean,
 	os_junk: boolean,
+};
+
+export type UpdateProgress = UpdateProgress_Serialize | UpdateProgress_Deserialize;
+
+export type UpdateProgress_Deserialize = {
+	done: number,
+	total?: number | null,
+};
+
+export type UpdateProgress_Serialize = {
+	done: number,
+	total: number | null,
 };
 
 export type VerificationView = "unverified" | "catalog" | "metainfo" | "failed";

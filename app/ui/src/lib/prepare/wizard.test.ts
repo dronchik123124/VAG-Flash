@@ -39,6 +39,8 @@ function job(overrides: Partial<JobView> = {}): JobView {
           files: [{ name: 'tb.zip', size: 10, checksum: true }],
           role: 'toolbox',
           manual_logos: false,
+          release: null,
+          checked: null,
           expert_only: false
         },
         {
@@ -50,6 +52,8 @@ function job(overrides: Partial<JobView> = {}): JobView {
           files: [{ name: 'maps.7z', size: null, checksum: false }],
           role: 'maps',
           manual_logos: false,
+          release: null,
+          checked: null,
           expert_only: false
         }
       ],
@@ -152,8 +156,9 @@ describe('steps', () => {
   it('move with arrow keys inside the list', () => {
     expect(moveStep(0, 3, 'ArrowRight')).toBe(1);
     expect(moveStep(0, 3, 'ArrowLeft')).toBe(0);
-    expect(moveStep(2, 3, 'ArrowDown')).toBe(2);
-    expect(moveStep(2, 3, 'ArrowUp')).toBe(1);
+    expect(moveStep(2, 3, 'ArrowRight')).toBe(2);
+    // Up and down scroll the page.
+    expect(moveStep(2, 3, 'ArrowUp')).toBe(2);
     expect(moveStep(1, 3, 'Enter')).toBe(1);
     expect(moveStep(0, 0, 'ArrowRight')).toBe(0);
   });

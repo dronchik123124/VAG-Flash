@@ -13,6 +13,8 @@ sources:
     url: https://chefranov.name/poi/mib-high.zip
 compatible:
   trains: ["MHI2_*_VW*", "MHI2_*_SE*", "MHI2_*_SK*"]
+  # MIB2.5 has no personal POI import.
+  exclude_trains: ["MHI2_*_VWG13*", "MHI2_*_SKG13*"]
 medium:
   role: extras
   filesystem: fat32

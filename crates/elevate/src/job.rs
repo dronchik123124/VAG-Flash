@@ -5,8 +5,9 @@ use serde::{Deserialize, Serialize};
 use vagflash_media::{
     BlockDevice, CapacityReport, DriveInfo, FormatOptions, Manifest, MediaError, VerifyReport,
     VolumeIdentity, VolumeLabel, check_backup_saved, check_backup_saved_mounted, check_capacity,
-    check_format, clean_volume, format_fat32, hash_tree, is_target, open_volume, plan_partition,
-    plan_tree, read_identity, save_backup, verify_volume, write_partition_table, write_tree,
+    check_fits, check_format, clean_volume, format_fat32, hash_tree, is_target, open_volume,
+    plan_partition, plan_tree, read_identity, save_backup, verify_volume, write_partition_table,
+    write_tree,
 };
 
 /// Everything the writer needs, sent from the app to the privileged side.
@@ -28,6 +29,10 @@ pub struct Target {
     pub os_path: String,
     pub size: u64,
     pub model: String,
+    /// A card reader reports the same model and size for two cards of one
+    /// kind; the volume name is what tells them apart.
+    #[serde(default)]
+    pub label: Option<String>,
 }
 
 impl Target {
@@ -37,6 +42,7 @@ impl Target {
             os_path: drive.os_path.clone(),
             size: drive.size,
             model: drive.model.clone(),
+            label: drive.label.clone(),
         }
     }
 }
@@ -211,11 +217,21 @@ pub fn validate<'a>(job: &Job, drives: &'a [DriveInfo]) -> Result<&'a DriveInfo,
         ("path", drive.os_path == job.target.os_path),
         ("size", drive.size == job.target.size),
         ("model", drive.model == job.target.model),
+        ("label", same_label(&job.target.label, &drive.label)),
     ];
     if let Some((field, _)) = checks.iter().find(|(_, same)| !same) {
         return Err(JobError::DriveChanged { field });
     }
     Ok(drive)
+}
+
+/// Whether two readings of a volume name can be the same card. An unmounted
+/// volume has no name, so only two different names count as a change.
+pub fn same_label(confirmed: &Option<String>, now: &Option<String>) -> bool {
+    match (confirmed, now) {
+        (Some(a), Some(b)) => a == b,
+        _ => true,
+    }
 }
 
 /// Checks every volume the OS has mounted from `drive` for a toolbox backup
@@ -318,10 +334,9 @@ pub fn run_on_device<D: BlockDevice>(
                 cluster_size: *cluster_size,
                 volume_id: *volume_id,
             };
-            check_format(
-                &plan_partition(device.len(), device.sector_size())?,
-                &options,
-            )?;
+            let planned = plan_partition(device.len(), device.sector_size())?;
+            check_format(&planned, &options)?;
+            check_fits(&planned, &options, &plan)?;
             check_backup_saved(&mut device, backup_markers, saved_backup.as_deref())?;
             let capacity = if *capacity_check {
                 Some(check_capacity(&mut device, random_id(), |done, total| {
@@ -425,7 +440,19 @@ pub(crate) mod tests {
     #[test]
     fn changed_drives_are_refused() {
         let job = job_for(&stick());
-        let cases: [(DriveInfo, &str); 3] = [
+        let unnamed = DriveInfo {
+            label: None,
+            ..stick()
+        };
+        assert!(validate(&job, &[unnamed]).is_ok());
+        let cases: [(DriveInfo, &str); 4] = [
+            (
+                DriveInfo {
+                    label: Some("HOLIDAY".into()),
+                    ..stick()
+                },
+                "label",
+            ),
             (
                 DriveInfo {
                     size: 15_518_924_800,

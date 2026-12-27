@@ -9,7 +9,7 @@ steps:
     type: prepare
     text:
       en: Insert the {toolbox_label} card into slot SD1, the left slot. M.I.B. needs a full-size SD card, not a microSD card in an adapter.
-      uk: Вставте карту {toolbox_label} у слот SD1, лівий. M.I.B. потрібна повнорозмірна SD-карта, а не microSD в адаптері.
+      uk: Вставте картку {toolbox_label} у слот SD1, лівий. M.I.B. потрібна повнорозмірна SD-картка, а не microSD в адаптері.
     sources:
       - https://github.com/Mr-MIBonk/M.I.B._More-Incredible-Bash/wiki/Prepare-M.I.B-SD-card-&-install-M.I.B
   - id: power
@@ -23,7 +23,7 @@ steps:
     type: menu_path
     text:
       en: Hold MENU for about 3 seconds to open the service mode menu, open the software update and choose the card in SD1.
-      uk: Утримуйте MENU приблизно 3 секунди, щоб відкрити сервісне меню, відкрийте оновлення ПЗ і виберіть карту в SD1.
+      uk: Утримуйте MENU приблизно 3 секунди, щоб відкрити сервісне меню, відкрийте оновлення ПЗ і виберіть картку в SD1.
     menu: ["Software Update", "SD card (SD1)"]
     when:
       trains: ["MHI2_*_VW*", "MHI2_*_SK*", "MHI2_*_SE*", "MHI2Q_*_VW*", "MHI2Q_*_SK*", "MHI2Q_*_SE*"]
@@ -34,7 +34,7 @@ steps:
     type: menu_path
     text:
       en: On the HOME screen, hold NAV and MEDIA for about 5 seconds to open the red engineering menu, open the software update and choose the card in SD1.
-      uk: На екрані HOME утримуйте NAV і MEDIA приблизно 5 секунд, щоб відкрити червоне інженерне меню, відкрийте оновлення ПЗ і виберіть карту в SD1.
+      uk: На екрані HOME утримуйте NAV і MEDIA приблизно 5 секунд, щоб відкрити червоне інженерне меню, відкрийте оновлення ПЗ і виберіть картку в SD1.
     menu: ["Software Update", "SD card (SD1)"]
     when:
       trains: ["MHI2_*_AU*", "MHI2Q_*_AU*"]
@@ -83,7 +83,7 @@ steps:
     type: warning
     text:
       en: Keep this card in SD1. M.I.B. runs from the card and keeps the unit backup in its backup folder, which it already started during installation. Save the backup to your computer before you ever format the card.
-      uk: Тримайте цю карту в SD1. M.I.B. працює з карти і зберігає резервну копію магнітоли в папці backup, яку створює вже під час встановлення. Перш ніж колись форматувати карту, збережіть резервну копію на комп'ютер.
+      uk: Тримайте цю картку в SD1. M.I.B. працює з картки і зберігає резервну копію магнітоли в папці backup, яку створює вже під час встановлення. Перш ніж колись форматувати картку, збережіть резервну копію на комп'ютер.
     sources:
       - https://github.com/Mr-MIBonk/M.I.B._More-Incredible-Bash/wiki/About-M.I.B
       - https://github.com/Mr-MIBonk/M.I.B._More-Incredible-Bash/wiki/Prepare-M.I.B-SD-card-&-install-M.I.B

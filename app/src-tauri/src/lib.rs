@@ -5,6 +5,7 @@ pub mod catalog;
 pub mod drives;
 pub mod error;
 pub mod garage;
+pub mod help;
 mod identify;
 mod import;
 mod ipc;
@@ -12,7 +13,9 @@ mod library;
 mod locale;
 mod manifest;
 pub mod prepare;
+mod quit;
 mod settings;
+pub mod skins;
 mod theme;
 mod updates;
 
@@ -40,6 +43,7 @@ pub fn run() {
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_dialog::init())
         .invoke_handler(builder.invoke_handler())
+        .on_window_event(quit::on_window_event)
         .setup(move |app| {
             builder.mount_events(app);
             cache::init(app.handle());
@@ -50,6 +54,7 @@ pub fn run() {
             drives::init(app.handle())?;
             prepare::commands::init(app.handle())?;
             ai::init(app.handle())?;
+            quit::init(app.handle())?;
             boot::create_main_window(app)?;
             Ok(())
         })

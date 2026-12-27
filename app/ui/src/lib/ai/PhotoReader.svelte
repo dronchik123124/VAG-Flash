@@ -43,6 +43,8 @@
   let sending = $state(false);
   let error = $state<IpcError | null>(null);
   let result = $state<PhotoResult | null>(null);
+  // An answer for a photo that has since been closed or replaced is dropped.
+  let request = 0;
 
   onDestroy(() => {
     if (url) URL.revokeObjectURL(url);
@@ -55,6 +57,8 @@
 
   function close() {
     open = false;
+    request += 1;
+    sending = false;
     if (url) URL.revokeObjectURL(url);
     url = null;
     result = null;
@@ -65,6 +69,8 @@
   function pick(event: Event) {
     const file = (event.currentTarget as HTMLInputElement).files?.[0];
     if (!file) return;
+    request += 1;
+    sending = false;
     if (url) URL.revokeObjectURL(url);
     url = URL.createObjectURL(file);
     crop = FULL;
@@ -113,14 +119,17 @@
     if (!image) return;
     const encoded = encode(image);
     if (!encoded) return;
+    const mine = ++request;
     sending = true;
     error = null;
     try {
-      result = unwrap(await commands.aiReadPhoto(encoded.mediaType, encoded.data));
+      const read = unwrap(await commands.aiReadPhoto(encoded.mediaType, encoded.data));
+      if (mine === request) result = read;
     } catch (e) {
-      error = e instanceof IpcError ? e : new IpcError({ code: 'unknown', params: {} });
+      if (mine === request)
+        error = e instanceof IpcError ? e : new IpcError({ code: 'unknown', params: {} });
     } finally {
-      sending = false;
+      if (mine === request) sending = false;
     }
   }
 

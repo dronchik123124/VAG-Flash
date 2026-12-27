@@ -1,11 +1,17 @@
 <script lang="ts">
-  import { goto } from '$app/navigation';
+  import { afterNavigate, goto } from '$app/navigation';
   import { resolve } from '$app/paths';
   import { page } from '$app/state';
+  import { assistant } from '#lib/ai/assistant.svelte.ts';
+  import AssistantChat from '#lib/ai/AssistantChat.svelte';
+  import ChatMenu from '#lib/ai/ChatMenu.svelte';
+  import Dialog from '#lib/components/Dialog.svelte';
+  import IconButton from '#lib/components/IconButton.svelte';
   import { updates } from '#lib/settings/updates.svelte.ts';
   import Badge from '#lib/components/Badge.svelte';
   import Tooltip from '#lib/components/Tooltip.svelte';
   import { catalog } from '#lib/catalog.svelte.ts';
+  import { events, inTauri } from '#lib/ipc/index.ts';
   import { m } from '#lib/paraglide/messages.js';
   import {
     mainSections,
@@ -14,6 +20,7 @@
     shortcutSection,
     type Section
   } from '#lib/sections.ts';
+  import X from '@lucide/svelte/icons/x';
   import type { Snippet } from 'svelte';
 
   let { children }: { children: Snippet } = $props();
@@ -23,6 +30,26 @@
   function isActive(route: string) {
     return page.route.id === route || page.route.id?.startsWith(`${route}/`) === true;
   }
+
+  let content = $state<HTMLElement>();
+  afterNavigate(({ from, to }) => {
+    if (from?.url.pathname !== to?.url.pathname) content?.scrollTo({ top: 0 });
+  });
+
+  let closeBlocked = $state(false);
+  $effect(() => {
+    if (!inTauri) return;
+    const listening = events.closeBlocked.listen(() => {
+      closeBlocked = true;
+    });
+    return () => {
+      void listening.then((stop) => {
+        stop();
+      });
+    };
+  });
+
+  const panel = $derived(assistant.panel && page.route.id !== '/(app)/assistant');
 
   function onkeydown(event: KeyboardEvent) {
     if (event.defaultPrevented || document.querySelector('[aria-modal="true"]')) return;
@@ -48,7 +75,7 @@
   </a>
 {/snippet}
 
-<div class="shell">
+<div class="shell" class:with-panel={panel}>
   <a class="skip" href="#content">{m['nav.skip']()}</a>
   <nav aria-label={m['nav.label']()}>
     <div class="brand">{m.app_name()}</div>
@@ -79,9 +106,30 @@
       <li>{@render link(settingsSection)}</li>
     </ul>
   </nav>
-  <main id="content" tabindex="-1">
+  <main id="content" tabindex="-1" bind:this={content}>
     {@render children()}
   </main>
+  <Dialog
+    open={closeBlocked}
+    title={m['quit.blocked_title']()}
+    description={m['quit.blocked_body']()}
+    onclose={() => (closeBlocked = false)}
+  />
+  {#if panel}
+    <aside aria-label={m['nav.assistant']()} data-print="hide">
+      <header>
+        <h2>{m['nav.assistant']()}</h2>
+        <ChatMenu />
+        <IconButton
+          icon={X}
+          size="sm"
+          label={m['common.close']()}
+          onclick={() => (assistant.panel = false)}
+        />
+      </header>
+      <AssistantChat />
+    </aside>
+  {/if}
 </div>
 
 <style>
@@ -89,6 +137,48 @@
     display: grid;
     grid-template-columns: var(--sidebar-width) minmax(0, 1fr);
     height: 100vh;
+  }
+
+  .with-panel {
+    grid-template-columns: var(--sidebar-width) minmax(0, 1fr) var(--panel-width);
+  }
+
+  aside {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+    min-height: 0;
+    padding: var(--space-4);
+    border-left: thin solid var(--color-border-subtle);
+    background: var(--color-bg-subtle);
+  }
+
+  aside header {
+    display: flex;
+    align-items: center;
+    gap: var(--space-1);
+  }
+
+  aside h2 {
+    flex: 1;
+    font-size: var(--font-size-md);
+    line-height: var(--line-height-md);
+    font-weight: var(--weight-semibold);
+  }
+
+  /* Beside the panel the page would be too narrow to use, so it goes over the page. */
+  @media (width < 1280px) {
+    .with-panel {
+      grid-template-columns: var(--sidebar-width) minmax(0, 1fr);
+    }
+
+    aside {
+      position: fixed;
+      inset-block: 0;
+      right: 0;
+      width: var(--panel-width);
+      box-shadow: var(--shadow-overlay);
+    }
   }
 
   .skip {

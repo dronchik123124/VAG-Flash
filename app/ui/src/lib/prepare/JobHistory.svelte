@@ -54,6 +54,8 @@
     if (!job) return;
     try {
       await deleteJob(job.id);
+      // Prepare must not keep showing a job that no longer exists.
+      if (prepare.job?.id === job.id) prepare.reset();
       await load();
     } catch (e) {
       error = asIpcError(e);

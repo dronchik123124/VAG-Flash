@@ -73,8 +73,8 @@ pub enum ImageError {
     Empty,
 }
 
-/// `base64` is the image without a data-URL prefix.
-pub fn request(model: &str, media_type: &str, base64: &str) -> Result<Request, ImageError> {
+/// A checked image block. `base64` is the image without a data-URL prefix.
+pub fn attachment(media_type: &str, base64: &str) -> Result<Value, ImageError> {
     if !MEDIA_TYPES.contains(&media_type) {
         return Err(ImageError::MediaType);
     }
@@ -85,7 +85,11 @@ pub fn request(model: &str, media_type: &str, base64: &str) -> Result<Request, I
     if base64.len() / 4 * 3 > MAX_IMAGE_BYTES {
         return Err(ImageError::TooLarge);
     }
-    let message = Message::user(vec![image_block(media_type, base64), text_block(PROMPT)]);
+    Ok(image_block(media_type, base64))
+}
+
+pub fn request(model: &str, media_type: &str, base64: &str) -> Result<Request, ImageError> {
+    let message = Message::user(vec![attachment(media_type, base64)?, text_block(PROMPT)]);
     Ok(Request::new(model, MAX_TOKENS, vec![message])
         .output(OutputConfig::effort(Effort::Low).json_schema(schema())))
 }
@@ -98,7 +102,8 @@ pub fn parse(reply: &Reply) -> Result<Outcome, AiError> {
             });
         }
         Finish::Truncated => return Err(AiError::Decode("the reply was cut off".to_owned())),
-        Finish::Complete | Finish::Other { .. } => {}
+        Finish::Complete => {}
+        other => return Err(AiError::Decode(format!("stop reason {other:?}"))),
     }
     let mut reading: Reading = serde_json::from_str(reply.text().trim())
         .map_err(|e| AiError::Decode(format!("photo reading: {e}")))?;

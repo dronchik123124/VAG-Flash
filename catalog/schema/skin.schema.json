@@ -1,0 +1,113 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/dronchik123124/VAG-Flash/main/catalog/schema/skin.schema.json",
+  "title": "Skin",
+  "description": "A replacement look for a unit's menus. Listed for information only: the app never puts one on a drive.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "id",
+    "name",
+    "summary",
+    "state",
+    "trains",
+    "page",
+    "sources",
+    "checked"
+  ],
+  "properties": {
+    "id": {
+      "$ref": "common.schema.json#/$defs/id"
+    },
+    "name": {
+      "$ref": "common.schema.json#/$defs/text"
+    },
+    "summary": {
+      "$ref": "common.schema.json#/$defs/text"
+    },
+    "state": {
+      "enum": [
+        "ready",
+        "unclear",
+        "dump",
+        "patched"
+      ]
+    },
+    "trains": {
+      "type": "array",
+      "items": {
+        "$ref": "common.schema.json#/$defs/train_pattern"
+      },
+      "minItems": 1,
+      "uniqueItems": true,
+      "description": "Matched against the whole train string the unit shows."
+    },
+    "builds": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^[EKPRS][0-9]{4}[A-Z]?$"
+      },
+      "minItems": 1,
+      "uniqueItems": true
+    },
+    "page": {
+      "$ref": "common.schema.json#/$defs/url"
+    },
+    "file": {
+      "type": "string",
+      "minLength": 1
+    },
+    "size": {
+      "type": "string",
+      "minLength": 1
+    },
+    "sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "note": {
+      "$ref": "common.schema.json#/$defs/text"
+    },
+    "sources": {
+      "$ref": "common.schema.json#/$defs/citations"
+    },
+    "checked": {
+      "$ref": "common.schema.json#/$defs/date"
+    }
+  },
+  "examples": [
+    {
+      "id": "example",
+      "name": {
+        "en": "Example",
+        "uk": "Приклад"
+      },
+      "summary": {
+        "en": "What changes.",
+        "uk": "Що змінюється."
+      },
+      "state": "ready",
+      "trains": [
+        "MST2_EU_VW_ZR_*"
+      ],
+      "builds": [
+        "P0000T"
+      ],
+      "page": "https://example.org/skins",
+      "file": "skin.zip",
+      "size": "1 MB",
+      "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+      "note": {
+        "en": "A note.",
+        "uk": "Примітка."
+      },
+      "sources": [
+        {
+          "url": "https://example.org/page"
+        }
+      ],
+      "checked": "2026-01-01"
+    }
+  ]
+}

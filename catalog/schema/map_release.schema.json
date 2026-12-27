@@ -1,0 +1,59 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/dronchik123124/VAG-Flash/main/catalog/schema/map_release.schema.json",
+  "title": "Map release",
+  "description": "One navigation map release of a product line. Dates the version a unit shows on its version screen.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "trains",
+    "version",
+    "published",
+    "sources",
+    "checked"
+  ],
+  "properties": {
+    "trains": {
+      "type": "array",
+      "items": {
+        "$ref": "common.schema.json#/$defs/train_pattern"
+      },
+      "minItems": 1,
+      "uniqueItems": true
+    },
+    "version": {
+      "type": "string",
+      "minLength": 1
+    },
+    "published": {
+      "$ref": "common.schema.json#/$defs/year_or_month"
+    },
+    "label": {
+      "type": "string",
+      "minLength": 1,
+      "description": "The edition as the publisher prints it."
+    },
+    "sources": {
+      "$ref": "common.schema.json#/$defs/citations"
+    },
+    "checked": {
+      "$ref": "common.schema.json#/$defs/date"
+    }
+  },
+  "examples": [
+    {
+      "trains": [
+        "MST2_EU_*"
+      ],
+      "version": "0000",
+      "published": "2026-01",
+      "label": "2026",
+      "sources": [
+        {
+          "url": "https://example.org/page"
+        }
+      ],
+      "checked": "2026-01-01"
+    }
+  ]
+}

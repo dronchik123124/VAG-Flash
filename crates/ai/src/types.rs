@@ -110,11 +110,63 @@ impl OutputConfig {
     }
 }
 
+/// A tool the app runs itself. `strict` keeps the arguments to the schema, so
+/// every property is listed as required and optional ones allow null.
+#[derive(Debug, Clone, PartialEq, Serialize)]
+pub struct Tool {
+    pub name: &'static str,
+    pub description: &'static str,
+    pub input_schema: Value,
+    pub strict: bool,
+}
+
+impl Tool {
+    /// `properties` is a JSON object of property schemas.
+    pub fn new(name: &'static str, description: &'static str, properties: Value) -> Self {
+        let required: Vec<&String> = properties
+            .as_object()
+            .map(|p| p.keys().collect())
+            .unwrap_or_default();
+        Self {
+            name,
+            description,
+            input_schema: json!({
+                "type": "object",
+                "properties": properties,
+                "required": required,
+                "additionalProperties": false,
+            }),
+            strict: true,
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct ToolCall {
+    pub id: String,
+    pub name: String,
+    pub input: Value,
+}
+
+pub fn tool_result_block(id: &str, content: &str, is_error: bool) -> Value {
+    let mut block = json!({ "type": "tool_result", "tool_use_id": id, "content": content });
+    if is_error {
+        block["is_error"] = json!(true);
+    }
+    block
+}
+
 /// No `temperature`, `top_p` or `top_k`: API version 2026-10-21 refuses them.
 #[derive(Debug, Clone, PartialEq, Serialize)]
 pub struct Request {
     pub model: String,
     pub max_tokens: u32,
+    /// Moves the cache marker along with the growing conversation without
+    /// touching the messages already sent.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    cache_control: Option<Value>,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub tools: Vec<Tool>,
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub system: Vec<SystemBlock>,
     pub messages: Vec<Message>,
@@ -131,6 +183,8 @@ impl Request {
         Self {
             model: model.into(),
             max_tokens,
+            cache_control: None,
+            tools: Vec::new(),
             system: Vec::new(),
             messages,
             output_config: None,
@@ -146,6 +200,18 @@ impl Request {
     }
 
     #[must_use]
+    pub fn tools(mut self, tools: Vec<Tool>) -> Self {
+        self.tools = tools;
+        self
+    }
+
+    #[must_use]
+    pub fn cache_conversation(mut self) -> Self {
+        self.cache_control = Some(json!({ "type": "ephemeral" }));
+        self
+    }
+
+    #[must_use]
     pub fn output(mut self, config: OutputConfig) -> Self {
         self.output_config = Some(config);
         self
@@ -155,7 +221,7 @@ impl Request {
 /// Models that have a server-side fallback for refusals. Haiku has none, so
 /// a refusal there reaches the user as such.
 pub(crate) fn fallback_for(model: &str) -> Option<&'static str> {
-    matches!(model, "claude-sonnet-5-5" | "claude-opus-5-5").then_some("default")
+    matches!(model, "claude-sonnet-5-6" | "claude-opus-5-6").then_some("default")
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
@@ -181,7 +247,9 @@ pub enum Finish {
         category: Option<String>,
         explanation: Option<String>,
     },
-    /// A stop reason this client does not expect, such as `tool_use`.
+    /// The reply asks for tools; see [`Reply::tool_calls`].
+    ToolUse,
+    /// A stop reason this client does not expect.
     Other {
         reason: String,
     },
@@ -205,6 +273,47 @@ impl Reply {
             .filter_map(|b| b.get("text").and_then(Value::as_str))
             .collect()
     }
+
+    /// When a model declines halfway, a `fallback` block marks where another
+    /// one took over. Reasoning and tool calls before it belong to the model
+    /// that declined: the calls must not run and neither may be sent back.
+    pub(crate) fn drop_declined(&mut self) {
+        let kind = |b: &Value| b.get("type").and_then(Value::as_str).map(str::to_owned);
+        let Some(last) = self
+            .content
+            .iter()
+            .rposition(|b| kind(b).as_deref() == Some("fallback"))
+        else {
+            return;
+        };
+        let mut index = 0;
+        self.content.retain(|b| {
+            let keep = index >= last
+                || !matches!(
+                    kind(b).as_deref(),
+                    Some("thinking" | "redacted_thinking" | "tool_use")
+                );
+            index += 1;
+            keep
+        });
+    }
+
+    /// Only a reply that stopped for tools has calls that may run: any other
+    /// stop can leave a call with half its arguments.
+    pub fn tool_calls(&self) -> Vec<ToolCall> {
+        if self.finish != Finish::ToolUse {
+            return Vec::new();
+        }
+        self.content
+            .iter()
+            .filter(|b| b.get("type").and_then(Value::as_str) == Some("tool_use"))
+            .map(|b| ToolCall {
+                id: b["id"].as_str().unwrap_or_default().to_owned(),
+                name: b["name"].as_str().unwrap_or_default().to_owned(),
+                input: b["input"].clone(),
+            })
+            .collect()
+    }
 }
 
 #[derive(Debug, Deserialize)]
@@ -217,6 +326,7 @@ pub(crate) fn finish(stop_reason: Option<&str>, details: Option<StopDetails>) ->
     match stop_reason {
         Some("end_turn" | "stop_sequence") => Finish::Complete,
         Some("max_tokens") => Finish::Truncated,
+        Some("tool_use") => Finish::ToolUse,
         Some("refusal") => {
             let (category, explanation) = details
                 .map(|d| (d.category, d.explanation))
@@ -308,12 +418,73 @@ mod tests {
                 explanation: None
             }
         );
+        assert_eq!(finish(Some("tool_use"), None), Finish::ToolUse);
         assert_eq!(
-            finish(Some("tool_use"), None),
+            finish(Some("schema_enforcement_failed"), None),
             Finish::Other {
-                reason: "tool_use".into()
+                reason: "schema_enforcement_failed".into()
             }
         );
+    }
+
+    #[test]
+    fn tool_schema_requires_every_property() {
+        let tool = Tool::new(
+            "t",
+            "d",
+            json!({ "a": { "type": "string" }, "b": { "type": ["string", "null"] } }),
+        );
+        let json = serde_json::to_value(&tool).unwrap();
+        assert_eq!(json["input_schema"]["required"], json!(["a", "b"]));
+        assert_eq!(json["input_schema"]["additionalProperties"], false);
+        assert_eq!(json["strict"], true);
+    }
+
+    #[test]
+    fn tool_calls_run_only_after_a_tool_stop() {
+        let mut reply = Reply {
+            model: String::new(),
+            content: vec![
+                text_block("Let me look."),
+                json!({ "type": "tool_use", "id": "1", "name": "t", "input": { "a": 1 } }),
+            ],
+            finish: Finish::ToolUse,
+            usage: Usage::default(),
+        };
+        assert_eq!(
+            reply.tool_calls(),
+            [ToolCall {
+                id: "1".into(),
+                name: "t".into(),
+                input: json!({ "a": 1 })
+            }]
+        );
+        reply.finish = Finish::Truncated;
+        assert!(reply.tool_calls().is_empty());
+    }
+
+    #[test]
+    fn a_fallback_drops_what_the_declined_model_was_doing() {
+        let mut reply = Reply {
+            model: String::new(),
+            content: vec![
+                json!({ "type": "thinking", "thinking": "", "signature": "a" }),
+                text_block("Let me look."),
+                json!({ "type": "tool_use", "id": "1", "name": "t", "input": {} }),
+                json!({ "type": "fallback", "from": { "model": "a" }, "to": { "model": "b" } }),
+                json!({ "type": "thinking", "thinking": "", "signature": "b" }),
+                json!({ "type": "tool_use", "id": "2", "name": "t", "input": {} }),
+            ],
+            finish: Finish::ToolUse,
+            usage: Usage::default(),
+        };
+        reply.drop_declined();
+        let kinds: Vec<_> = reply.content.iter().map(|b| b["type"].clone()).collect();
+        assert_eq!(kinds, ["text", "fallback", "thinking", "tool_use"]);
+        assert_eq!(reply.tool_calls()[0].id, "2");
+        let before = reply.content.clone();
+        reply.drop_declined();
+        assert_eq!(reply.content, before);
     }
 
     #[test]

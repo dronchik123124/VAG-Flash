@@ -96,13 +96,19 @@ export function hasDeferred(job: JobView): boolean {
 
 export function moveStep(index: number, count: number, key: string): number {
   if (count === 0) return 0;
-  const delta =
-    key === 'ArrowRight' || key === 'ArrowDown'
-      ? 1
-      : key === 'ArrowLeft' || key === 'ArrowUp'
-        ? -1
-        : 0;
+  const delta = key === 'ArrowRight' ? 1 : key === 'ArrowLeft' ? -1 : 0;
   return Math.min(count - 1, Math.max(0, index + delta));
+}
+
+/**
+ * What to do when something goes wrong is not a step on the way: it is shown
+ * next to the steps of its procedure. A guide made of nothing else is shown
+ * as it is.
+ */
+export function splitSteps<T extends { part: string }>(steps: T[]): { main: T[]; trouble: T[] } {
+  const main = steps.filter((s) => s.part !== 'if_it_fails');
+  if (main.length === 0) return { main: steps, trouble: [] };
+  return { main, trouble: steps.filter((s) => s.part === 'if_it_fails') };
 }
 
 /** Where to open the steps: the first one not ticked, or the last. */

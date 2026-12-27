@@ -15,7 +15,7 @@ Open [the English index](http://127.0.0.1:8080/en/) or [the Ukrainian index](htt
 
 - Change procedures, conditions and citations in [catalog data](../../catalog/data/procedures/). Keep each procedure ID stable. It is part of the QR destination. Add new topic prefixes to the index in [build.mjs](build.mjs).
 - Edit walkthrough text in the `handbook` section of the [English](../../app/ui/messages/en.json) and [Ukrainian](../../app/ui/messages/uk.json) UI messages. Keep the chapter order and image names together in `chapters`.
-- Capture only the app view in an isolated profile with catalog examples. Inspect every screenshot, including dialogs, paths and file names, before adding a metadata-free WebP to [screens](screens/). The walkthrough labels the simulated post-write screens. The chat example used the Škoda firmware recipe. No vehicle installation is implied.
+- Capture only the app view in an isolated profile with catalog examples. Inspect every screenshot, including dialogs, paths and file names, before adding a metadata-free WebP to [screens](screens/). The walkthrough labels the simulated post-write screens. The assistant screen shows the app without a saved key. No vehicle installation is implied.
 - Use [app tokens](../../app/ui/src/lib/styles/tokens.css) for the site. Pages use local styles and images. There is no client script or analytics.
 
 ## Publishing and QR links

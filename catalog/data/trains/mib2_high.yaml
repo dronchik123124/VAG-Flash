@@ -555,7 +555,14 @@ builds:
     kind: "P"
     number: "4212"
     mu_version: "MU1177"
-    firmware: {}
+    firmware:
+      transitions:
+        - to: "P5092"
+          status: "reported"
+          reason: "One Audi owner lists this update among the changes that worked on their unit. No manufacturer document found."
+          sources:
+            - url: "https://github.com/Mr-MIBonk/M.I.B._More-Incredible-Bash/issues/491"
+          checked: "2026-12-26"
     sources:
       - url: "https://mibultimate.com/firmware"
       - url: "https://mib-helper.com/show.php?all=firmwares"
@@ -639,37 +646,75 @@ builds:
     kind: "P"
     number: "3639"
     mu_version: "MU0918"
-    firmware: {}
+    firmware:
+      notice:
+        en: "An Audi of America bulletin lists this build as eligible for P5087 on cars with instrument cluster version 7 or 8. The workshop does it, because the update also needs diagnostic steps."
+        uk: "Бюлетень Audi of America дозволяє оновити цю збірку до P5087 на авто з версією щитка приладів 7 або 8. Це роблять у сервісі, бо потрібні ще й кроки з діагностикою."
+      transitions:
+        - to: "P5087"
+          status: "service"
+          reason: "Audi TSB 2060681 marks this train as capable of the update for A4, A5, Q5 and Q7."
+          sources:
+            - url: "https://static.nhtsa.gov/odi/tsbs/2021/MC-10198185-0001.pdf#page=4"
+          checked: "2026-12-26"
     sources:
       - url: "https://mibultimate.com/firmware"
       - url: "https://mib-helper.com/show.php?all=firmwares"
-    checked: "2026-12-16"
+    checked: "2026-12-26"
     verified: false
   - train: "MHI2Q_US_AUG22"
     kind: "P"
     number: "4171"
     mu_version: "MU1118"
-    firmware: {}
+    firmware:
+      notice:
+        en: "An Audi of America bulletin lists this build as eligible for P5087 on cars with instrument cluster version 7 or 8. The workshop does it, because the update also needs diagnostic steps."
+        uk: "Бюлетень Audi of America дозволяє оновити цю збірку до P5087 на авто з версією щитка приладів 7 або 8. Це роблять у сервісі, бо потрібні ще й кроки з діагностикою."
+      transitions:
+        - to: "P5087"
+          status: "service"
+          reason: "Audi TSB 2060681 marks this train as capable of the update for A4, A5, Q5 and Q7."
+          sources:
+            - url: "https://static.nhtsa.gov/odi/tsbs/2021/MC-10198185-0001.pdf#page=4"
+          checked: "2026-12-26"
     sources:
       - url: "https://mibultimate.com/firmware"
       - url: "https://mib-helper.com/show.php?all=firmwares"
-    checked: "2026-12-16"
+    checked: "2026-12-26"
     verified: false
   - train: "MHI2Q_US_AUG22"
     kind: "P"
     number: "4213"
     mu_version: "MU1178"
-    firmware: {}
+    firmware:
+      notice:
+        en: "An Audi of America bulletin lists this build as eligible for P5087 on cars with instrument cluster version 7 or 8. The workshop does it, because the update also needs diagnostic steps."
+        uk: "Бюлетень Audi of America дозволяє оновити цю збірку до P5087 на авто з версією щитка приладів 7 або 8. Це роблять у сервісі, бо потрібні ще й кроки з діагностикою."
+      transitions:
+        - to: "P5087"
+          status: "service"
+          reason: "Audi TSB 2060681 marks this train as capable of the update for A4, A5, Q5 and Q7."
+          sources:
+            - url: "https://static.nhtsa.gov/odi/tsbs/2021/MC-10198185-0001.pdf#page=4"
+          checked: "2026-12-26"
     sources:
       - url: "https://mibultimate.com/firmware"
       - url: "https://mib-helper.com/show.php?all=firmwares"
-    checked: "2026-12-16"
+    checked: "2026-12-26"
     verified: false
   - train: "MHI2Q_US_AUG22"
     kind: "P"
     number: "4246"
     mu_version: "MU1320"
-    firmware: {"latest": true}
+    firmware:
+      latest: true
+      transitions:
+        - to: "P5087"
+          status: "blocked"
+          reason: "Audi TSB 2060681 marks this train as not capable of the update."
+          sources:
+            - url: "https://static.nhtsa.gov/odi/tsbs/2021/MC-10198185-0001.pdf#page=4"
+          checked: "2026-12-26"
     sources:
       - url: "https://mibultimate.com/firmware"
       - url: "https://mib-helper.com/show.php?all=firmwares"

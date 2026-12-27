@@ -32,7 +32,7 @@ In CI, store the key file content and the password as repository secrets with th
 
 ## Publish
 
-Upload both files to the GitHub release tagged `catalog` (the app's default update URL is `https://github.com/dronchik123124/VAG-Flash/releases/download/catalog/`), replacing the previous assets.
+Upload both files to the GitHub release tagged `catalog-3` (the app's default update URL is `https://github.com/dronchik123124/VAG-Flash/releases/download/catalog-3/`), replacing the previous assets. The number is the catalog format. The older `catalog` release serves format 2 to versions up to 1.1.0 and stays unchanged.
 
 ## Rotate the key
 

@@ -231,7 +231,7 @@ fn next_stage(
     journey.failures.clear();
     journey.validate(content, installed)?;
     let goals = vec![Goal::Firmware];
-    let plan = plan_selected(content, installed, &goals, parent.expert, None)?;
+    let plan = plan_selected(content, installed, &goals, parent.expert, &[])?;
     let mut job = JobRecord::new(
         id,
         installed.id.clone(),

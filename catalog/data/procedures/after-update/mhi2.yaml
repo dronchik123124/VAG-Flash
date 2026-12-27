@@ -28,7 +28,7 @@ steps:
     type: check
     text:
       en: Open the green engineering menu. If the toolbox entry is gone, install the toolbox again from its card.
-      uk: Відкрийте зелене інженерне меню. Якщо пункту тулбокса немає, встановіть тулбокс ще раз зі своєї карти.
+      uk: Відкрийте зелене інженерне меню. Якщо пункту тулбокса немає, встановіть тулбокс ще раз зі своєї картки.
     sources:
       - https://driver.top/exp/470587/
   - id: logos

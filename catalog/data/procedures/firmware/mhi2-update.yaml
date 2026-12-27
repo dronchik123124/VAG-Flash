@@ -24,7 +24,7 @@ steps:
     type: menu_path
     text:
       en: For a user-defined update, enable it in the green menu first, leave the green menu without restarting, take out the M.I.B. card and insert the firmware card.
-      uk: Для оновлення в режимі користувача спершу ввімкніть його в зеленому меню, вийдіть із зеленого меню без перезапуску, вийміть карту M.I.B. і вставте карту з прошивкою.
+      uk: Для оновлення в режимі користувача спершу ввімкніть його в зеленому меню, вийдіть із зеленого меню без перезапуску, вийміть картку M.I.B. і вставте картку з прошивкою.
     menu: ["=>M.I.B.<=", "advanced_settings", "SWDL_FW_Updates", "Enable user defined SWDL"]
     when:
       expert: true
@@ -36,14 +36,14 @@ steps:
     type: prepare
     text:
       en: Insert the {firmware_label} card.
-      uk: Вставте карту {firmware_label}.
+      uk: Вставте картку {firmware_label}.
     sources:
       - https://github.com/LateAlways/mibwiki-mirror/blob/main/docs/MHI2%20MHI2Q%20Harman%20Aisin/Recovery/Conversion%20%26%20Cross-flashing/FW%20Update%20-%20SWDL/MHI2%20Q%20%20screens/index.md
   - id: start
     type: menu_path
     text:
       en: "In Software update/version, choose Update and the firmware card. Verify {target_build} before starting. Use Standard only if the package and equipment match the instructions for your vehicle."
-      uk: "У Software update/version виберіть Update і карту прошивки. Звірте {target_build} перед запуском. Використовуйте Standard лише за відповідності пакета й обладнання інструкції для вашого авто."
+      uk: "У Software update/version виберіть Update і картку прошивки. Звірте {target_build} перед запуском. Використовуйте Standard лише за відповідності пакета й обладнання інструкції для вашого авто."
     menu: ["Software update/version", "Update"]
     sources:
       - https://github.com/LateAlways/mibwiki-mirror/blob/main/docs/MHI2%20MHI2Q%20Harman%20Aisin/Recovery/Conversion%20%26%20Cross-flashing/FW%20Update%20-%20SWDL/MHI2%20Q%20%20screens/index.md

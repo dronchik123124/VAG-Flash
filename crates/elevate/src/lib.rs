@@ -2,6 +2,7 @@
 //! macOS, an elevated helper process on Windows. Both run the same
 //! [`run_on_device`] that tests run against image files.
 
+mod awake;
 #[cfg(target_os = "macos")]
 mod diskutil;
 mod exfat;
@@ -16,9 +17,11 @@ mod windows;
 
 use std::path::Path;
 
+pub use awake::Awake;
 pub use exfat::{ExfatHost, run_exfat};
 pub use job::{
-    Identity, Job, JobError, JobReport, Operation, Stage, Target, run_on_device, validate,
+    Identity, Job, JobError, JobReport, Operation, Stage, Target, run_on_device, same_label,
+    validate,
 };
 pub use protocol::{Message, receive, send, send_job, serve, serve_with};
 #[cfg(windows)]

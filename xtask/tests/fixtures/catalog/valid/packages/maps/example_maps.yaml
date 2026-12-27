@@ -4,6 +4,9 @@ name:
   en: Example maps
   uk: Приклад карт
 version: "1"
+release:
+  published: "2026-06"
+  newest: true
 files:
   - name: example.7z
 sources:

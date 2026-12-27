@@ -4,6 +4,11 @@ name:
   en: Discover Media EU-AS (Europe Full) · Ukraine included · 2710 V24 · 32 GB SD-CDA
   uk: Discover Media EU-AS (Уся Європа) · Україна включена · 2710 V24 · SD-CDA 32 ГБ
 version: "2710"
+release:
+  published: "2026-06"
+  label: "2027"
+  data: "2026-02"
+  newest: true
 files:
   - name: DiscoverMedia2_EU-AS_2710_V24.7z
     size: 17893328354
@@ -33,5 +38,5 @@ citations:
     url: https://navigation-maps.volkswagen.com/vw-maps/Update_25_26/DiscoverMedia2_EU-AS_2710_V24.7z
   - source: vw_guide_discover_media_gen2
     url: https://app-connect.volkswagen.com/mapupdates/manuals/Discover_Media_Gen.2_November_2020.pdf
-checked: 2026-12-16
+checked: 2026-12-26
 verified: false

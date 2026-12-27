@@ -2,7 +2,17 @@ import { readFileSync } from 'node:fs';
 import { setTimeout as delay } from 'node:timers/promises';
 
 const axe = readFileSync('app/ui/node_modules/axe-core/axe.min.js', 'utf8');
-const pages = ['garage', 'prepare', 'library', 'drives', 'guides', 'assistant', 'settings'];
+const pages = [
+  'start',
+  'garage',
+  'prepare',
+  'library',
+  'drives',
+  'skins',
+  'guides',
+  'assistant',
+  'settings'
+];
 
 async function request(path, body, method = 'POST') {
   try {
@@ -73,10 +83,11 @@ try {
         && document.querySelector('main h1')?.textContent === document.querySelector('nav [aria-current]')?.textContent.trim()`,
       page
     );
-    if (page === 'guides') await until("return !!document.querySelector('main article')");
+    if (page === 'guides') await until("return !!document.querySelector('main li button')");
     await audit(page);
     if (page === 'garage') {
-      await run("document.querySelector('main button').focus()");
+      // The first button in the page header opens the assistant.
+      await run("[...document.querySelectorAll('main button')].at(-1).focus()");
       await press('\uE007');
       await until("return location.pathname.endsWith('/garage/new') && !!document.querySelector('main input')");
       await audit('garage/new');

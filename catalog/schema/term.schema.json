@@ -1,0 +1,41 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/dronchik123124/VAG-Flash/main/catalog/schema/term.schema.json",
+  "title": "Glossary term",
+  "description": "A word the app uses that a car owner may not know, in plain language.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "id",
+    "term",
+    "text"
+  ],
+  "properties": {
+    "id": {
+      "$ref": "common.schema.json#/$defs/id"
+    },
+    "term": {
+      "$ref": "common.schema.json#/$defs/text"
+    },
+    "text": {
+      "$ref": "common.schema.json#/$defs/text"
+    },
+    "guide": {
+      "$ref": "common.schema.json#/$defs/procedure_id"
+    }
+  },
+  "examples": [
+    {
+      "id": "example",
+      "term": {
+        "en": "Example",
+        "uk": "Приклад"
+      },
+      "text": {
+        "en": "What it means.",
+        "uk": "Що це означає."
+      },
+      "guide": "example/install"
+    }
+  ]
+}

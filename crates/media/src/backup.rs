@@ -63,7 +63,7 @@ fn backup_volume<D: BlockDevice>(
 }
 
 /// Byte range of the FSInfo structure of a FAT32 boot sector, if it has one.
-fn fs_info_range<D: BlockDevice>(
+pub(crate) fn fs_info_range<D: BlockDevice>(
     device: &mut D,
     partition: &Partition,
 ) -> Result<Option<(u64, u64)>, MediaError> {
@@ -206,6 +206,44 @@ pub fn check_backup_saved<D: BlockDevice>(
         return Err(not_saved());
     }
     Ok(())
+}
+
+/// [`check_backup_saved`] for a drive the operating system shows no volume
+/// of. A card with exFAT, NTFS or GPT then went past every check: nobody
+/// read it as files, and this crate reads only FAT32. It is refused here.
+pub fn check_backup_saved_unmounted<D: BlockDevice>(
+    mut device: D,
+    markers: &[String],
+    saved: Option<&Path>,
+) -> Result<(), MediaError> {
+    let mut sector0 = vec![0u8; device.sector_size().max(512) as usize];
+    device.read_at(0, &mut sector0)?;
+    if holds_unreadable_volume(&sector0) {
+        return Err(MediaError::BackupUnchecked(
+            "the drive has a volume that is not FAT32 and is not mounted".into(),
+        ));
+    }
+    check_backup_saved(device, markers, saved)
+}
+
+fn holds_unreadable_volume(sector0: &[u8]) -> bool {
+    if sector0[510..512] != [0x55, 0xAA] {
+        return false;
+    }
+    if matches!(&sector0[3..11], b"EXFAT   " | b"NTFS    ") {
+        return true;
+    }
+    if &sector0[82..90] == b"FAT32   " || &sector0[54..58] == b"FAT1" {
+        return false;
+    }
+    // Empty entries, FAT12/16, which no unit writes a backup to, and FAT32,
+    // which is read below.
+    (0..4).any(|i| {
+        !matches!(
+            sector0[446 + i * 16 + 4],
+            0x00 | 0x01 | 0x04 | 0x06 | 0x0B | 0x0C | 0x0E
+        )
+    })
 }
 
 /// Copies every marker found on the device into `destination`, which must
@@ -1179,5 +1217,28 @@ mod tests {
             check_backup_saved_mounted(root, &markers, Some(saved.path())),
             Err(MediaError::BackupNotSaved { .. })
         ));
+    }
+
+    #[test]
+    fn an_unmounted_card_that_is_not_fat32_is_refused() {
+        let mut device = MemoryDevice::new(64 << 20, 512).unwrap();
+        let markers = ["Backup".to_owned()];
+        check_backup_saved_unmounted(&mut device, &markers, None).unwrap();
+        let mut sector0 = [0u8; 512];
+        sector0[510..].copy_from_slice(&[0x55, 0xAA]);
+        for (kind, refused) in [(0x07, true), (0xEE, true), (0x83, true), (0x06, false)] {
+            sector0[446 + 4] = kind;
+            device.write_at(0, &sector0).unwrap();
+            let found = check_backup_saved_unmounted(&mut device, &markers, None);
+            assert_eq!(
+                matches!(found, Err(MediaError::BackupUnchecked(_))),
+                refused,
+                "{kind:#x}: {found:?}"
+            );
+        }
+        sector0[446 + 4] = 0;
+        sector0[3..11].copy_from_slice(b"EXFAT   ");
+        device.write_at(0, &sector0).unwrap();
+        assert!(check_backup_saved_unmounted(&mut device, &markers, None).is_err());
     }
 }

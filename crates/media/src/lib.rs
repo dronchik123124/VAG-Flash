@@ -20,8 +20,8 @@ mod writer;
 pub use aligned::{Aligned, DeviceRange};
 pub use backup::{
     BACKUP_FILES, BACKUP_MANIFEST, SavedBackup, check_backup_saved, check_backup_saved_mounted,
-    find_backups, find_backups_mounted, list_backups, new_backup_folder, save_backup,
-    verify_saved_backup,
+    check_backup_saved_unmounted, find_backups, find_backups_mounted, list_backups,
+    new_backup_folder, save_backup, verify_saved_backup,
 };
 pub use block::{BlockDevice, ImageFile, MemoryDevice};
 pub use cache::WriteBack;
@@ -32,8 +32,8 @@ pub use drives::{
 };
 pub use error::{LabelError, MediaError, NameError};
 pub use fat::{
-    DEFAULT_CLUSTER_SIZE, FormatOptions, Volume, VolumeLabel, check_format, format_fat32,
-    min_fat32_size, open_volume,
+    DEFAULT_CLUSTER_SIZE, FormatOptions, Volume, VolumeLabel, check_fits, check_format,
+    fitting_cluster_size, format_fat32, min_fat32_size, open_volume,
 };
 pub use manifest::{EntryKind, Manifest, ManifestEntry};
 pub use mbr::{

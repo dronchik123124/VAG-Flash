@@ -3,11 +3,12 @@
   import Badge from '#lib/components/Badge.svelte';
   import Button from '#lib/components/Button.svelte';
   import ProgressBar from '#lib/components/ProgressBar.svelte';
-  import { formatBytes } from '#lib/drives/bytes.ts';
+  import { formatBytes, formatDuration } from '#lib/drives/bytes.ts';
   import { errorMessage, i18n } from '#lib/i18n.svelte.ts';
   import BrowserImportPanel from '#lib/library/BrowserImportPanel.svelte';
   import { browserImport } from '#lib/library/browserImport.svelte.ts';
   import { m } from '#lib/paraglide/messages.js';
+  import ArrowRight from '@lucide/svelte/icons/arrow-right';
   import Download from '@lucide/svelte/icons/download';
   import ExternalLink from '@lucide/svelte/icons/external-link';
   import Square from '@lucide/svelte/icons/square-x';
@@ -133,7 +134,9 @@
             <span class="muted">
               {m['prepare.speed']({ rate: size(Math.round(rate)) })}
               {#if event.total && event.total > event.done}
-                · {m['prepare.eta']({ seconds: Math.ceil((event.total - event.done) / rate) })}{/if}
+                · {m['prepare.eta']({
+                  time: formatDuration((event.total - event.done) / rate, i18n.current)
+                })}{/if}
             </span>
           {/if}
           <ProgressBar
@@ -256,8 +259,18 @@
       </Button>
       <Button icon={Square} onclick={() => void prepare.cancel()}>{m['common.cancel']()}</Button>
     {:else}
+      {#if files.length > 0 && files.every((f) => f.record)}
+        <Button
+          variant="primary"
+          icon={ArrowRight}
+          disabled={browserImport.running}
+          onclick={() => void prepare.goTo('drives')}
+        >
+          {m['prepare.to_drives']()}
+        </Button>
+      {/if}
       <Button
-        variant="primary"
+        variant={files.length > 0 && files.every((f) => f.record) ? 'ghost' : 'primary'}
         disabled={browserImport.running}
         icon={Download}
         onclick={() => void download()}

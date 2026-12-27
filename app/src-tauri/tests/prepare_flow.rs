@@ -225,6 +225,7 @@ fn package(
         expect: vec![],
         identity: vec![],
         logo_pack: None,
+        release: None,
         verified: false,
         citations: vec![],
         checked: date(),
@@ -332,6 +333,7 @@ fn catalog(f: &Fixture, server: &support::Server) -> Content {
             )),
             Package {
                 logo_pack: Some(LogoPackSize::Mib2),
+                release: None,
                 ..package(
                     "logos",
                     PackageKind::Logos,
@@ -1109,6 +1111,10 @@ impl ExfatHost for FolderVolume {
         Ok(())
     }
 
+    fn confirm(&mut self, _: &vagflash_elevate::Job) -> Result<(), JobError> {
+        Ok(())
+    }
+
     fn erase(&mut self, _label: &str) -> Result<PathBuf, JobError> {
         std::fs::create_dir_all(self.0.join(".fseventsd"))?;
         Ok(self.0.clone())
@@ -1811,14 +1817,14 @@ fn alpine_navigation_modkit_and_stock_firmware_are_not_interchangeable() {
     let maps = content
         .packages
         .iter_mut()
-        .find(|p| p.id == "mh2p_maps_eu_p0780")
+        .find(|p| p.id == "mh2p_maps_eu_p810")
         .unwrap();
     maps.files[0].name = "maps.zip".into();
     maps.files[0].size = None;
     let navigation = zip_of(&[
         ("Data/NavDB.UKR_1180/test", b"map"),
         ("Meta/multiset.mnf", b"metadata"),
-        ("Meta/NavDB.UKR_1180/NavDB/780.146.0.mnf", b"metadata"),
+        ("Meta/NavDB.UKR_1180/NavDB/810.152.0.mnf", b"metadata"),
     ]);
     let mods = zip_of(&[
         ("Data/test", b"test"),

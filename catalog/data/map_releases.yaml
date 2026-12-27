@@ -1,0 +1,331 @@
+# Map releases by product line, to tell the owner how old the maps in the car are.
+# Dates: the month a release was announced on the tracker, or Last-Modified of the
+# file on the Volkswagen host. A year alone means no source gave the month.
+# 0820 and 1030: the edition is known, the month is not.
+- trains: ["MST2_EU_*"]
+  version: "0235"
+  published: "2014"
+  label: "ECE 2014/15"
+  sources:
+    - url: "https://www.seatcupra.net/forums/threads/updating-the-inbuilt-mib2-satnav-mib2-tricks-and-mib1.388586/page-66"
+  checked: "2026-12-26"
+- trains: ["MST2_EU_*"]
+  version: "0430"
+  published: "2015"
+  label: "ECE 2015/16"
+  sources:
+    - url: "https://www.seatcupra.net/forums/threads/updating-the-inbuilt-mib2-satnav-mib2-tricks-and-mib1.388586/page-66"
+  checked: "2026-12-26"
+- trains: ["MST2_EU_*"]
+  version: "0730"
+  published: "2017"
+  label: "ECE 2017"
+  sources:
+    - url: "https://www.seatcupra.net/forums/threads/updating-the-inbuilt-mib2-satnav-mib2-tricks-and-mib1.388586/page-66"
+  checked: "2026-12-26"
+- trains: ["MST2_EU_*"]
+  version: "0820"
+  published: "2017"
+  label: "ECE 2017/18"
+  sources:
+    - url: "https://www.seatcupra.net/forums/threads/updating-the-inbuilt-mib2-satnav-mib2-tricks-and-mib1.388586/page-66"
+  checked: "2026-12-26"
+- trains: ["MST2_EU_*"]
+  version: "1030"
+  published: "2018"
+  label: "ECE 2018/19"
+  sources:
+    - url: "https://www.seatcupra.net/forums/threads/updating-the-inbuilt-mib2-satnav-mib2-tricks-and-mib1.388586/page-66"
+  checked: "2026-12-26"
+- trains: ["MST2_EU_*"]
+  version: "1310"
+  published: "2019-06"
+  sources:
+    - url: "https://www.seatcupra.net/forums/threads/mib2-map-updates-2019-2020-june-2019-release.453008/"
+  checked: "2026-12-26"
+- trains: ["MST2_EU_*"]
+  version: "1810"
+  published: "2021-11"
+  label: "ECE 2021"
+  sources:
+    - url: "https://www.seatcupra.net/forums/threads/mib2-standard-for-november-2021-1810-not-for-facelifted-2020-models-that-are-mib3.467392/"
+    - url: "https://github.com/LateAlways/mibwiki-mirror/blob/main/docs/General%20information/Maps%20download%20links/index.md"
+  checked: "2026-12-26"
+- trains: ["MST2_EU_*"]
+  version: "1910"
+  published: "2022-06"
+  label: "ECE 2022"
+  sources:
+    - url: "https://www.seatcupra.net/forums/threads/mib2-map-updates-for-standard-and-high-plus-june-2022.469430/"
+    - url: "https://github.com/LateAlways/mibwiki-mirror/blob/main/docs/General%20information/Maps%20download%20links/index.md"
+  checked: "2026-12-26"
+- trains: ["MST2_EU_*"]
+  version: "2010"
+  published: "2022-11"
+  label: "ECE 2023"
+  sources:
+    - url: "https://navigation-maps.volkswagen.com/vw-maps/DiscoverMedia2_EU-AS_2010_V17.7z"
+  checked: "2026-12-26"
+- trains: ["MST2_EU_*"]
+  version: "2110"
+  published: "2023-06"
+  label: "ECE 2024"
+  sources:
+    - url: "https://navigation-maps.volkswagen.com/vw-maps/DiscoverMedia2_EU-AS_2110_V18.7z"
+  checked: "2026-12-26"
+- trains: ["MST2_EU_*"]
+  version: "2210"
+  published: "2024-03"
+  label: "2024/2025"
+  sources:
+    - url: "https://navigation-maps.volkswagen.com/vw-maps/DiscoverMedia2_EU-AS_2210_V19.7z"
+  checked: "2026-12-26"
+- trains: ["MST2_EU_*"]
+  version: "2310"
+  published: "2024-11"
+  label: "2025"
+  sources:
+    - url: "https://navigation-maps.volkswagen.com/vw-maps/DiscoverMedia2_EU-AS_2310_V20.7z"
+  checked: "2026-12-26"
+- trains: ["MST2_EU_*"]
+  version: "2410"
+  published: "2025-04"
+  label: "2025/2026"
+  sources:
+    - url: "https://navigation-maps.volkswagen.com/vw-maps/DiscoverMedia2_EU-AS_2410_V21.7z"
+  checked: "2026-12-26"
+- trains: ["MST2_EU_*"]
+  version: "2510"
+  published: "2025-08"
+  label: "2026"
+  sources:
+    - url: "https://navigation-maps.volkswagen.com/vw-maps/Update_25_25/DiscoverMedia2_EU-AS_2510_V22.7z"
+  checked: "2026-12-26"
+- trains: ["MST2_EU_*"]
+  version: "2610"
+  published: "2026-02"
+  label: "2026/2027"
+  sources:
+    - url: "https://www.seatcupra.net/forums/threads/updating-the-inbuilt-mib2-satnav-mib2-tricks-and-mib1.388586/page-164"
+  checked: "2026-12-26"
+- trains: ["MST2_EU_*"]
+  version: "2710"
+  published: "2026-06"
+  label: "2027"
+  sources:
+    - url: "https://navigation-maps.volkswagen.com/vw-maps/Update_25_26/DiscoverMedia2_EU-AS_2710_V24.7z"
+    - url: "https://www.seatcupra.net/forums/threads/updating-the-inbuilt-mib2-satnav-mib2-tricks-and-mib1.388586/page-165#post-5103710"
+  checked: "2026-12-26"
+- trains: ["MHI2_ER_*", "MHI2Q_ER_*"]
+  version: "0153"
+  published: "2016-06"
+  label: "ECE 2016/17"
+  sources:
+    - url: "https://www.seatcupra.net/forums/threads/updating-the-inbuilt-mib2-satnav-mib2-tricks-and-mib1.388586/page-35"
+  checked: "2026-12-26"
+- trains: ["MHI2_ER_*", "MHI2Q_ER_*"]
+  version: "0157"
+  published: "2016-11"
+  label: "ECE 2017"
+  sources:
+    - url: "https://www.seatcupra.net/forums/threads/updating-the-inbuilt-mib2-satnav-mib2-tricks-and-mib1.388586/page-35"
+  checked: "2026-12-26"
+- trains: ["MHI2_ER_*", "MHI2Q_ER_*"]
+  version: "0161"
+  published: "2017-06"
+  label: "ECE 2017/18"
+  sources:
+    - url: "https://www.seatcupra.net/forums/threads/updating-the-inbuilt-mib2-satnav-mib2-tricks-and-mib1.388586/page-35"
+  checked: "2026-12-26"
+- trains: ["MHI2_ER_*", "MHI2Q_ER_*"]
+  version: "0166"
+  published: "2017-11"
+  label: "ECE 2018"
+  sources:
+    - url: "https://www.seatcupra.net/forums/threads/updating-the-inbuilt-mib2-satnav-mib2-tricks-and-mib1.388586/page-35"
+  checked: "2026-12-26"
+- trains: ["MHI2_ER_*", "MHI2Q_ER_*"]
+  version: "0169"
+  published: "2018-06"
+  label: "2018/2019"
+  sources:
+    - url: "https://www.seatcupra.net/forums/threads/updating-the-inbuilt-mib2-satnav-mib2-tricks-and-mib1.388586/page-50"
+  checked: "2026-12-26"
+- trains: ["MHI2_ER_*", "MHI2Q_ER_*"]
+  version: "0175"
+  published: "2018-11"
+  label: "ECE 2019"
+  sources:
+    - url: "https://www.seatcupra.net/forums/threads/mib2-map-updates-2019-2020-june-2019-release.453008/"
+    - url: "https://www.seatcupra.net/forums/threads/updating-the-inbuilt-mib2-satnav-mib2-tricks-and-mib1.388586/page-66"
+  checked: "2026-12-26"
+- trains: ["MHI2_ER_*", "MHI2Q_ER_*"]
+  version: "0177"
+  published: "2019-06"
+  sources:
+    - url: "https://www.seatcupra.net/forums/threads/mib2-map-updates-2019-2020-june-2019-release.453008/"
+  checked: "2026-12-26"
+- trains: ["MHI2_ER_*", "MHI2Q_ER_*"]
+  version: "0184"
+  published: "2019-11"
+  sources:
+    - url: "https://www.seatcupra.net/forums/threads/mib2-map-updates-2020-november-2019-release.457356/"
+  checked: "2026-12-26"
+- trains: ["MHI2_ER_*", "MHI2Q_ER_*"]
+  version: "0187"
+  published: "2020-06"
+  sources:
+    - url: "https://www.seatcupra.net/forums/threads/mib2-map-updates-2020-2021-june-2020-release.460672/"
+  checked: "2026-12-26"
+- trains: ["MHI2_ER_*", "MHI2Q_ER_*"]
+  version: "0189"
+  published: "2020-11"
+  sources:
+    - url: "https://www.seatcupra.net/forums/threads/european-mib2-high-plus-map-release-for-november-2020.462863/"
+    - url: "https://www.seatcupra.net/forums/threads/updating-the-inbuilt-mib2-satnav-mib2-tricks-and-mib1.388586/page-121"
+  checked: "2026-12-26"
+- trains: ["MHI2_ER_*", "MHI2Q_ER_*"]
+  version: "0192"
+  published: "2021-06"
+  sources:
+    - url: "https://www.seatcupra.net/forums/threads/updating-the-inbuilt-mib2-satnav-mib2-tricks-and-mib1.388586/page-121"
+  checked: "2026-12-26"
+- trains: ["MHI2_ER_*", "MHI2Q_ER_*"]
+  version: "0195"
+  published: "2021-11"
+  sources:
+    - url: "https://www.seatcupra.net/forums/threads/updating-the-inbuilt-mib2-satnav-mib2-tricks-and-mib1.388586/page-125"
+  checked: "2026-12-26"
+- trains: ["MHI2_ER_*", "MHI2Q_ER_*"]
+  version: "0310"
+  published: "2022-11"
+  label: "2023"
+  sources:
+    - url: "https://navigation-maps.volkswagen.com/vw-maps/P310_N60S5MIBH3_EU.7z"
+  checked: "2026-12-26"
+- trains: ["MHI2_ER_*", "MHI2Q_ER_*"]
+  version: "0330"
+  published: "2023-07"
+  label: "2023/2024"
+  sources:
+    - url: "https://navigation-maps.volkswagen.com/vw-maps/P330_N60S5MIBH3_EU.7z"
+  checked: "2026-12-26"
+- trains: ["MHI2_ER_*", "MHI2Q_ER_*"]
+  version: "0350"
+  published: "2024-01"
+  label: "2024"
+  sources:
+    - url: "https://navigation-maps.volkswagen.com/vw-maps/P350_N60S5MIBH3_EU.7z"
+  checked: "2026-12-26"
+- trains: ["MHI2_ER_*", "MHI2Q_ER_*"]
+  version: "0370"
+  published: "2024-05"
+  label: "2024/2025"
+  sources:
+    - url: "https://navigation-maps.volkswagen.com/vw-maps/P370_N60S5MIBH3_EU.7z"
+  checked: "2026-12-26"
+- trains: ["MHI2_ER_*", "MHI2Q_ER_*"]
+  version: "0390"
+  published: "2024-10"
+  label: "2025"
+  sources:
+    - url: "https://navigation-maps.volkswagen.com/vw-maps/P390_N60S5MIBH3_EU.7z"
+  checked: "2026-12-26"
+- trains: ["MHI2_ER_*", "MHI2Q_ER_*"]
+  version: "0410"
+  published: "2025-05"
+  label: "2025/2026"
+  sources:
+    - url: "https://navigation-maps.volkswagen.com/vw-maps/Update_25_25/P410_N60S5MIBH3_EU.7z"
+  checked: "2026-12-26"
+- trains: ["MHI2_ER_*", "MHI2Q_ER_*"]
+  version: "0430"
+  published: "2025-11"
+  label: "ECE 2026"
+  sources:
+    - url: "https://www.seatcupra.net/forums/threads/updating-the-inbuilt-mib2-satnav-mib2-tricks-and-mib1.388586/page-163"
+  checked: "2026-12-26"
+- trains: ["MHI2_ER_*", "MHI2Q_ER_*"]
+  version: "0450"
+  published: "2026-02"
+  label: "ECE 2026/2027"
+  sources:
+    - url: "https://www.seatcupra.net/forums/threads/updating-the-inbuilt-mib2-satnav-mib2-tricks-and-mib1.388586/page-164"
+  checked: "2026-12-26"
+- trains: ["MHI2_ER_*", "MHI2Q_ER_*"]
+  version: "0470"
+  published: "2026-08"
+  label: "ECE 2027"
+  sources:
+    - url: "https://navigation-maps.volkswagen.com/vw-maps/Update_25_26/P470_N60S5MIBH3_EU.7z"
+    - url: "https://www.seatcupra.net/forums/threads/updating-the-inbuilt-mib2-satnav-mib2-tricks-and-mib1.388586/page-165#post-5106370"
+  checked: "2026-12-26"
+- trains: ["MOI3_EU_*"]
+  version: "23.12"
+  published: "2024-06"
+  label: "P119"
+  sources:
+    - url: "https://www.seatcupra.net/forums/threads/updating-the-inbuilt-mib3-mib-4-satnav-offline.472408/"
+  checked: "2026-12-26"
+- trains: ["MOI3_EU_*"]
+  version: "24.6"
+  published: "2024-11"
+  label: "P129"
+  sources:
+    - url: "https://www.seatcupra.net/forums/threads/updating-the-inbuilt-mib3-mib-4-satnav-offline.472408/"
+  checked: "2026-12-26"
+- trains: ["MOI3_EU_*"]
+  version: "25.6"
+  published: "2025-07"
+  label: "P153"
+  sources:
+    - url: "https://www.seatcupra.net/forums/threads/updating-the-inbuilt-mib3-mib-4-satnav-offline.472408/"
+  checked: "2026-12-26"
+- trains: ["MOI3_EU_*"]
+  version: "25.8"
+  published: "2025-09"
+  label: "P154"
+  sources:
+    - url: "https://www.seatcupra.net/forums/threads/updating-the-inbuilt-mib3-mib-4-satnav-offline.472408/"
+  checked: "2026-12-26"
+- trains: ["MOI3_EU_*"]
+  version: "26.2"
+  published: "2026-02"
+  label: "P169"
+  sources:
+    - url: "https://www.seatcupra.net/forums/threads/updating-the-inbuilt-mib3-mib-4-satnav-offline.472408/"
+  checked: "2026-12-26"
+- trains: ["MOI3_EU_*"]
+  version: "26.6"
+  published: "2026-08"
+  label: "P177"
+  sources:
+    - url: "https://www.seatcupra.net/forums/threads/updating-the-inbuilt-mib3-mib-4-satnav-offline.472408/"
+  checked: "2026-12-26"
+- trains: ["MH2p_ER_*"]
+  version: "P690"
+  published: "2024-05"
+  label: "2024/2025"
+  sources:
+    - url: "https://navigation-maps.volkswagen.com/vw-maps/P690_MIB2P_EU.7z"
+  checked: "2026-12-26"
+- trains: ["MH2p_ER_*"]
+  version: "P720"
+  published: "2024-10"
+  label: "2025"
+  sources:
+    - url: "https://navigation-maps.volkswagen.com/vw-maps/P720_MIB2P_EU.7z"
+  checked: "2026-12-26"
+- trains: ["MH2p_ER_*"]
+  version: "P780"
+  published: "2025-08"
+  label: "2026"
+  sources:
+    - url: "https://navigation-maps.volkswagen.com/vw-maps/Update_25_25/P0780_MIB2P_EU.7z"
+  checked: "2026-12-26"
+- trains: ["MH2p_ER_*"]
+  version: "P810"
+  published: "2026-06"
+  sources:
+    - url: "https://navigation-maps.volkswagen.com/vw-maps/Update_25_26/P810_MIB2P_EU.7z"
+  checked: "2026-12-26"

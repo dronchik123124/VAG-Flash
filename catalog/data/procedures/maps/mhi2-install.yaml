@@ -9,7 +9,7 @@ steps:
     type: prepare
     text:
       en: For Discover Pro, use an empty SD card rated at 64 GB or larger. Confirm the correct medium for other units separately.
-      uk: Для Discover Pro використовуйте порожню SD-карту номіналом щонайменше 64 ГБ. Для інших магнітол окремо перевірте вимоги до носія.
+      uk: Для Discover Pro використовуйте порожню SD-картку номіналом щонайменше 64 ГБ. Для інших магнітол окремо перевірте вимоги до носія.
     sources:
       - https://www.myvolkswagen.net/weatweb/feature-apps/nmu/assets/installationGuides/en/discoverProGen1Gen2-en-202419.pdf
   - id: language
@@ -23,7 +23,7 @@ steps:
     type: prepare
     text:
       en: Insert the {maps_label} card into an SD slot. Nothing else may be on the card.
-      uk: Вставте карту {maps_label} у слот для SD. На карті не має бути нічого іншого.
+      uk: Вставте картку {maps_label} у слот для SD. На картці не має бути нічого іншого.
     sources:
       - https://app-connect.volkswagen.com/mapupdates/manuals/Discover_Pro_November_2020.pdf
   - id: ignition
@@ -56,7 +56,7 @@ if_it_fails:
       type: decision
       text:
         en: If the update stopped, switch the ignition on again with the card inserted; the copy resumes. If the unit does not accept the card, check that it holds only the map files.
-        uk: Якщо оновлення зупинилося, знову ввімкніть запалювання зі вставленою картою; копіювання продовжиться. Якщо магнітола не приймає карту, перевірте, що на ній є лише файли карт.
+        uk: Якщо оновлення зупинилося, знову ввімкніть запалювання зі вставленою карткою; копіювання продовжиться. Якщо магнітола не приймає картку, перевірте, що на ній є лише файли карт.
       sources:
         - https://app-connect.volkswagen.com/mapupdates/manuals/Discover_Pro_November_2020.pdf
     - id: speech_check

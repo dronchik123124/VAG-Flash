@@ -151,6 +151,11 @@ fn validate(input: CarInput) -> CommandResult<Valid> {
     })
 }
 
+/// Whether [`Garage::create`] or [`Garage::update`] would take these values.
+pub fn check(input: &CarInput) -> CommandResult<()> {
+    validate(input.clone()).map(|_| ())
+}
+
 fn now() -> String {
     time::OffsetDateTime::now_utc()
         .format(&time::format_description::well_known::Rfc3339)
@@ -205,6 +210,25 @@ impl Garage {
         let value: Value = serde_json::from_str(&text)
             .map_err(|e| CommandError::new("garage_read_failed").with("reason", e))?;
         migrate(value)
+    }
+
+    /// Puts a damaged file aside, never deletes it, and starts an empty
+    /// garage. Refused while the file can still be read.
+    pub fn start_over(&self) -> CommandResult<String> {
+        let _guard = self.lock.lock().unwrap_or_else(|p| p.into_inner());
+        match self.read() {
+            Ok(_) => return Err(CommandError::new("garage_not_damaged")),
+            // A newer app wrote it, so nothing is damaged.
+            Err(e) if e.code != "garage_read_failed" => return Err(e),
+            Err(_) => {}
+        }
+        let stamp = now().replace([':', '.'], "-");
+        let aside = self
+            .path
+            .with_file_name(format!("garage-damaged-{stamp}.json"));
+        std::fs::rename(&self.path, &aside)
+            .map_err(|e| CommandError::new("garage_save_failed").with("reason", e))?;
+        Ok(aside.to_string_lossy().into_owned())
     }
 
     fn write(&self, file: &GarageFile) -> CommandResult<()> {
@@ -369,6 +393,13 @@ pub fn garage_list<R: Runtime>(app: AppHandle<R>) -> CommandResult<Vec<Car>> {
     garage(&app)?.list()
 }
 
+/// For a damaged garage file: returns where the old one was put.
+#[tauri::command]
+#[specta::specta]
+pub fn garage_start_over<R: Runtime>(app: AppHandle<R>) -> CommandResult<String> {
+    garage(&app)?.start_over()
+}
+
 #[tauri::command]
 #[specta::specta]
 pub fn garage_get<R: Runtime>(app: AppHandle<R>, id: String) -> CommandResult<Car> {
@@ -433,7 +464,7 @@ mod tests {
             .unwrap();
         assert_eq!(car.name, "Golf");
         assert_eq!(car.model, None);
-        assert_eq!(car.train, "MHI2_ER_vwg11_P3301");
+        assert_eq!(car.train, "MHI2_ER_VWG11_P3301");
         assert_eq!(car.mu_version.as_deref(), Some("MU1329"));
         assert_eq!(car.hardware_part_number.as_deref(), Some("3Q0035846A"));
         assert!(uuid::Uuid::parse_str(&car.id).unwrap().get_version_num() == 4);
@@ -599,5 +630,17 @@ mod tests {
             std::fs::read_to_string(dir.path().join(FILE_NAME)).unwrap(),
             "{ not json"
         );
+    }
+
+    #[test]
+    fn a_damaged_file_is_put_aside_only_when_it_is_damaged() {
+        let dir = tempfile::tempdir().unwrap();
+        let garage = Garage::new(dir.path());
+        garage.create(input("Golf", "MHI2_ER_VWG11_P3301")).unwrap();
+        assert_eq!(garage.start_over().unwrap_err().code, "garage_not_damaged");
+        std::fs::write(dir.path().join(FILE_NAME), "{ not json").unwrap();
+        let aside = garage.start_over().unwrap();
+        assert_eq!(std::fs::read_to_string(aside).unwrap(), "{ not json");
+        assert!(garage.list().unwrap().is_empty());
     }
 }

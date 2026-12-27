@@ -58,7 +58,7 @@ async fn sends_version_key_and_body_and_reads_usage() {
 async fn larger_models_get_the_server_side_fallback() {
     let server = Server::start(|_, _| Reply::json(200, OK_BODY)).await;
     client(&server)
-        .create(&key(), &request("claude-sonnet-5-5"))
+        .create(&key(), &request("claude-sonnet-5-6"))
         .await
         .unwrap();
     let req = &server.requests()[0];

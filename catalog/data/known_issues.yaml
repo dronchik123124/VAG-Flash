@@ -76,7 +76,7 @@
     uk: Оновлення прошивки перезаписує місце, куди було встановлено тулбокс. На MIB2 Standard це стається, якщо модуль esd_sec лишається позначеним.
   fix:
     en: Install the toolbox again after the firmware update. VAG Flash puts firmware before the toolbox in a recipe for this reason.
-    uk: Встановіть тулбокс знову після оновлення прошивки. Саме тому VAG Flash ставить прошивку перед тулбоксом у рецепті.
+    uk: Встановіть тулбокс знову після оновлення прошивки. Саме тому VAG Flash ставить прошивку перед тулбоксом у плані.
   severity: warning
   sources:
     - source: olli991_toolbox
@@ -130,13 +130,13 @@
     package_kinds: [toolbox, firmware]
   symptom:
     en: The unit does not see the card or the update stops with a read error.
-    uk: Магнітола не бачить карту або оновлення зупиняється з помилкою читання.
+    uk: Магнітола не бачить картку або оновлення зупиняється з помилкою читання.
   cause:
     en: Bad or fake SD cards are the most common cause. Other causes are a microSD card in an adapter, a filesystem other than FAT32, a write-protected card and hidden files that macOS adds.
-    uk: Найчастіша причина - неякісні або підроблені SD-карти. Серед інших причин - microSD в адаптері, файлова система не FAT32, захист від запису і приховані файли, які додає macOS.
+    uk: Найчастіша причина - неякісні або підроблені SD-картки. Серед інших причин - microSD в адаптері, файлова система не FAT32, захист від запису і приховані файли, які додає macOS.
   fix:
     en: Use a full-size card from a known brand, turn on the capacity check when VAG Flash formats it, and prepare the files again on a second card if the first one fails.
-    uk: Використовуйте повнорозмірну карту відомого виробника, увімкніть перевірку ємності, коли VAG Flash її форматує, і якщо перша карта не спрацювала, підготуйте файли ще раз на іншій.
+    uk: Використовуйте повнорозмірну картку відомого виробника, увімкніть перевірку ємності, коли VAG Flash її форматує, і якщо перша картка не спрацювала, підготуйте файли ще раз на іншій.
   severity: warning
   sources:
     - source: mib_toolbox_wiki
@@ -149,19 +149,57 @@
       url: https://www.seatcupra.net/forums/threads/updating-the-inbuilt-mib2-satnav-mib2-tricks-and-mib1.388586/page-163#post-5097406
   checked: 2026-12-05
 
+- id: mhi2_copy_error_codes
+  applies_to:
+    families: [mib2_high, mib25_high]
+  symptom:
+    en: During the update one item stops with an error code from 129 to 146.
+    uk: Під час оновлення один із пунктів зупиняється з кодом помилки від 129 до 146.
+  cause:
+    en: "The unit could not copy the files of that item: maps, voices or Gracenote. Code 137 means that a file is missing on the card, 138 that it could not be read, 139 that its checksum is wrong, 140 that the unit could not write it. Most often the card itself is bad."
+    uk: "Магнітола не змогла скопіювати файли цього пункту: карти, голоси чи Gracenote. Код 137 означає, що файлу немає на картці, 138 - що його не вдалося прочитати, 139 - що контрольна сума не збігається, 140 - що магнітола не змогла його записати. Найчастіше винна сама картка."
+  fix:
+    en: Leave the unit in update mode and do not cancel. Prepare the same files on another card, insert it and press Retry.
+    uk: Залиште магнітолу в режимі оновлення й не скасовуйте його. Підготуйте ті самі файли на іншій картці, вставте її та натисніть Retry.
+  codes: ["129", "130", "131", "132", "133", "134", "135", "136", "137", "138", "139", "140", "142", "143", "144", "145", "146"]
+  severity: warning
+  sources:
+    - source: mibwiki_mirror
+      url: https://github.com/LateAlways/mibwiki-mirror/blob/main/docs/MHI2%20MHI2Q%20Harman%20Aisin/Recovery/Conversion%20%26%20Cross-flashing/FW%20Update%20-%20SWDL/SWDLClient%20-%20Error%20Code%20tables/index.md
+  checked: 2026-12-27
+
+- id: mhi2_flash_error_codes
+  applies_to:
+    families: [mib2_high, mib25_high]
+  symptom:
+    en: During the update one item stops with code 128 or a code from 220 to 255.
+    uk: Під час оновлення один із пунктів зупиняється з кодом 128 або кодом від 220 до 255.
+  cause:
+    en: "These codes come from writing the firmware itself. 128 means that the file on the card does not match its checksum, 231 that a file was not found, 234 that writing failed, 246 that the file could not be read. 228 means that the unit first needs another version."
+    uk: "Ці коди стосуються запису самої прошивки. 128 означає, що файл на картці не збігається зі своєю контрольною сумою, 231 - що файл не знайдено, 234 - що запис не вдався, 246 - що файл не вдалося прочитати. 228 означає, що магнітолі спершу потрібна інша версія."
+  fix:
+    en: Do not switch the unit off and do not cancel. For 128, 231, 234 and 246 press Retry, and if that does not help, use another card with the same files. For other codes write the code down and ask for help before you do anything else.
+    uk: Не вимикайте магнітолу й не скасовуйте оновлення. Для 128, 231, 234 і 246 натисніть Retry, а якщо не допоможе, вставте іншу картку з тими самими файлами. Для інших кодів запишіть код і попросіть допомоги, перш ніж робити щось далі.
+  codes: ["128", "220", "221", "222", "223", "224", "225", "226", "227", "228", "229", "230", "231", "232", "233", "234", "235", "236", "237", "238", "239", "240", "241", "242", "243", "244", "245", "246", "247", "248", "249", "255"]
+  severity: danger
+  sources:
+    - source: mibwiki_mirror
+      url: https://github.com/LateAlways/mibwiki-mirror/blob/main/docs/MHI2%20MHI2Q%20Harman%20Aisin/Recovery/Conversion%20%26%20Cross-flashing/FW%20Update%20-%20SWDL/SWDLClient%20-%20Error%20Code%20tables/index.md
+  checked: 2026-12-27
+
 - id: mst2_map_card_approved_only
   applies_to:
     families: [mib2_standard]
     package_kinds: [maps]
   symptom:
     en: The unit does not accept a new or reformatted map card.
-    uk: Магнітола не приймає нову або переформатовану карту з картами.
+    uk: Магнітола не приймає нову або переформатовану картку з картами.
   cause:
     en: MIB2 Standard accepts only VW-approved SD-CDA map cards, and reformatting can change the cluster size the unit expects.
-    uk: MIB2 Standard приймає лише схвалені VW SD-CDA карти, а переформатування може змінити розмір кластера, який очікує магнітола.
+    uk: MIB2 Standard приймає лише схвалені VW SD-CDA картки, а переформатування може змінити розмір кластера, який очікує магнітола.
   fix:
     en: Back up the entire original card first, including OVERALL.NDS. VAG Flash deletes the old map files and writes the new ones without formatting. If the card was reformatted, use FAT32 with 4096-byte clusters.
-    uk: Спершу збережіть повну копію оригінальної карти разом з OVERALL.NDS. VAG Flash видаляє старі файли карт і записує нові без форматування. Якщо карту вже переформатували, використовуйте FAT32 з кластером 4096 байт.
+    uk: Спершу збережіть повну копію оригінальної картки разом з OVERALL.NDS. VAG Flash видаляє старі файли карт і записує нові без форматування. Якщо картку вже переформатували, використовуйте FAT32 з кластером 4096 байт.
   severity: warning
   sources:
     - source: vw_guide_discover_media_gen2
@@ -218,10 +256,10 @@
     uk: VAG Flash не пропонує карт чи прошивки для MMI 3G і 3G+.
   cause:
     en: Audi sells MMI 3G+ maps on SD cards through dealers, and firmware comes on dealer media or through the dealer SD Creator; there is no owner download.
-    uk: Audi продає карти MMI 3G+ на SD-картах через дилерів, а прошивка постачається на дилерських носіях або через дилерський SD Creator; завантаження для власників немає.
+    uk: Audi продає карти MMI 3G+ на SD-картках через дилерів, а прошивка постачається на дилерських носіях або через дилерський SD Creator; завантаження для власників немає.
   fix:
     en: Ask an Audi dealer for the map SD card or the software update.
-    uk: Зверніться до дилера Audi по SD-карту з картами або оновлення програмного забезпечення.
+    uk: Зверніться до дилера Audi по SD-картку з картами або оновлення програмного забезпечення.
   severity: info
   sources:
     - source: nhtsa_tsb
@@ -235,13 +273,13 @@
     families: [audi_mmi3g_high, audi_mmi3g_plus]
   symptom:
     en: The unit does not react to a 64 GB or larger card.
-    uk: Магнітола не реагує на карту на 64 ГБ або більше.
+    uk: Магнітола не реагує на картку на 64 ГБ або більше.
   cause:
     en: MMI 3G and 3G+ read SDHC cards only (up to 32 GB, FAT32). SDXC cards formatted as exFAT work in MIB units but not in MMI 3G+.
-    uk: MMI 3G і 3G+ читають лише SDHC-карти (до 32 ГБ, FAT32). SDXC-карти в exFAT працюють у магнітолах MIB, але не в MMI 3G+.
+    uk: MMI 3G і 3G+ читають лише SDHC-картки (до 32 ГБ, FAT32). SDXC-картки в exFAT працюють у магнітолах MIB, але не в MMI 3G+.
   fix:
     en: Use an SDHC card of 32 GB or less. VAG Flash refuses larger cards for these units.
-    uk: Використовуйте SDHC-карту на 32 ГБ або менше. Більші карти VAG Flash для цих магнітол не приймає.
+    uk: Використовуйте SDHC-картку на 32 ГБ або менше. Більші картки VAG Flash для цих магнітол не приймає.
   severity: warning
   sources:
     - source: nhtsa_tsb

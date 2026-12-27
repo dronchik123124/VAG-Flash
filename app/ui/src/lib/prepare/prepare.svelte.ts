@@ -157,6 +157,7 @@ class PrepareState {
 
   reset(): void {
     if (this.job && browserImport.jobId === this.job.id) browserImport.dismiss();
+    this.blocked = false;
     this.goalsRequest++;
     this.mapId = null;
     this.step = 'unit';
@@ -202,8 +203,16 @@ class PrepareState {
     }
   }
 
-  /** Opens the wizard at Goals for a car, from the garage. */
+  /** Set when another car or job was asked for while this one is working. */
+  blocked = $state(false);
+
+  /**
+   * Opens the wizard at Goals for a car, from the garage. A running download
+   * or write keeps its job on screen instead: hidden, nobody would see it end.
+   */
   forCar(id: string): void {
+    this.blocked = this.busy;
+    if (this.busy) return;
     this.reset();
     this.carId = id;
     this.step = 'goals';
@@ -238,13 +247,7 @@ class PrepareState {
     this.error = null;
     this.recipe = null;
     try {
-      const result = unwrap(
-        await commands.preparePlan(
-          this.carId,
-          this.goals,
-          this.goals.includes('maps') ? this.mapId : null
-        )
-      );
+      const result = unwrap(await commands.preparePlan(this.carId, this.goals, this.picks));
       if (request !== this.goalsRequest || this.step !== 'goals') return false;
       this.recipe = result;
       return true;
@@ -266,12 +269,7 @@ class PrepareState {
     this.error = null;
     try {
       const job = unwrap(
-        await commands.prepareStart(
-          this.carId,
-          this.goals,
-          this.goals.includes('maps') ? this.mapId : null,
-          this.recipe
-        )
+        await commands.prepareStart(this.carId, this.goals, this.picks, this.recipe)
       );
       if (request === this.goalsRequest && this.step === 'recipe') this.adopt(job);
     } catch (error) {
@@ -289,6 +287,8 @@ class PrepareState {
 
   async resume(jobId: string, retry = false): Promise<void> {
     if (!inTauri) return;
+    this.blocked = this.busy && this.job?.id !== jobId;
+    if (this.busy) return;
     this.reset();
     const request = this.goalsRequest;
     try {
@@ -379,6 +379,7 @@ class PrepareState {
       const e = asIpcError(error);
       if (this.currentJobId() === id && e.code !== 'download_cancelled') this.error = e;
     } finally {
+      this.blocked = false;
       this.downloading = false;
       this.paused = false;
     }
@@ -440,6 +441,16 @@ class PrepareState {
         current.running = false;
       }
     }
+  }
+
+  /** Packages chosen where the unit has several to pick from. */
+  private get picks(): string[] {
+    return this.goals.includes('maps') && this.mapId !== null ? [this.mapId] : [];
+  }
+
+  /** Work the user would lose sight of if another job were opened now. */
+  get busy(): boolean {
+    return this.writing || this.downloading;
   }
 
   /** A drive is being read, staged or written; the stage must not change under it. */
@@ -550,6 +561,12 @@ class PrepareState {
     } catch (error) {
       this.error = asIpcError(error);
     }
+  }
+
+  /** Another card is in the reader; the name read before was not this one's. */
+  forgetIdentity(index: number): void {
+    const w = this.drives[index];
+    if (w) w.identity = null;
   }
 
   forgetDrive(index: number): void {

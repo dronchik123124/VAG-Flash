@@ -21,9 +21,11 @@ pub fn builder() -> Builder<Wry> {
             settings::get_expert_mode::<Wry>,
             settings::set_expert_mode::<Wry>,
             catalog::catalog_info::<Wry>,
+            catalog::catalog_check::<Wry>,
             catalog::catalog_families::<Wry>,
             catalog::catalog_guides::<Wry>,
             catalog::catalog_guide_qr::<Wry>,
+            crate::skins::catalog_skins::<Wry>,
             catalog::find_train_procedure::<Wry>,
             catalog::train_firmware_status::<Wry>,
             identify::decode_train::<Wry>,
@@ -32,6 +34,7 @@ pub fn builder() -> Builder<Wry> {
             identify::check_hardware_part_number,
             garage::garage_list::<Wry>,
             garage::garage_get::<Wry>,
+            garage::garage_start_over::<Wry>,
             garage::garage_create::<Wry>,
             garage::garage_update::<Wry>,
             garage::garage_delete::<Wry>,
@@ -83,16 +86,18 @@ pub fn builder() -> Builder<Wry> {
             ai::ai_set_model::<Wry>,
             ai::ai_test_key::<Wry>,
             ai::ai_read_photo::<Wry>,
-            ai::assistant_start::<Wry>,
-            ai::assistant_ask::<Wry>,
-            ai::assistant_cancel::<Wry>,
-            ai::assistant_end::<Wry>,
-            ai::explain_lookup::<Wry>,
-            ai::explain_start::<Wry>,
+            ai::agent::agent_start::<Wry>,
+            ai::agent::agent_ask::<Wry>,
+            ai::agent::agent_reply::<Wry>,
+            ai::agent::agent_cancel::<Wry>,
+            ai::agent::agent_end::<Wry>,
+            crate::help::help_search::<Wry>,
+            crate::help::catalog_glossary::<Wry>,
         ])
         .events(collect_events![
             catalog::CatalogUpdated,
-            drives::DrivesChanged
+            drives::DrivesChanged,
+            crate::quit::CloseBlocked
         ])
 }
 

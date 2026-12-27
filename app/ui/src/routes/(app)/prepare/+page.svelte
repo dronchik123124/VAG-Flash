@@ -1,23 +1,28 @@
 <script lang="ts">
   import { goto } from '$app/navigation';
   import { resolve } from '$app/paths';
+  import { focus } from '#lib/ai/focus.svelte.ts';
   import Alert from '#lib/components/Alert.svelte';
   import Button from '#lib/components/Button.svelte';
+  import Card from '#lib/components/Card.svelte';
   import { catalog } from '#lib/catalog.svelte.ts';
-  import { stateText } from '#lib/garage/availability.ts';
   import FirmwareDetails from '#lib/garage/FirmwareDetails.svelte';
+  import FirmwareStatus from '#lib/garage/FirmwareStatus.svelte';
+  import MapStatus from '#lib/garage/MapStatus.svelte';
   import PackageInfo from '#lib/garage/PackageInfo.svelte';
   import Checkbox from '#lib/components/Checkbox.svelte';
+  import Dialog from '#lib/components/Dialog.svelte';
   import EmptyState from '#lib/components/EmptyState.svelte';
   import Page from '#lib/components/Page.svelte';
   import Stepper from '#lib/components/Stepper.svelte';
-  import { formatDateTime } from '#lib/drives/bytes.ts';
   import { drives } from '#lib/drives/drives.svelte.ts';
   import { garage } from '#lib/garage/garage.svelte.ts';
+  import NavigationQuestion from '#lib/garage/NavigationQuestion.svelte';
   import Select from '#lib/components/Select.svelte';
   import { localized } from '#lib/prepare/wizard.ts';
-  import { formatBytes } from '#lib/drives/bytes.ts';
+  import { formatBytes, formatDateTime, formatMonth } from '#lib/drives/bytes.ts';
   import { errorMessage, i18n } from '#lib/i18n.svelte.ts';
+  import type { GoalState } from '#lib/ipc/index.ts';
   import { m } from '#lib/paraglide/messages.js';
   import { browserImport } from '#lib/library/browserImport.svelte.ts';
   import DownloadStep from '#lib/prepare/DownloadStep.svelte';
@@ -30,16 +35,7 @@
   import RecipePanel from '#lib/prepare/RecipePanel.svelte';
   import ReportDialog from '#lib/prepare/ReportDialog.svelte';
   import StepsView from '#lib/prepare/StepsView.svelte';
-  import { ai } from '#lib/ai/ai.svelte.ts';
-  import { Chat } from '#lib/ai/chat.svelte.ts';
-  import ChatPanel from '#lib/ai/ChatPanel.svelte';
-  import ExplainPanel from '#lib/ai/ExplainPanel.svelte';
-  import Card from '#lib/components/Card.svelte';
-  import type { StepView_Serialize as StepView } from '#lib/ipc/index.ts';
-  import { commands, unwrap } from '#lib/ipc/index.ts';
-  import MessageSquare from '@lucide/svelte/icons/message-square';
-  import X from '@lucide/svelte/icons/x';
-  import { hasDeferred, stepStates, WIZARD_STEPS } from '#lib/prepare/wizard.ts';
+  import { hasDeferred, openDrives, stepStates, WIZARD_STEPS } from '#lib/prepare/wizard.ts';
   import ArrowLeft from '@lucide/svelte/icons/arrow-left';
   import ArrowRight from '@lucide/svelte/icons/arrow-right';
   import CarIcon from '@lucide/svelte/icons/car';
@@ -48,50 +44,9 @@
   import Plus from '@lucide/svelte/icons/plus';
   import RotateCcw from '@lucide/svelte/icons/rotate-ccw';
   import Send from '@lucide/svelte/icons/send';
-  import { onDestroy, onMount } from 'svelte';
+  import { onMount } from 'svelte';
 
   let reporting = $state<string | null>(null);
-  /** The side panel next to the steps: questions, or help with one step. */
-  let side = $state<{ kind: 'chat' } | { kind: 'problem'; step: StepView } | null>(null);
-  let chat = $state<Chat | null>(null);
-  /** The job the assistant was given; the next firmware stage is another job. */
-  let chatJob: string | null = null;
-
-  onDestroy(() => void chat?.end());
-
-  function dropChat() {
-    void chat?.end();
-    chat = null;
-    chatJob = null;
-  }
-
-  // Moving to the next stage, or to another job, must not keep answering
-  // from the previous job's recipe.
-  let shownJob: string | null = null;
-  $effect(() => {
-    const id = prepare.job?.id ?? null;
-    if (id === shownJob) return;
-    shownJob = id;
-    side = null;
-    if (chat && chatJob !== id) dropChat();
-  });
-
-  async function openChat(jobId: string) {
-    side = { kind: 'chat' };
-    if (chat && chatJob === jobId) return;
-    dropChat();
-    const next = new Chat(async () =>
-      unwrap(await commands.assistantStart(jobId, null, i18n.current))
-    );
-    chat = next;
-    chatJob = jobId;
-    await next.start();
-  }
-
-  function closeSide() {
-    side = null;
-  }
-
   // Goals depend on the unit and on expert mode; reload when either changes.
   let goalsLoadedFor = '';
   $effect(() => {
@@ -112,7 +67,6 @@
   });
 
   onMount(async () => {
-    void ai.load();
     void garage.load();
     void drives.load();
     await prepare.load();
@@ -125,6 +79,21 @@
     }))
   );
 
+  let errorBox = $state<HTMLElement>();
+  // The button that failed is often far below this message.
+  $effect(() => {
+    if (prepare.error) errorBox?.scrollIntoView({ block: 'nearest' });
+  });
+
+  // Each step starts at its top, wherever the last one was left.
+  let shownStep = prepare.step;
+  $effect(() => {
+    if (prepare.step === shownStep) return;
+    shownStep = prepare.step;
+    document.getElementById('content')?.scrollTo({ top: 0 });
+  });
+
+  let ending = $state<'failed' | 'cancelled' | null>(null);
   let logosReady = $state(false);
   const manualLogos = $derived(prepare.job?.recipe.packages.some((p) => p.manual_logos));
   const job = $derived(prepare.job);
@@ -133,6 +102,19 @@
   $effect(() => {
     if (prepare.step === 'steps' && prepare.job) void prepare.loadSteps(i18n.current);
   });
+
+  /** States that more details about the unit can resolve. */
+  const ASK_IN_GARAGE: ReadonlySet<GoalState> = new Set([
+    'need_mu',
+    'need_part',
+    'need_revision',
+    'need_build',
+    'unknown_train'
+  ]);
+
+  const asksNavigation = $derived(
+    prepare.capabilities?.cards.some((c) => c.state === 'need_navigation') ?? false
+  );
 
   async function toRecipe() {
     if (await prepare.plan()) prepare.step = 'recipe';
@@ -143,8 +125,6 @@
   }
 
   function startOver() {
-    dropChat();
-    side = null;
     prepare.reset();
     void prepare.load();
   }
@@ -155,8 +135,14 @@
     <Stepper label={m['prepare.stepper']()} steps={stepper} />
   </div>
 
+  {#if prepare.blocked}
+    <Alert tone="warning" title={m['prepare.busy_title']()}>
+      <p>{m['prepare.busy_body']()}</p>
+    </Alert>
+  {/if}
+
   {#if prepare.error}
-    <div data-print="hide">
+    <div data-print="hide" bind:this={errorBox}>
       <Alert tone="danger" title={errorMessage(prepare.error.code, prepare.error.params)} />
     </div>
   {/if}
@@ -277,6 +263,11 @@
       {:else if !prepare.capabilities?.cards.length}
         <Alert tone="info" title={m['prepare.goals_none']()} />
       {/if}
+      {#if asksNavigation && car}
+        <Card title={m['garage.ask_navigation']()}>
+          <NavigationQuestion {car} />
+        </Card>
+      {/if}
       <ul class="goals">
         {#each prepare.capabilities?.cards ?? [] as card (card.goal)}
           {@const goal = card.goal}
@@ -308,28 +299,25 @@
             {/if}
             {#if prepare.capabilities}
               {#if goal === 'firmware'}
-                <strong>{stateText(card.state, prepare.capabilities)}</strong>
-                {#if car}<p class="muted">
-                    {[car.train, car.mu_version].filter(Boolean).join(' · ')}
-                  </p>{/if}
-                {#if prepare.capabilities.route.length}<p>
-                    {prepare.capabilities.route.at(-1)?.train}
-                  </p>{/if}
+                <FirmwareStatus view={prepare.capabilities} />
                 <details>
                   <summary>{m['availability.evidence']()}</summary>
                   <FirmwareDetails view={prepare.capabilities} {car} />
                 </details>
+              {:else if goal === 'maps' && prepare.capabilities.maps.length}
+                <MapStatus view={prepare.capabilities} mapId={prepare.mapId} name />
               {:else}
                 <PackageInfo view={prepare.capabilities} {card} {car} mapId={prepare.mapId} />
               {/if}
-              {#if !enabled && car && card.state !== 'current'}
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  onclick={() => void goto(resolve('/(app)/garage/[id]', { id: car.id }))}
-                >
-                  {m['availability.edit']()}
-                </Button>
+              {#if !enabled && car && ASK_IN_GARAGE.has(card.state)}
+                <div>
+                  <Button
+                    size="sm"
+                    onclick={() => void goto(resolve('/(app)/garage/[id]', { id: car.id }))}
+                  >
+                    {m['availability.edit']()}
+                  </Button>
+                </div>
               {/if}
             {/if}
             {#if goal === 'maps' && prepare.goals.includes(goal) && prepare.capabilities && prepare.capabilities.maps.length > 1}
@@ -345,6 +333,7 @@
                   value: pkg.id,
                   label:
                     (pkg.name ? localized(pkg.name, i18n.current) : pkg.id) +
+                    (pkg.release ? ' · ' + formatMonth(pkg.release.published, i18n.current) : '') +
                     (pkg.files[0]?.size ? ' · ' + formatBytes(pkg.files[0].size, i18n.current) : '')
                 }))}
               />
@@ -442,12 +431,25 @@
         >
           {m['prepare.back']()}
         </Button>
-        {#if job.stage === 'steps' || job.stage === 'done'}
+        <span class="spacer"></span>
+        <Button
+          variant="ghost"
+          onclick={() => {
+            focus.wantedGuide = 'card/choose';
+            void goto(resolve('/(app)/guides'));
+          }}
+        >
+          {m['start.step4_action']()}
+        </Button>
+        {#if openDrives(job).length === 0}
           <Button
             variant="primary"
             icon={ArrowRight}
             disabled={prepare.writing}
-            onclick={() => (prepare.step = 'steps')}
+            onclick={() => {
+              if (job.stage === 'drives') void prepare.goTo('steps');
+              else prepare.step = 'steps';
+            }}
           >
             {m['prepare.next']()}
           </Button>
@@ -455,151 +457,108 @@
       </div>
     </section>
   {:else if prepare.step === 'steps' && job}
-    <div class="with-side" class:open={side !== null}>
-      <section class="block" aria-labelledby="steps-title">
-        <div class="heading">
-          <h2 id="steps-title" data-print="hide">{m['steps.title']()}</h2>
-          {#if ai.ready}
-            <div data-print="hide">
-              <Button
-                size="sm"
-                variant="ghost"
-                icon={MessageSquare}
-                onclick={() => void openChat(job.id)}
-              >
-                {m['assistant.ask_recipe']()}
-              </Button>
-            </div>
-          {/if}
-        </div>
-        {#if prepare.steps.length > 0}
-          {#key `${job.id}/${prepare.stepsLanguage ?? ''}`}
-            <StepsView
-              steps={prepare.steps}
-              done={job.steps_done}
-              title={m['steps.print_title']({ train: job.train_before })}
-              ontoggle={(key: string, done: boolean) => void prepare.setStep(key, done)}
-              onproblem={(step: StepView) => (side = { kind: 'problem', step })}
-            />
-          {/key}
-        {/if}
-
-        <div class="finish" data-print="hide">
-          {#if job.outcome === null}
-            <h3>{m['steps.finish_title']()}</h3>
-            <div class="actions">
-              {#if job.recipe.firmware_target || job.journey}
-                {#if car}{#key job.id}<Installation name={car.name} />{/key}{/if}
-              {:else}
-                <Button
-                  variant="primary"
-                  icon={Flag}
-                  onclick={() => void prepare.finish('success')}
-                >
-                  {m['steps.finish_success']()}
-                </Button>
-              {/if}
-              <Button disabled={prepare.installing} onclick={() => void prepare.finish('failed')}>
-                {m['steps.finish_failed']()}
-              </Button>
-              <Button
-                disabled={prepare.installing}
-                variant="ghost"
-                onclick={() => void prepare.finish('cancelled')}
-              >
-                {m['steps.finish_cancelled']()}
-              </Button>
-            </div>
-          {:else}
-            <Alert
-              tone={job.outcome === 'success' ? 'success' : 'info'}
-              title={m['steps.finished']()}
-            >
-              <p>{m['steps.report_hint']()}</p>
-            </Alert>
-            <div class="actions">
-              <Button variant="primary" icon={Send} onclick={() => (reporting = job.id)}>
-                {m['history.report']()}
-              </Button>
-              {#if job.journey && job.outcome !== 'success'}
-                <Button onclick={() => void prepare.resume(job.id, true)}>
-                  {m['journey.retry']()}
-                </Button>
-              {:else if hasDeferred(job)}
-                <Button
-                  onclick={() => {
-                    prepare.reviewDeferred(job);
-                  }}
-                >
-                  {m['journey.review']()}
-                </Button>
-              {/if}
-              <Button icon={RotateCcw} onclick={startOver}>{m['prepare.start_over']()}</Button>
-            </div>
-          {/if}
-        </div>
-      </section>
-      {#if side}
-        <aside
-          data-print="hide"
-          aria-label={side.kind === 'chat' ? m['assistant.ask_recipe']() : m['steps.problem']()}
-        >
-          <Card title={side.kind === 'chat' ? m['assistant.ask_recipe']() : m['steps.problem']()}>
-            <div class="side">
-              <div class="close">
-                <Button size="sm" variant="ghost" icon={X} onclick={closeSide}>
-                  {m['common.close']()}
-                </Button>
-              </div>
-              {#if side.kind === 'chat'}
-                {#if chat}
-                  <ChatPanel {chat} placeholder={m['assistant.placeholder']()} />
-                {/if}
-              {:else}
-                {#key side.step.key}
-                  <ExplainPanel jobId={job.id} stepKey={side.step.key} stepTitle={side.step.text} />
-                {/key}
-              {/if}
-            </div>
-          </Card>
-        </aside>
+    <section class="block" aria-labelledby="steps-title">
+      <h2 id="steps-title" data-print="hide">{m['steps.title']()}</h2>
+      {#if prepare.steps.length > 0}
+        {#key `${job.id}/${prepare.stepsLanguage ?? ''}`}
+          <StepsView
+            steps={prepare.steps}
+            done={job.steps_done}
+            title={m['steps.print_title']({ train: job.train_before })}
+            ontoggle={(key: string, done: boolean) => void prepare.setStep(key, done)}
+            help
+          />
+        {/key}
       {/if}
-    </div>
+
+      <div class="finish" data-print="hide">
+        {#if job.outcome === null}
+          <div class="actions">
+            <Button
+              size="sm"
+              variant="ghost"
+              icon={ArrowLeft}
+              onclick={() => (prepare.step = 'drives')}
+            >
+              {m['prepare.back_to_drives']()}
+            </Button>
+          </div>
+          <h3>{m['steps.finish_title']()}</h3>
+          <div class="actions">
+            {#if job.recipe.firmware_target || job.journey}
+              {#if car}{#key job.id}<Installation name={car.name} />{/key}{/if}
+            {:else}
+              <Button variant="primary" icon={Flag} onclick={() => void prepare.finish('success')}>
+                {m['steps.finish_success']()}
+              </Button>
+            {/if}
+            <Button disabled={prepare.installing} onclick={() => (ending = 'failed')}>
+              {m['steps.finish_failed']()}
+            </Button>
+            <Button
+              disabled={prepare.installing}
+              variant="ghost"
+              onclick={() => (ending = 'cancelled')}
+            >
+              {m['steps.finish_cancelled']()}
+            </Button>
+          </div>
+        {:else}
+          <Alert
+            tone={job.outcome === 'success' ? 'success' : 'info'}
+            title={m['steps.finished']()}
+          >
+            <p>{m['steps.report_hint']()}</p>
+          </Alert>
+          <div class="actions">
+            <Button variant="primary" icon={Send} onclick={() => (reporting = job.id)}>
+              {m['history.report']()}
+            </Button>
+            {#if job.journey && job.outcome !== 'success'}
+              <Button onclick={() => void prepare.resume(job.id, true)}>
+                {m['journey.retry']()}
+              </Button>
+            {:else if hasDeferred(job)}
+              <Button
+                onclick={() => {
+                  prepare.reviewDeferred(job);
+                }}
+              >
+                {m['journey.review']()}
+              </Button>
+            {/if}
+            <Button icon={RotateCcw} onclick={startOver}>{m['prepare.start_over']()}</Button>
+          </div>
+        {/if}
+      </div>
+    </section>
   {/if}
 </Page>
+
+<Dialog
+  open={ending !== null}
+  title={ending === 'failed' ? m['steps.failed_title']() : m['steps.cancelled_title']()}
+  description={m['steps.ending_body']()}
+  onclose={() => (ending = null)}
+>
+  {#snippet actions()}
+    <Button onclick={() => (ending = null)}>{m['steps.keep_going']()}</Button>
+    <Button
+      variant="primary"
+      onclick={() => {
+        const outcome = ending;
+        ending = null;
+        if (outcome) void prepare.finish(outcome);
+      }}
+    >
+      {m['steps.save_result']()}
+    </Button>
+  {/snippet}
+</Dialog>
 
 <ReportDialog jobId={reporting} onclose={() => (reporting = null)} />
 
 <style>
-  .with-side {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    gap: var(--space-6);
-    align-items: start;
-  }
-
-  .with-side.open {
-    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
-  }
-
-  .heading {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: var(--space-3);
-  }
-
-  .side {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-3);
-  }
-
-  .close {
-    display: flex;
-    justify-content: flex-end;
-  }
-
   .block {
     display: flex;
     flex-direction: column;

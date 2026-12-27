@@ -1,6 +1,12 @@
 import { beforeEach, expect, it, vi } from 'vitest';
 import { commands } from '#lib/ipc/index.ts';
 import { Updates } from './updates.svelte.ts';
+vi.mock('@tauri-apps/api/core', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@tauri-apps/api/core')>()),
+  Channel: class {
+    onmessage: (message: unknown) => void = () => undefined;
+  }
+}));
 vi.mock('#lib/ipc/index.ts', async (importOriginal) => ({
   ...(await importOriginal<typeof import('#lib/ipc/index.ts')>()),
   inTauri: true
@@ -19,7 +25,7 @@ it('checks without installing and requires an explicit action for the displayed 
   expect(state.version).toBe('1.2.3');
   expect(install).not.toHaveBeenCalled();
   await Promise.all([state.install(), state.install()]);
-  expect(install).toHaveBeenCalledExactlyOnceWith('1.2.3');
+  expect(install).toHaveBeenCalledExactlyOnceWith('1.2.3', expect.anything());
   expect(state.installed).toBe(true);
 });
 it('clears stale offers if the feed becomes unavailable', async () => {
@@ -51,5 +57,5 @@ it('allows a fresh check after the signed update fails', async () => {
   await state.check();
   expect(state.version).toBe('1.2.4');
   expect(state.error).toBe('');
-  expect(install).toHaveBeenCalledExactlyOnceWith('1.2.3');
+  expect(install).toHaveBeenCalledExactlyOnceWith('1.2.3', expect.anything());
 });

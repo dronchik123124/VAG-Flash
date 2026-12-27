@@ -1,13 +1,4 @@
-//! Task 3: explain a failed step or an error code. The app looks in the
-//! catalog first and calls the API only when nothing matches exactly.
-
-use crate::assistant::Conversation;
-
-pub const PROMPT: &str = include_str!("../prompts/explain.md");
-
-pub fn conversation(model: &str, context: String) -> Conversation {
-    Conversation::new(PROMPT, model, context)
-}
+//! Error codes as people type them, for the exact lookup in the catalog.
 
 /// Lower-case, with runs of anything but letters and digits as one `_`,
 /// so `Speech-Check`, `speech_check` and ` SPEECH CHECK ` compare equal.

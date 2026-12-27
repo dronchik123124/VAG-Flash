@@ -1,4 +1,5 @@
-import { commands, inTauri, IpcError, unwrap } from '#lib/ipc/index.ts';
+import { Channel } from '@tauri-apps/api/core';
+import { commands, inTauri, IpcError, unwrap, type UpdateProgress } from '#lib/ipc/index.ts';
 
 export class Updates {
   version = $state<string | null>(null);
@@ -6,6 +7,7 @@ export class Updates {
   checked = $state(false);
   installed = $state(false);
   error = $state('');
+  progress = $state<UpdateProgress | null>(null);
   async check() {
     if (!inTauri || this.busy || this.installed) return;
     this.busy = true;
@@ -25,13 +27,18 @@ export class Updates {
     this.busy = true;
     this.error = '';
     try {
-      unwrap(await commands.installUpdate(this.version));
+      const channel = new Channel<UpdateProgress>();
+      channel.onmessage = (p) => {
+        this.progress = p;
+      };
+      unwrap(await commands.installUpdate(this.version, channel));
       this.installed = true;
       this.version = null;
     } catch (e) {
       this.error = e instanceof IpcError ? e.code : 'update_failed';
     } finally {
       this.busy = false;
+      this.progress = null;
     }
   }
 }

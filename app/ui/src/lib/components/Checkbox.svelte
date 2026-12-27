@@ -72,4 +72,8 @@
     background: var(--color-element);
     border-color: var(--color-border-subtle);
   }
+
+  .disabled :global(.mark) {
+    color: var(--color-text-muted);
+  }
 </style>

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { formatBytes, formatDateTime } from './bytes.ts';
+import { formatBytes, formatDateTime, formatPageSize } from './bytes.ts';
 
 describe('formatBytes', () => {
   it('uses decimal units with one decimal', () => {
@@ -18,5 +18,13 @@ describe('formatDateTime', () => {
   it('keeps text it cannot parse', () => {
     expect(formatDateTime('20261205T000000Z', 'en')).toBe('20261205T000000Z');
     expect(formatDateTime('2026-12-05T01:02:03Z', 'en')).toMatch(/2026/);
+  });
+});
+
+describe('formatPageSize', () => {
+  it('translates a size taken from a page and keeps what it cannot read', () => {
+    expect(formatPageSize('1.4 GB', 'en')).toBe('1.4 GB');
+    expect(formatPageSize('1.4 GB', 'uk')).toMatch(/1,4\sГБ/);
+    expect(formatPageSize('about a gigabyte', 'uk')).toBe('about a gigabyte');
   });
 });

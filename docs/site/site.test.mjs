@@ -69,7 +69,7 @@ for (const lang of ['en', 'uk']) {
       assert.match(guide('region-conversion/mhi2'), /class="badge"/);
       assert.match(guide('firmware/mhi2-update'), /=&gt;M.I.B.&lt;=/);
       assert.match(guide('app'), /MST2_EU_SK_ZR_P0478T/);
-      assert.match(guide('app'), /screens\/chat.webp/);
+      assert.match(guide('app'), /screens\/assistant.webp/);
     }
   );
 }

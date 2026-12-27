@@ -24,7 +24,8 @@ function step(id: string, overrides: Partial<StepView> = {}): StepView {
 const steps = [
   step('a', { duration: 5, sources: ['https://example.org/guide', 'javascript:alert(1)'] }),
   step('b', { kind: 'warning', text: 'Do not turn off the ignition' }),
-  step('c', { part: 'if_it_fails', menu: ['Setup', 'Software'] })
+  step('c', { part: 'after_update', menu: ['Setup', 'Software'] }),
+  step('x', { part: 'if_it_fails', text: 'Hold the power button' })
 ];
 
 function setup(done: string[] = []) {
@@ -56,7 +57,7 @@ describe('StepsView', () => {
     expect(screen.getByRole('alert')).toHaveTextContent('Do not turn off the ignition');
     await user.keyboard('{ArrowRight}');
     expect(screen.getByText('Step 3 of 3')).toBeInTheDocument();
-    expect(screen.getByText('If it fails')).toBeInTheDocument();
+    expect(screen.getByText('After the update')).toBeInTheDocument();
     expect(screen.getByRole('list', { name: 'Menu path' })).toHaveTextContent(/Setup\s*Software/);
     // Past the last step, the last one is marked too.
     await user.keyboard('{ArrowRight}');
@@ -91,6 +92,14 @@ describe('StepsView', () => {
     await user.click(screen.getByRole('button', { name: 'Previous' }));
     await user.click(screen.getByRole('button', { name: 'Next' }));
     expect(ontoggle).not.toHaveBeenCalled();
+  });
+
+  it('keeps advice for a failed update next to the steps, not among them', () => {
+    setup();
+    expect(screen.getByText('Step 1 of 3')).toBeInTheDocument();
+    expect(screen.getByText('If something goes wrong')).toBeInTheDocument();
+    // Once in the list on screen, once on the printed sheet.
+    expect(screen.getAllByText('Hold the power button')).toHaveLength(2);
   });
 
   it('shows how many steps are done', () => {

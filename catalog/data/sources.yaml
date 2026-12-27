@@ -289,10 +289,10 @@
   url: "https://updateportalmaps.blob.core.windows.net/maps/"
   kind: official
   access: auto
-  status: up
-  checked: 2026-12-05
+  status: down
+  checked: 2026-12-26
   robots_allowed: false
-  notes: "Azure container, not listable; no robots.txt (the container answers with an Azure error). Holds the previous releases STD2_2610_EU_AS_2026.zip and HIGH2_P450_EU_202625.zip (HEAD, 2026-12-05); no 2710 or P470 file found. MIB3 offline maps OI_P177_EU_202630_Offline_Update.zip, 31362367193 bytes, Last-Modified 2026-08-19 (HEAD, 2026-12-11)."
+  notes: "Answered 403 on 2026-12-26 for a file that was public on 2026-12-11; download.updateportal.skoda-auto.com still serves it. Azure container, not listable; no robots.txt (the container answers with an Azure error). Holds the previous releases STD2_2610_EU_AS_2026.zip and HIGH2_P450_EU_202625.zip (HEAD, 2026-12-05); no 2710 or P470 file found. MIB3 offline maps OI_P177_EU_202630_Offline_Update.zip, 31362367193 bytes, Last-Modified 2026-08-19 (HEAD, 2026-12-11)."
 - id: skoda_maps_download
   name: "Skoda map downloads"
   url: "https://download.updateportal.skoda-auto.com/maps/"

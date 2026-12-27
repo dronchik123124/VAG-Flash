@@ -220,6 +220,10 @@ pub struct Observation {
     pub ready: Vec<Seen>,
 }
 
+const WRONG_SIZE_PATIENCE: u32 = 5;
+/// Reads of a finished file that may fail before the import gives up.
+const MAX_READ_FAILURES: u32 = 5;
+
 /// Decides from successive folder listings which file is the download.
 /// Holds no I/O, so it is tested with made-up listings and times.
 #[derive(Debug)]
@@ -244,18 +248,36 @@ impl Detector {
         }
     }
 
-    fn wanted(&self, seen: &Seen) -> bool {
-        match self.expected.size {
-            Some(size) => seen.size == size,
-            None => {
-                name_matches(&self.expected.name, &seen.name)
-                    || self
-                        .expected
-                        .pattern
-                        .as_deref()
-                        .is_some_and(|p| vagflash_core::pattern::matches(p, &seen.name))
-            }
+    /// How long a file must stay unchanged before it is taken, or `None`
+    /// when it is not the one being waited for.
+    fn settles_after(&self, seen: &Seen) -> Option<Duration> {
+        if self.expected.size == Some(seen.size) {
+            return Some(self.settle);
         }
+        let named = name_matches(&self.expected.name, &seen.name)
+            || self
+                .expected
+                .pattern
+                .as_deref()
+                .is_some_and(|p| vagflash_core::pattern::matches(p, &seen.name));
+        // The right name with the wrong size: the source has another version
+        // now, or the download broke off. Waiting on in silence helps nobody,
+        // but a download manager may only be pausing.
+        named.then_some(if self.expected.size.is_some() {
+            self.settle * WRONG_SIZE_PATIENCE
+        } else {
+            self.settle
+        })
+    }
+
+    fn wanted(&self, seen: &Seen) -> bool {
+        self.settles_after(seen).is_some()
+    }
+
+    /// Looks at a file again that could not be read this time.
+    fn retry(&mut self, seen: &Seen) {
+        self.reported.remove(seen);
+        self.tracking.remove(&seen.name);
     }
 
     pub fn observe(&mut self, listing: &[Seen], now: Instant) -> Observation {
@@ -281,14 +303,16 @@ impl Detector {
                 || seen.size == 0
                 || busy.contains(&seen.name.to_ascii_lowercase())
                 || self.reported.contains(seen)
-                || !self.wanted(seen)
             {
                 continue;
             }
+            let Some(settle) = self.settles_after(seen) else {
+                continue;
+            };
             present.insert(seen.name.clone());
             match self.tracking.get(&seen.name) {
                 Some((last, since)) if last == seen => {
-                    if now.duration_since(*since) >= self.settle {
+                    if now.duration_since(*since) >= settle {
                         self.reported.insert(seen.clone());
                         ready.push(seen.clone());
                     }
@@ -630,6 +654,7 @@ pub async fn wait_for_download(
     };
     session.emit(ImportEvent::Waiting);
     let mut last_downloading: Option<Seen> = None;
+    let mut read_failures = 0;
     loop {
         let listing = list(&opts.dir).await?;
         let seen = detector.observe(&listing, Instant::now());
@@ -648,7 +673,13 @@ pub async fn wait_for_download(
             match session.check_chain(opts.dir.join(&file.name), false).await {
                 Ok(Some(found)) => return Ok(found),
                 Ok(None) => {}
-                Err(ImportError::Io { .. }) => {}
+                Err(e @ ImportError::Io { .. }) => {
+                    read_failures += 1;
+                    if read_failures >= MAX_READ_FAILURES {
+                        return Err(e);
+                    }
+                    detector.retry(&file);
+                }
                 Err(e) => return Err(e),
             }
         }
@@ -864,6 +895,22 @@ mod tests {
             names(&d.observe(&[rewritten], t0 + 4 * SETTLE).ready),
             ["fw.zip"]
         );
+    }
+
+    #[test]
+    fn the_right_name_with_the_wrong_size_is_reported_after_a_longer_wait() {
+        let t0 = Instant::now();
+        let listing = [seen("fw.zip", 99, 1), seen("other.zip", 99, 1)];
+        let mut d = Detector::new(expected(Some(100)), SETTLE, &[]);
+        d.observe(&listing, t0);
+        assert!(d.observe(&listing, t0 + 2 * SETTLE).ready.is_empty());
+        let late = t0 + WRONG_SIZE_PATIENCE * SETTLE;
+        assert_eq!(names(&d.observe(&listing, late).ready), ["fw.zip"]);
+        assert!(d.observe(&listing, late + 2 * SETTLE).ready.is_empty());
+        d.retry(&listing[0]);
+        d.observe(&listing, late + 3 * SETTLE);
+        let again = late + (3 + WRONG_SIZE_PATIENCE) * SETTLE;
+        assert_eq!(names(&d.observe(&listing, again).ready), ["fw.zip"]);
     }
 
     #[test]

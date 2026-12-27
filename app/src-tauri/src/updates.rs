@@ -1,10 +1,22 @@
 use crate::{CommandError, CommandResult, drives::Exclusive};
+use serde::Serialize;
 use std::time::Duration;
+use tauri::ipc::Channel;
 use tauri::{AppHandle, Runtime};
 use tauri_plugin_updater::{Update, UpdaterBuilder, UpdaterExt};
 
 #[cfg(test)]
 mod tests;
+
+const DOWNLOAD_TIMEOUT: Duration = Duration::from_secs(30 * 60);
+
+#[derive(Debug, Clone, Serialize, specta::Type)]
+pub struct UpdateProgress {
+    #[specta(type = specta_typescript::Number)]
+    done: u64,
+    #[specta(type = Option<specta_typescript::Number>)]
+    total: Option<u64>,
+}
 
 fn failed<T>(_: T) -> CommandError {
     CommandError::new("update_failed")
@@ -46,14 +58,31 @@ pub async fn check_update<R: Runtime>(app: AppHandle<R>) -> CommandResult<Option
 
 #[tauri::command]
 #[specta::specta]
-pub async fn install_update<R: Runtime>(app: AppHandle<R>, version: String) -> CommandResult<()> {
+pub async fn install_update<R: Runtime>(
+    app: AppHandle<R>,
+    version: String,
+    on_progress: Channel<UpdateProgress>,
+) -> CommandResult<()> {
     let _exclusive = Exclusive::take(&app)?;
-    let update = latest(&app)
+    let mut update = latest(&app)
         .await?
         .filter(|u| u.version == version)
         .ok_or_else(|| CommandError::new("update_failed"))?;
+    // The limit meant for the check would also cut off the download itself.
+    update.timeout = Some(DOWNLOAD_TIMEOUT);
+    let mut done = 0u64;
+    let mut last = std::time::Instant::now();
     update
-        .download_and_install(|_, _| {}, || {})
+        .download_and_install(
+            |chunk, total| {
+                done += chunk as u64;
+                if last.elapsed() >= Duration::from_millis(250) || total == Some(done) {
+                    last = std::time::Instant::now();
+                    let _ = on_progress.send(UpdateProgress { done, total });
+                }
+            },
+            || {},
+        )
         .await
         .map_err(failed)
 }

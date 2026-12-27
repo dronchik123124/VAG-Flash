@@ -31,6 +31,33 @@
       "type": "string",
       "minLength": 1
     },
+    "release": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "How old the data is. Required for maps.",
+      "required": [
+        "published"
+      ],
+      "properties": {
+        "published": {
+          "$ref": "common.schema.json#/$defs/month"
+        },
+        "label": {
+          "type": "string",
+          "minLength": 1,
+          "description": "The edition as the publisher prints it, often a marketing year ahead of the data."
+        },
+        "data": {
+          "$ref": "common.schema.json#/$defs/month",
+          "description": "When the map files inside the archive were made. The roads in them cannot be newer."
+        },
+        "newest": {
+          "type": "boolean",
+          "default": false,
+          "description": "Nothing newer was found for these units on the package's checked date."
+        }
+      }
+    },
     "files": {
       "type": "array",
       "items": {
@@ -135,7 +162,10 @@
         },
         "hardware_versions": {
           "type": "array",
-          "items": { "type": "string", "minLength": 1 },
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
           "uniqueItems": true
         },
         "exclude_hardware": {
@@ -320,6 +350,12 @@
         "uk": "Приклад карт"
       },
       "version": "0",
+      "release": {
+        "published": "2026-01",
+        "label": "2026/2027",
+        "data": "2025-10",
+        "newest": true
+      },
       "files": [
         {
           "name": "example.7z",

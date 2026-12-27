@@ -318,6 +318,7 @@ mod tests {
                 expect: vec![],
                 identity: vec![],
                 logo_pack: None,
+                release: None,
                 verified: false,
                 citations: vec![],
                 checked: date(),

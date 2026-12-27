@@ -441,12 +441,136 @@ entity! {
     }
 }
 
+/// Year and month written as `YYYY-MM`, or the year alone when no source
+/// gives the month.
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
+#[cfg_attr(feature = "specta", derive(specta::Type))]
+#[cfg_attr(feature = "specta", specta(transparent))]
+pub struct Month(String);
+
+impl Month {
+    pub fn parse(s: &str) -> Option<Self> {
+        // Padded to a full date, which has the only check needed.
+        let rest = if s.len() == 4 { "-01-01" } else { "-01" };
+        CatalogDate::parse(&format!("{s}{rest}")).map(|_| Self(s.to_owned()))
+    }
+
+    pub fn as_str(&self) -> &str {
+        &self.0
+    }
+}
+
+impl Serialize for Month {
+    fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        serializer.serialize_str(&self.0)
+    }
+}
+
+impl<'de> Deserialize<'de> for Month {
+    fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        let s = String::deserialize(deserializer)?;
+        Self::parse(&s).ok_or_else(|| {
+            serde::de::Error::custom(format!("`{s}` is not written as YYYY-MM or YYYY"))
+        })
+    }
+}
+
+entity! {
+    /// How old a data package is, so the user can judge it before the download.
+    pub struct ReleaseInfo {
+        pub published: Month,
+        /// The edition as the publisher prints it, such as `2026/2027`. Often
+        /// a marketing year ahead of the data.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        pub label: Option<String>,
+        /// When the map files inside the archive were made. The roads in them
+        /// cannot be newer than this.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        pub data: Option<Month>,
+        /// Nothing newer was found for these units on the package's `checked` date.
+        #[serde(default, skip_serializing_if = "is_false")]
+        pub newest: bool,
+    }
+}
+
+entity! {
+    /// One map release of a product line, to date the version a unit shows.
+    pub struct MapRelease {
+        pub trains: Vec<String>,
+        /// As the unit or the archive prints it, such as `2710` or `P470`.
+        pub version: String,
+        pub published: Month,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        pub label: Option<String>,
+        pub sources: Vec<Citation>,
+        pub checked: Date,
+    }
+}
+
+entity! {
+    /// A word the app uses that a car owner may not know.
+    pub struct Term {
+        pub id: String,
+        pub term: Text,
+        pub text: Text,
+        /// A procedure that shows it in practice.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        pub guide: Option<String>,
+    }
+}
+
+keyword! {
+    /// What is known about a skin archive.
+    pub enum SkinState {
+        /// Image files for a named firmware release, with a known way to load them.
+        Ready,
+        /// The page does not say which release it is for or how it is loaded.
+        Unclear,
+        /// Files copied out of a unit, not a skin that can be loaded.
+        Dump,
+        /// Comes with patches to the unit's protection, so the app only names it.
+        Patched,
+    }
+}
+
+entity! {
+    /// A replacement look for the unit's menus. Listed for information: the app
+    /// never puts one on a drive.
+    pub struct Skin {
+        pub id: String,
+        pub name: Text,
+        /// What changes on the screen.
+        pub summary: Text,
+        pub state: SkinState,
+        /// Matched against the whole train string the unit shows.
+        pub trains: Vec<String>,
+        /// Firmware releases the archive was made from, such as `P0478T`.
+        #[serde(default, skip_serializing_if = "Vec::is_empty")]
+        pub builds: Vec<String>,
+        /// The page that offers the archive.
+        pub page: String,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        pub file: Option<String>,
+        /// As the page prints it.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        pub size: Option<String>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        pub sha256: Option<String>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        pub note: Option<Text>,
+        pub sources: Vec<Citation>,
+        pub checked: Date,
+    }
+}
+
 entity! {
     pub struct Package {
         pub id: String,
         pub kind: PackageKind,
         pub name: Text,
         pub version: String,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        pub release: Option<ReleaseInfo>,
         pub files: Vec<PackageFile>,
         pub sources: Vec<PackageSource>,
         pub compatible: Compatibility,
@@ -739,10 +863,13 @@ pub enum Entity {
     Procedure,
     Note,
     KnownIssue,
+    MapRelease,
+    Term,
+    Skin,
 }
 
 impl Entity {
-    pub const ALL: [Entity; 9] = [
+    pub const ALL: [Entity; 12] = [
         Self::Source,
         Self::Family,
         Self::Train,
@@ -752,6 +879,9 @@ impl Entity {
         Self::Procedure,
         Self::Note,
         Self::KnownIssue,
+        Self::MapRelease,
+        Self::Term,
+        Self::Skin,
     ];
 
     pub fn file_name(self) -> &'static str {
@@ -765,6 +895,9 @@ impl Entity {
             Self::Procedure => "procedure.schema.json",
             Self::Note => "note.schema.json",
             Self::KnownIssue => "known_issue.schema.json",
+            Self::MapRelease => "map_release.schema.json",
+            Self::Term => "term.schema.json",
+            Self::Skin => "skin.schema.json",
         }
     }
 }

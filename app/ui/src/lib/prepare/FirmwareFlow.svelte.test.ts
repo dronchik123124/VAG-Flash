@@ -81,6 +81,8 @@ const recipe: RecipeView = {
       name: null,
       role: 'firmware',
       manual_logos: false,
+      release: null,
+      checked: null,
       expert_only: false,
       files: [{ name: 'stock.zip', size: null, checksum: true }]
     }
@@ -184,7 +186,7 @@ it('previews a catalog archive without saving its train or inventing an installe
   render(CarEditor);
   const field = screen.getByRole('textbox', { name: /^Train/ });
   const mu = screen.getByRole('textbox', { name: /^MU version/ });
-  const save = screen.getByRole('button', { name: 'Save car' });
+  const save = screen.getByRole('button', { name: 'Save and choose an update' });
   await user.click(field);
   await user.paste(canonical + '.zip');
   expect(await screen.findByText(m['garage.archive_preview']({ train: canonical }))).toBeVisible();
@@ -214,7 +216,7 @@ it('keeps the saved brand when decoding a car on open', async () => {
 
 it('adds a unit, displays the recommendation, and plans the selected firmware goal', async () => {
   const user = userEvent.setup();
-  catalog.info = { version: 'test', origin: 'embedded' };
+  catalog.info = { version: 'test', origin: 'embedded', check: 'pending', checked_at: null };
   catalog.families = [
     {
       id: 'mib2_high',
@@ -257,7 +259,28 @@ it('adds a unit, displays the recommendation, and plans the selected firmware go
       maps: [],
       notice: null,
       delphi: false,
-      alpine_firmware_unavailable: false
+      alpine_firmware_unavailable: false,
+      firmware: {
+        confidence: 'documented',
+        release: {
+          train: target,
+          mu: null,
+          sources: [],
+          checked: null,
+          latest: false,
+          conflict: false,
+          size: null,
+          warnings: [],
+          digest: null,
+          transition: 'documented',
+          checksum: false,
+          media: null,
+          filesystem: null,
+          evidence: []
+        }
+      },
+      newest_listed: null,
+      maps_installed: null
     }
   });
   const plan = vi.spyOn(commands, 'preparePlan').mockResolvedValue({ status: 'ok', data: recipe });
@@ -266,22 +289,23 @@ it('adds a unit, displays the recommendation, and plans the selected firmware go
   await user.type(screen.getByRole('textbox', { name: /^Train/ }), train);
   await user.type(screen.getByRole('textbox', { name: /^MU version/ }), 'MU0333');
   expect(await screen.findByText('S2116')).toBeInTheDocument();
-  await user.click(screen.getByRole('button', { name: 'Save car' }));
+  await user.click(screen.getByRole('button', { name: 'Save and choose an update' }));
   expect(save).toHaveBeenCalledWith(
     expect.objectContaining({ train, mu_version: 'MU0333', brand: 'audi' })
   );
   editor.unmount();
   const card = render(CarCard, { car, onedit: vi.fn(), ondelete: vi.fn() });
   expect((await screen.findAllByText(/K2161/)).length).toBeGreaterThan(0);
-  const statusLine = card.container.querySelector('p.status')?.textContent ?? '';
-  expect(statusLine).toMatch(/\S \u00b7 MHI2_/);
+  const answer = screen.getByText(m['firmware_status.title']()).parentElement;
+  expect(answer).toHaveTextContent(target);
+  expect(answer).toHaveTextContent(m['firmware_status.documented']());
   expect(status).toHaveBeenCalledWith(car.id);
   await user.click(screen.getByRole('button', { name: m['garage.prepare']() }));
   card.unmount();
   render(PreparePage);
   await user.click(await screen.findByRole('checkbox', { name: 'Firmware update' }));
-  await user.click(screen.getByRole('button', { name: 'Show the recipe' }));
-  expect(plan).toHaveBeenCalledWith(car.id, ['firmware'], null);
+  await user.click(screen.getByRole('button', { name: 'Show the plan' }));
+  expect(plan).toHaveBeenCalledWith(car.id, ['firmware'], []);
   expect((await screen.findAllByText(new RegExp(target))).length).toBeGreaterThan(0);
   expect(screen.getByText(/K2161 .* → K3344/)).toBeInTheDocument();
   expect(screen.getByText(m['prepare.recipe_checksum']())).toBeInTheDocument();
@@ -302,7 +326,10 @@ it('explains why Alpine is limited to non-firmware goals', async () => {
       maps: [],
       notice: null,
       delphi: false,
-      alpine_firmware_unavailable: true
+      alpine_firmware_unavailable: true,
+      firmware: null,
+      newest_listed: null,
+      maps_installed: null
     }
   });
   prepare.forCar('alpine');
@@ -401,6 +428,8 @@ it('selects the regional map without enabling Delphi firmware', async () => {
     files: [{ name: 'maps.7z', size: 100, checksum: false }],
     role: 'maps' as const,
     manual_logos: false,
+    release: null,
+    checked: null,
     expert_only: false,
     kind: 'maps' as const,
     id,
@@ -423,7 +452,10 @@ it('selects the regional map without enabling Delphi firmware', async () => {
       notice: null,
       delphi: true,
       blocked: null,
-      alpine_firmware_unavailable: false
+      alpine_firmware_unavailable: false,
+      firmware: null,
+      newest_listed: null,
+      maps_installed: null
     }
   });
   const plan = vi.spyOn(commands, 'preparePlan').mockResolvedValue({ status: 'ok', data: recipe });
@@ -436,14 +468,14 @@ it('selects the regional map without enabling Delphi firmware', async () => {
   );
   expect(screen.getByText(m['availability.need_revision']())).toBeInTheDocument();
   expect(screen.queryByRole('checkbox', { name: m['prepare.goal_firmware']() })).toBeDisabled();
-  await user.click(screen.getByRole('button', { name: 'Show the recipe' }));
-  expect(plan).toHaveBeenCalledWith('touran', ['maps'], 'east');
+  await user.click(screen.getByRole('button', { name: 'Show the plan' }));
+  expect(plan).toHaveBeenCalledWith('touran', ['maps'], ['east']);
 });
 
 it('saves the Touran with independent NAV and hardware fields', async () => {
   const user = userEvent.setup();
   const canonical = 'MST2_EU_VW_E0220D';
-  catalog.info = { version: 'test', origin: 'embedded' };
+  catalog.info = { version: 'test', origin: 'embedded', check: 'pending', checked_at: null };
   vi.spyOn(commands, 'decodeTrain').mockResolvedValue({
     status: 'ok',
     data: {
@@ -474,7 +506,7 @@ it('saves the Touran with independent NAV and hardware fields', async () => {
   await user.type(screen.getByRole('textbox', { name: /^Hardware part number/ }), '3Q0035846');
   for (const name of ['Factory navigation', 'Physical NAV button'])
     await user.selectOptions(screen.getByRole('combobox', { name }), 'true');
-  await user.click(screen.getByRole('button', { name: 'Save car' }));
+  await user.click(screen.getByRole('button', { name: 'Save and choose an update' }));
   expect(save).toHaveBeenCalledWith(
     expect.objectContaining({
       name: 'Touran',
@@ -513,6 +545,9 @@ it.each(['uk', 'en'] as const)(
           blocked: null,
           notice: null,
           alpine_firmware_unavailable: false,
+          firmware: null,
+          newest_listed: null,
+          maps_installed: null,
           available: prepare.expert
             ? ['maps', 'logos', 'poi', 'activation']
             : ['maps', 'logos', 'poi'],
@@ -597,7 +632,10 @@ it.each(['unknown_train', 'no_path', 'conflict', 'series', 'current'] as const)(
         maps: [],
         delphi: false,
         blocked: null,
-        alpine_firmware_unavailable: false
+        alpine_firmware_unavailable: false,
+        firmware: null,
+        newest_listed: null,
+        maps_installed: null
       }
     });
     prepare.forCar(car.id);
@@ -758,7 +796,7 @@ it('says why a car cannot be saved instead of disabling Save silently', async ()
   await user.type(screen.getByRole('textbox', { name: /^Train/ }), train);
   await user.type(screen.getByRole('textbox', { name: /^Year/ }), '1800');
   expect(await screen.findByText(/Enter a year between/)).toBeInTheDocument();
-  const button = await screen.findByRole('button', { name: 'Save car' });
+  const button = await screen.findByRole('button', { name: 'Save and choose an update' });
   await waitFor(() => {
     expect(button).toBeEnabled();
   });

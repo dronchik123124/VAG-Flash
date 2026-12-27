@@ -62,3 +62,41 @@ export interface PhotoValues {
   muVersion?: string;
   hardwarePartNumber?: string;
 }
+
+/** A photo ready to be sent: JPEG, long edge at most 1568 px. */
+export interface EncodedPhoto {
+  url: string;
+  mediaType: string;
+  data: string;
+}
+
+function read(file: Blob): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => {
+      if (typeof reader.result === 'string') resolve(reader.result);
+      else reject(new Error('unreadable image'));
+    };
+    reader.onerror = () => {
+      reject(new Error('unreadable image'));
+    };
+    reader.readAsDataURL(file);
+  });
+}
+
+/** Goes through a data URL because the page's CSP does not allow blob images. */
+export async function encodePhoto(file: Blob): Promise<EncodedPhoto | null> {
+  const image = new Image();
+  image.src = await read(file);
+  await image.decode();
+  const size = plan(image.naturalWidth, image.naturalHeight, FULL);
+  const canvas = document.createElement('canvas');
+  canvas.width = size.width;
+  canvas.height = size.height;
+  const context = canvas.getContext('2d');
+  if (!context) return null;
+  context.drawImage(image, 0, 0, size.width, size.height);
+  const url = canvas.toDataURL('image/jpeg', 0.9);
+  const parts = splitDataUrl(url);
+  return parts && { url, ...parts };
+}

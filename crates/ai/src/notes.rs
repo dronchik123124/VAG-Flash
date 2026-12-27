@@ -78,7 +78,7 @@ pub fn parse(reply: &Reply, url: &str) -> Result<Vec<DraftPoint>, AiError> {
             });
         }
         Finish::Truncated => return Err(AiError::Decode("the reply was cut off".to_owned())),
-        Finish::Other { reason } => return Err(AiError::Decode(format!("stop reason {reason}"))),
+        other => return Err(AiError::Decode(format!("stop reason {other:?}"))),
     }
     let draft: Draft = serde_json::from_str(reply.text().trim())
         .map_err(|e| AiError::Decode(format!("notes: {e}")))?;

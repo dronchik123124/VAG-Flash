@@ -40,6 +40,9 @@ fn rust_accepts(entity: Entity, value: &Value) -> Result<(), String> {
         Entity::Procedure => parse::<Procedure>(value),
         Entity::Note => parse::<Note>(value),
         Entity::KnownIssue => parse::<KnownIssue>(value),
+        Entity::MapRelease => parse::<MapRelease>(value),
+        Entity::Term => parse::<Term>(value),
+        Entity::Skin => parse::<Skin>(value),
     }
 }
 
@@ -65,6 +68,9 @@ fn every_schema_example_loads_into_rust_types_and_back() {
                 Entity::Procedure => round_trip::<Procedure>(&set, entity, example),
                 Entity::Note => round_trip::<Note>(&set, entity, example),
                 Entity::KnownIssue => round_trip::<KnownIssue>(&set, entity, example),
+                Entity::MapRelease => round_trip::<MapRelease>(&set, entity, example),
+                Entity::Term => round_trip::<Term>(&set, entity, example),
+                Entity::Skin => round_trip::<Skin>(&set, entity, example),
             }
         }
     }

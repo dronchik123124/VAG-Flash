@@ -4,6 +4,11 @@ name:
   en: Offline maps Europe for MIB3 (OI P177)
   uk: Офлайн-карти Європа для MIB3 (OI P177)
 version: P177
+release:
+  published: "2026-08"
+  label: "26.6"
+  data: "2026-05"
+  newest: true
 files:
   - name: OI_P177_EU_202630_Offline_Update.zip
     size: 31362367193
@@ -29,5 +34,5 @@ citations:
     url: https://www.myvolkswagen.net/weatweb/feature-apps/nmu/assets/installationGuides/en/discoverProGen3-en-202045.pdf
   - source: mibwiki_mirror
     url: https://github.com/LateAlways/mibwiki-mirror/blob/main/docs/General%20information/Train%20version/index.md
-checked: 2026-12-11
+checked: 2026-12-26
 todo: "Size, date (2026-08-19) and ETag from HEAD requests to both hosts on 2026-12-11; no checksum is published. The central directory (read with one range request) lists 6959 entries, 32670401824 bytes unpacked, PACKAGE.SLIST and MIB31_EU.ROOT at the root, largest file 1077792768 bytes. The file is on the Skoda hosts only; the wiki says the OI packages fit every MOI3 unit, and VW, SEAT and Cupra fit is not confirmed by a brand page. The previous release OI_P169_EU_202610_offline_update.zip was 31257503389 bytes. MHI3 and MPR3 use P1420_MIB3_EU.7z on the VW host, which is not an entry yet."

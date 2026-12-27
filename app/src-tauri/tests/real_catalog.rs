@@ -137,8 +137,16 @@ fn poi_for_mib2_high_and_standard_but_not_mib25() {
         .collect();
     assert_eq!(ids, ["chefranov_poi_audi"]);
     // MIB2.5 units do not support personal POI.
-    let audi = car("MHI2Q_ER_AUG22_P5092", Brand::Audi);
-    assert!(plan_for(&content, &audi, &[Goal::Poi], false).is_err());
+    for (train, brand) in [
+        ("MHI2Q_ER_AUG22_P5092", Brand::Audi),
+        ("MHI2_ER_VWG13_K4525", Brand::Volkswagen),
+    ] {
+        let unit = car(train, brand);
+        assert!(
+            plan_for(&content, &unit, &[Goal::Poi], false).is_err(),
+            "{train}"
+        );
+    }
 }
 
 #[test]
@@ -670,10 +678,10 @@ fn mh2p_maps_keep_regions_and_modkit_media_separate() {
             .media
             .drives
             .iter()
-            .find(|d| d.packages == ["mh2p_maps_eu_p0780"])
+            .find(|d| d.packages == ["mh2p_maps_eu_p810"])
             .unwrap();
         assert_eq!(maps.filesystem, vagflash_core::compat::Filesystem::Exfat);
-        assert_eq!(maps.content_size, 30408258810);
+        assert_eq!(maps.content_size, 30663337283);
     }
     for train in [
         "MH2p_US_AU_P2711",
@@ -857,7 +865,14 @@ fn touran_delphi_goals_are_independent() {
     assert_eq!(view.available, [Goal::Maps, Goal::Poi, Goal::Logos]);
     assert_eq!(view.maps.len(), 3);
     for map in view.maps {
-        let planned = plan_selected(&content, &unit, &[Goal::Maps], false, Some(&map.id)).unwrap();
+        let planned = plan_selected(
+            &content,
+            &unit,
+            &[Goal::Maps],
+            false,
+            std::slice::from_ref(&map.id),
+        )
+        .unwrap();
         assert_eq!(planned.recipe.packages[0].id, map.id);
     }
     assert!(
@@ -866,7 +881,7 @@ fn touran_delphi_goals_are_independent() {
             &unit,
             &[Goal::Maps],
             false,
-            Some("ua_radio_logos")
+            &["ua_radio_logos".to_owned()]
         )
         .is_err()
     );
@@ -994,7 +1009,7 @@ fn start_refuses_a_recipe_the_user_did_not_see() {
     let mut before = car("MHI2_ER_AUG22_S2116", Brand::Audi);
     before.mu_version = Some("MU0333".into());
     let shown = recipe_view(
-        &plan_selected(&content, &before, &[Goal::Firmware], false, None).unwrap(),
+        &plan_selected(&content, &before, &[Goal::Firmware], false, &[]).unwrap(),
         &content,
         &before.train,
     );
@@ -1002,7 +1017,7 @@ fn start_refuses_a_recipe_the_user_did_not_see() {
     // The UI sends back what prepare_plan gave it, through JSON.
     let shown: vagflash_app::prepare::plan::RecipeView =
         serde_json::from_value(serde_json::to_value(&shown).unwrap()).unwrap();
-    let job = start_record(&content, &before, vec![Goal::Firmware], false, None, &shown).unwrap();
+    let job = start_record(&content, &before, vec![Goal::Firmware], false, &[], &shown).unwrap();
     assert_eq!(job.plan.recipe.target_build.unwrap().to_string(), "K2161");
 
     // The user corrected the train and MU in Garage and came back to Recipe
@@ -1010,10 +1025,10 @@ fn start_refuses_a_recipe_the_user_did_not_see() {
     let mut edited = before.clone();
     edited.train = "MHI2_ER_AU57X_P3634".into();
     edited.mu_version = Some("MU0910".into());
-    let fresh = plan_selected(&content, &edited, &[Goal::Firmware], false, None).unwrap();
+    let fresh = plan_selected(&content, &edited, &[Goal::Firmware], false, &[]).unwrap();
     assert_eq!(fresh.recipe.target_build.unwrap().to_string(), "K3663");
     let err =
-        start_record(&content, &edited, vec![Goal::Firmware], false, None, &shown).unwrap_err();
+        start_record(&content, &edited, vec![Goal::Firmware], false, &[], &shown).unwrap_err();
     assert_eq!(err.code, "recipe_changed");
 }
 
@@ -1039,7 +1054,7 @@ fn every_recipe_survives_the_round_trip_through_the_ui() {
             Goal::Gracenote,
         ] {
             let car = car(train, Brand::Volkswagen);
-            let Ok(planned) = plan_selected(&content, &car, &[goal], false, None) else {
+            let Ok(planned) = plan_selected(&content, &car, &[goal], false, &[]) else {
                 continue;
             };
             let view = recipe_view(&planned, &content, train);
@@ -1244,5 +1259,71 @@ fn workshop_examples_are_scoped_and_never_start_a_job() {
         unit.mu_version = Some("MU9999".into());
         let view = goals_for(&c, &unit, false);
         assert!(view.notice.is_none() && view.candidates.iter().all(|r| r.transition.is_none()));
+    }
+}
+
+#[test]
+fn installed_maps_are_dated_from_what_the_screen_shows() {
+    let content = content();
+    let dated = |train: &str, entered: &str| {
+        let mut unit = car(train, Brand::Volkswagen);
+        unit.navigation = Some(true);
+        unit.component_versions
+            .insert("maps".into(), entered.into());
+        let maps = goals_for(&content, &unit, false).maps_installed.unwrap();
+        (
+            maps.published.map(|p| p.as_str().to_owned()),
+            maps.exact,
+            maps.newest,
+        )
+    };
+    let on = |s: &str| Some(s.to_owned());
+    // https://www.seatcupra.net/forums/threads/updating-the-inbuilt-mib2-satnav-mib2-tricks-and-mib1.388586/page-165
+    let touran = "MST2_EU_VW_E0220D";
+    assert_eq!(
+        dated(touran, "V03959828BT / 2710 / ECE1 2027"),
+        (on("2026-06"), true, true)
+    );
+    assert_eq!(dated(touran, "0730 ECE1 2017"), (on("2017"), true, false));
+    assert_eq!(dated(touran, "1510"), (on("2019-06"), false, false));
+    assert_eq!(
+        dated("MHI2_ER_VWG11_K3342", "V03959822PE0470 ECE 2027"),
+        (on("2026-08"), true, true)
+    );
+    assert_eq!(
+        dated("MHI2_ER_VWG11_K3342", "P430"),
+        (on("2025-11"), true, false)
+    );
+    assert_eq!(
+        dated("MOI3_EU_VW_R9690L", "26.2"),
+        (on("2026-02"), true, false)
+    );
+    assert_eq!(dated(touran, "unknown"), (None, false, false));
+}
+
+#[test]
+fn offered_maps_are_the_newest_release_the_catalog_knows() {
+    let content = content();
+    for package in content
+        .packages
+        .iter()
+        .filter(|p| p.kind == vagflash_catalog::types::PackageKind::Maps)
+    {
+        let release = package.release.as_ref().unwrap();
+        let newest = content
+            .map_releases
+            .iter()
+            .filter(|r| {
+                r.trains.iter().any(|a| {
+                    package
+                        .compatible
+                        .trains
+                        .iter()
+                        .any(|b| a.split('_').take(2).eq(b.split('_').take(2)))
+                })
+            })
+            .map(|r| &r.published)
+            .max();
+        assert_eq!(newest, Some(&release.published), "{}", package.id);
     }
 }

@@ -6,8 +6,8 @@ use serde::{Deserialize, Serialize};
 use vagflash_catalog::Content;
 use vagflash_catalog::engine::{self, engine_catalog};
 use vagflash_catalog::types::{
-    AppliesTo, Citation, Filesystem, MediumMode, MediumRole, PackageKind, ProcedureGoal, Severity,
-    SourceKind, Text, TransitionStatus,
+    AppliesTo, Citation, Date, Filesystem, MediumMode, MediumRole, Month, PackageKind,
+    ProcedureGoal, ReleaseInfo, Severity, SourceKind, Text, TransitionStatus,
 };
 use vagflash_core::compat::{self, Reason, Recipe, Unit};
 use vagflash_core::media_plan::{MediaPlan, PlannedDrive, media_plan_with_roots};
@@ -123,14 +123,17 @@ pub fn plan_for(
     goals: &[Goal],
     expert: bool,
 ) -> CommandResult<Planned> {
-    plan_selected(content, car, goals, expert, None)
+    plan_selected(content, car, goals, expert, &[])
 }
+
+/// `picks` are the packages the user chose where a unit has a choice, such as
+/// a map region. The engine still checks that each one fits.
 pub fn plan_selected(
     content: &Content,
     car: &Car,
     goals: &[Goal],
     expert: bool,
-    map: Option<&str>,
+    picks: &[String],
 ) -> CommandResult<Planned> {
     if goals.is_empty() {
         return Err(CommandError::new("recipe_no_goals"));
@@ -156,12 +159,19 @@ pub fn plan_selected(
     }
     let mut catalog = engine_catalog(content)
         .map_err(|e| CommandError::new("catalog_invalid").with("reason", e))?;
-    if let Some(id) = map {
-        catalog
-            .packages
-            .retain(|p| p.kind != compat::PackageKind::Maps || p.id == id);
-    }
     let kinds: Vec<compat::PackageKind> = goals.iter().filter_map(|g| g.package_kind()).collect();
+    for id in picks {
+        let Some(kind) = catalog
+            .packages
+            .iter()
+            .find(|p| &p.id == id)
+            .map(|p| p.kind)
+            .filter(|kind| kinds.contains(kind))
+        else {
+            return Err(CommandError::new("recipe_no_package").with("kind", id));
+        };
+        catalog.packages.retain(|p| p.kind != kind || &p.id == id);
+    }
     let recipe = compat::plan(&unit, &kinds, &catalog, compat::Options { expert })
         .map_err(|e| unsupported(&e))?;
 
@@ -206,6 +216,12 @@ pub fn plan_selected(
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, specta::Type)]
 pub struct GoalsView {
     pub cards: Vec<GoalCard>,
+    /// The newest firmware this unit can take, as far as anyone knows.
+    pub firmware: Option<FirmwareAnswer>,
+    /// The highest build listed for the unit's branch, when that is another one.
+    pub newest_listed: Option<ReleaseView>,
+    /// The release the maps in the car come from, when the owner entered it.
+    pub maps_installed: Option<InstalledMaps>,
     pub candidates: Vec<ReleaseView>,
     pub route: Vec<ReleaseView>,
     /// In install order.
@@ -282,6 +298,39 @@ pub struct ReleaseView {
     /// Who stands behind each source; jobs saved before this field read it as empty.
     #[serde(default)]
     pub evidence: Vec<Evidence>,
+}
+
+/// What stands behind "this unit can take that firmware".
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
+#[serde(rename_all = "snake_case")]
+pub enum Confidence {
+    /// The unit already runs it.
+    Installed,
+    /// Every step there is documented; the app can prepare it.
+    Documented,
+    /// Owners of the same unit report it; the app does not prepare it.
+    Reported,
+    /// A workshop bulletin covers it.
+    Workshop,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
+pub struct FirmwareAnswer {
+    pub confidence: Confidence,
+    pub release: ReleaseView,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
+pub struct InstalledMaps {
+    /// As the owner typed it.
+    pub entered: String,
+    pub version: Option<String>,
+    /// For a version the catalog does not list, the last release before it.
+    pub published: Option<Month>,
+    pub exact: bool,
+    pub label: Option<String>,
+    /// As new as the maps the app offers.
+    pub newest: bool,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
@@ -466,6 +515,128 @@ pub fn route_for(content: &Content, car: &Car) -> Vec<ReleaseView> {
     route
 }
 
+fn release_mu(release: &ReleaseView) -> Option<MuVersion> {
+    release.mu.as_deref().and_then(|m| MuVersion::parse(m).ok())
+}
+
+/// The best target anyone vouches for, and the highest build merely listed
+/// for the branch. A listing says a build exists, not that this unit takes it.
+fn firmware_answer(
+    content: &Content,
+    unit: &Unit,
+    candidates: &[ReleaseView],
+    route: &[ReleaseView],
+) -> (Option<FirmwareAnswer>, Option<ReleaseView>) {
+    use vagflash_core::{TrainStatus, status::series};
+    let installed = unit.train.to_string();
+    let own = candidates
+        .iter()
+        .find(|r| r.train.eq_ignore_ascii_case(&installed));
+    let current = unit.mu.or_else(|| own.and_then(release_mu));
+    let newer = |r: &&ReleaseView| {
+        !r.conflict
+            && !r.train.eq_ignore_ascii_case(&installed)
+            && release_mu(r).is_some_and(|mu| current.is_none_or(|c| mu > c))
+    };
+    let highest = |status: TransitionStatus| {
+        candidates
+            .iter()
+            .filter(|r| r.transition == Some(status))
+            .filter(newer)
+            .max_by_key(|r| release_mu(r))
+            .cloned()
+    };
+    let answer = |confidence, release| {
+        Some(FirmwareAnswer {
+            confidence,
+            release,
+        })
+    };
+    let graph = engine::firmware(content);
+    let up_to_date = engine::installed_status(content, &graph, &unit.train, unit.mu, unit.brand)
+        == TrainStatus::UpToDate;
+    let best = if let Some(target) = route.last() {
+        answer(Confidence::Documented, target.clone())
+    } else if let Some(own) = own.filter(|_| up_to_date) {
+        answer(Confidence::Installed, own.clone())
+    } else if let Some(target) = highest(TransitionStatus::Reported) {
+        answer(Confidence::Reported, target)
+    } else if let Some(target) = highest(TransitionStatus::Service) {
+        answer(Confidence::Workshop, target)
+    } else {
+        None
+    };
+    let own_series = unit.train.build().and_then(series);
+    let listed = candidates
+        .iter()
+        .filter(|r| r.transition != Some(TransitionStatus::Blocked))
+        .filter(newer)
+        .filter(|r| Train::parse(&r.train).is_ok_and(|t| t.build().and_then(series) == own_series))
+        .max_by_key(|r| release_mu(r))
+        .filter(|r| {
+            best.as_ref()
+                .is_none_or(|b| !b.release.train.eq_ignore_ascii_case(&r.train))
+        })
+        .cloned();
+    (best, listed)
+}
+
+/// The number in a map version: `P470`, `0470` and `V03959822PE0470` are all
+/// 470. MIB2 High prints it right after the part number.
+fn map_number(word: &str) -> Option<u32> {
+    let head = word.trim_end_matches(|c: char| c.is_ascii_digit());
+    let digits = &word[head.len()..];
+    let plain = head.len() <= 1;
+    let after_part = head.len() >= 8 && head.ends_with(|c: char| c.is_ascii_alphabetic());
+    ((plain || after_part) && (3..=4).contains(&digits.len()))
+        .then(|| digits.parse().ok())
+        .flatten()
+}
+
+/// Dates the map version the owner copied from the unit's screen. A version
+/// between two known releases gets the date of the older one.
+fn installed_maps(content: &Content, unit: &Unit, entered: &str) -> InstalledMaps {
+    let (base, full) = (unit.train.base(), unit.train.to_string());
+    let known: Vec<_> = content
+        .map_releases
+        .iter()
+        .filter(|r| {
+            r.trains
+                .iter()
+                .any(|t| pattern::matches(t, &base) || pattern::matches(t, &full))
+        })
+        .collect();
+    let words: Vec<&str> = entered
+        .split(|c: char| !c.is_ascii_alphanumeric() && c != '.')
+        .map(|w| w.trim_matches('.'))
+        .filter(|w| !w.is_empty())
+        .collect();
+    let number = |r: &&&vagflash_catalog::types::MapRelease| map_number(&r.version);
+    let exact = words.iter().find_map(|w| {
+        known.iter().find(|r| {
+            r.version.eq_ignore_ascii_case(w)
+                || (map_number(w).is_some() && number(r) == map_number(w))
+        })
+    });
+    let near = || {
+        // The year comes after the number on every screen seen so far.
+        let wanted = words.iter().find_map(|w| map_number(w))?;
+        known
+            .iter()
+            .filter(|r| number(r).is_some_and(|n| n < wanted))
+            .max_by_key(number)
+    };
+    let release = exact.or_else(near);
+    InstalledMaps {
+        entered: entered.to_owned(),
+        exact: exact.is_some(),
+        version: exact.map(|r| r.version.clone()),
+        published: release.map(|r| r.published.clone()),
+        label: exact.and_then(|r| r.label.clone()),
+        newest: false,
+    }
+}
+
 fn firmware_state(content: &Content, unit: &Unit, candidates: &[ReleaseView]) -> GoalState {
     use vagflash_core::{TrainStatus, status::series};
     if unit.train.build().is_none() {
@@ -576,6 +747,9 @@ pub fn goals_for(content: &Content, car: &Car, expert: bool) -> GoalsView {
         cards: vec![],
         candidates: vec![],
         route: vec![],
+        firmware: None,
+        newest_listed: None,
+        maps_installed: None,
     };
     let unit = match unit_of(car) {
         Ok(u) => u,
@@ -583,6 +757,11 @@ pub fn goals_for(content: &Content, car: &Car, expert: bool) -> GoalsView {
     };
     let candidates = releases(content, &unit);
     let route = route_for(content, car);
+    let (firmware, newest_listed) = firmware_answer(content, &unit, &candidates, &route);
+    let maps_installed = car
+        .component_versions
+        .get("maps")
+        .map(|entered| installed_maps(content, &unit, entered));
     let mut cards = vec![];
     let mut available = vec![];
     for goal in ALL_GOALS {
@@ -634,7 +813,8 @@ pub fn goals_for(content: &Content, car: &Car, expert: bool) -> GoalsView {
             .iter()
             .filter(|p| p.kind == PackageKind::Maps)
         {
-            if let Ok(plan) = plan_selected(content, car, &[Goal::Maps], expert, Some(&entry.id)) {
+            let pick = std::slice::from_ref(&entry.id);
+            if let Ok(plan) = plan_selected(content, car, &[Goal::Maps], expert, pick) {
                 maps.extend(
                     recipe_view(&plan, content, &car.train)
                         .packages
@@ -649,6 +829,14 @@ pub fn goals_for(content: &Content, car: &Car, expert: bool) -> GoalsView {
             maps.retain(|m| m.version == version);
         }
     }
+    let mut maps_installed = maps_installed;
+    if let Some(installed) = &mut maps_installed {
+        installed.newest = installed.exact
+            && maps
+                .iter()
+                .filter_map(|m| m.release.as_ref())
+                .any(|r| installed.published.as_ref() >= Some(&r.published));
+    }
     let delphi = unit_of(car).is_ok_and(|u| u.train.supplier() == Supplier::Delphi);
     let notice = content
         .builds
@@ -662,6 +850,9 @@ pub fn goals_for(content: &Content, car: &Car, expert: bool) -> GoalsView {
         })
         .and_then(|b| b.firmware.as_ref()?.notice.clone());
     GoalsView {
+        firmware,
+        newest_listed,
+        maps_installed,
         cards,
         candidates,
         route,
@@ -698,6 +889,10 @@ pub struct RecipePackageView {
     pub kind: PackageKind,
     pub name: Option<Text>,
     pub version: String,
+    /// How old the data is; maps always have it.
+    pub release: Option<ReleaseInfo>,
+    /// When the catalog entry was last compared with its sources.
+    pub checked: Option<Date>,
     pub reason: ReasonView,
     pub files: Vec<RecipeFileView>,
     pub role: MediumRole,
@@ -839,6 +1034,8 @@ pub fn recipe_view(planned: &Planned, content: &Content, train: &str) -> RecipeV
                     manual_logos: entry.is_some_and(|pkg| pkg.logo_pack.is_some()),
                     name: entry.map(|e| e.name.clone()),
                     version: p.version.clone(),
+                    release: entry.and_then(|e| e.release.clone()),
+                    checked: entry.map(|e| e.checked.clone()),
                     reason: match p.reason {
                         Reason::Goal => ReasonView::Goal,
                         Reason::Intermediate => ReasonView::Intermediate,
@@ -901,5 +1098,26 @@ pub fn recipe_view(planned: &Planned, content: &Content, train: &str) -> RecipeV
             .map(catalog_kind)
             .collect(),
         procedures: planned.procedures.clone(),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn map_numbers_are_read_however_the_unit_prints_them() {
+        for (word, number) in [
+            ("2710", Some(2710)),
+            ("0470", Some(470)),
+            ("P470", Some(470)),
+            ("V03959822PE0470", Some(470)),
+            ("V03959828BT", None),
+            ("ECE1", None),
+            ("26.6", None),
+            ("44", None),
+        ] {
+            assert_eq!(map_number(word), number, "{word}");
+        }
     }
 }

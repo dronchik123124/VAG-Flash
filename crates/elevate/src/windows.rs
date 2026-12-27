@@ -180,7 +180,23 @@ pub fn writer_main(pipe_name: &str) -> io::Result<()> {
         }
         // RawDevice::open dismounts the volumes, so they are read first.
         check_mounted_backups(job, drive)?;
-        run_on_device(job, RawDevice::open(&job.target.os_path)?, progress)
+        let mut device = RawDevice::open(&job.target.os_path)?;
+        if let (
+            true,
+            Operation::Format {
+                backup_markers,
+                saved_backup,
+                ..
+            },
+        ) = (drive.mount_points.is_empty(), &job.operation)
+        {
+            vagflash_media::check_backup_saved_unmounted(
+                &mut device,
+                backup_markers,
+                saved_backup.as_deref(),
+            )?;
+        }
+        run_on_device(job, device, progress)
     })
 }
 
@@ -233,8 +249,12 @@ impl ExfatHost for Diskpart {
         saved: Option<&Path>,
     ) -> Result<(), JobError> {
         let device = RawDevice::open(&format!(r"\\.\PhysicalDrive{}", self.disk))?;
-        vagflash_media::check_backup_saved(device, markers, saved)?;
+        vagflash_media::check_backup_saved_unmounted(device, markers, saved)?;
         Ok(())
+    }
+
+    fn confirm(&mut self, job: &Job) -> Result<(), JobError> {
+        validate(job, &list_drives()?).map(|_| ())
     }
 
     fn erase(&mut self, label: &str) -> Result<std::path::PathBuf, JobError> {

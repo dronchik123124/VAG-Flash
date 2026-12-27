@@ -8,7 +8,7 @@ use serde::{Deserialize, Deserializer, Serialize, Serializer};
 use crate::types::*;
 
 /// Bumped when the bundle layout changes in a way old apps cannot read.
-pub const FORMAT: u32 = 2;
+pub const FORMAT: u32 = 3;
 
 /// `YYYY-MM-DD.N`: the UTC build date and a counter for several builds a day.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
@@ -100,6 +100,9 @@ pub struct Content {
     pub procedures: Vec<Procedure>,
     pub notes: Vec<Note>,
     pub known_issues: Vec<KnownIssue>,
+    pub map_releases: Vec<MapRelease>,
+    pub glossary: Vec<Term>,
+    pub skins: Vec<Skin>,
 }
 
 impl Content {
@@ -118,6 +121,14 @@ impl Content {
         self.procedures.sort_by(|a, b| a.id.cmp(&b.id));
         self.notes.sort_by(|a, b| a.id.cmp(&b.id));
         self.known_issues.sort_by(|a, b| a.id.cmp(&b.id));
+        self.map_releases.sort_by(|a, b| {
+            a.trains
+                .cmp(&b.trains)
+                .then_with(|| a.published.cmp(&b.published))
+                .then_with(|| a.version.cmp(&b.version))
+        });
+        self.glossary.sort_by(|a, b| a.id.cmp(&b.id));
+        self.skins.sort_by(|a, b| a.id.cmp(&b.id));
     }
 }
 
@@ -150,11 +161,17 @@ impl Catalog {
     }
 
     pub fn from_json(bytes: &[u8]) -> Result<Self, BundleError> {
-        let catalog: Self = serde_json::from_slice(bytes)?;
-        if catalog.format != FORMAT {
-            return Err(BundleError::Format(catalog.format));
+        #[derive(Deserialize)]
+        struct Header {
+            format: u32,
         }
-        Ok(catalog)
+        // Read on its own first: another format fails to parse as this one,
+        // and "missing field" would hide that the app is simply too old.
+        let header: Header = serde_json::from_slice(bytes)?;
+        if header.format != FORMAT {
+            return Err(BundleError::Format(header.format));
+        }
+        Ok(serde_json::from_slice(bytes)?)
     }
 
     /// Pretty JSON with a trailing newline. Deterministic for the same catalog.
@@ -201,7 +218,7 @@ mod tests {
 
     #[test]
     fn rejects_other_formats() {
-        let json = br#"{"format":99,"version":"2026-11-30.1","sources":[],"families":[],"trains":[],"builds":[],"packages":[],"toolboxes":[],"procedures":[],"notes":[],"known_issues":[]}"#;
+        let json = br#"{"format":99,"version":"2026-11-30.1","sources":[],"families":[],"trains":[],"builds":[],"packages":[],"toolboxes":[],"procedures":[],"notes":[],"known_issues":[],"map_releases":[],"glossary":[],"skins":[]}"#;
         assert!(matches!(
             Catalog::from_json(json),
             Err(BundleError::Format(99))

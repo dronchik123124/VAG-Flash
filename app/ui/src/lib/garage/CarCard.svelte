@@ -7,7 +7,9 @@
   import FirmwareDetails from './FirmwareDetails.svelte';
   import PackageInfo from './PackageInfo.svelte';
   import { goalLabel } from '#lib/prepare/labels.ts';
-  import { stateText } from './availability.ts';
+  import FirmwareStatus from './FirmwareStatus.svelte';
+  import MapStatus from './MapStatus.svelte';
+  import NavigationQuestion from './NavigationQuestion.svelte';
   import Badge from '#lib/components/Badge.svelte';
   import Button from '#lib/components/Button.svelte';
   import CodeText from '#lib/components/CodeText.svelte';
@@ -89,11 +91,23 @@
 
   <p class="muted">{m['garage.mu_version']()} · {car.mu_version ?? m['garage.unknown']()}</p>
   {#if view && firmware}
-    <p class="status">
-      {stateText(firmware.state, view)}
-      {#if view.route.length}
-        · {view.route.at(-1)?.train}{/if}
-    </p>
+    <dl class="status">
+      <div>
+        <dt>{m['firmware_status.title']()}</dt>
+        <dd><FirmwareStatus {view} /></dd>
+      </div>
+      {#if view.maps.length}
+        <div>
+          <dt>{m['map_status.title']()}</dt>
+          <dd><MapStatus {view} /></dd>
+        </div>
+      {:else if view.cards.some((c) => c.state === 'need_navigation')}
+        <div>
+          <dt>{m['garage.ask_navigation']()}</dt>
+          <dd><NavigationQuestion {car} /></dd>
+        </div>
+      {/if}
+    </dl>
   {:else if view?.blocked}
     <p>{errorMessage(view.blocked.code, view.blocked.params)}</p>
   {:else if failed || !catalog.info}
@@ -167,22 +181,24 @@
       {m['garage.delete']()}
     </Button>
     <span class="spacer"></span>
-    <Button
-      size="sm"
-      variant="ghost"
-      icon={ExternalLink}
-      onclick={() => void openExternal(mibHelperUrl(car.train))}
-    >
-      {m['garage.lookup_mib_helper']()}
-    </Button>
-    <Button
-      size="sm"
-      variant="ghost"
-      icon={ExternalLink}
-      onclick={() => void openExternal(mibVaultUrl(car.train))}
-    >
-      {m['garage.lookup_mib_vault']()}
-    </Button>
+    <div class="links">
+      <Button
+        size="sm"
+        variant="ghost"
+        icon={ExternalLink}
+        onclick={() => void openExternal(mibHelperUrl(car.train))}
+      >
+        {m['garage.lookup_mib_helper']()}
+      </Button>
+      <Button
+        size="sm"
+        variant="ghost"
+        icon={ExternalLink}
+        onclick={() => void openExternal(mibVaultUrl(car.train))}
+      >
+        {m['garage.lookup_mib_vault']()}
+      </Button>
+    </div>
   </div>
 </article>
 
@@ -224,9 +240,20 @@
   }
 
   .status {
-    font-size: var(--font-size-sm);
-    line-height: var(--line-height-sm);
-    font-weight: var(--weight-medium);
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+    margin: 0;
+  }
+
+  dt {
+    color: var(--color-text-muted);
+    font-size: var(--font-size-xs);
+    line-height: var(--line-height-xs);
+  }
+
+  dd {
+    margin: 0;
   }
 
   summary {
@@ -267,6 +294,12 @@
     display: flex;
     flex-wrap: wrap;
     align-items: center;
+    gap: var(--space-2);
+  }
+
+  .links {
+    display: flex;
+    flex-wrap: wrap;
     gap: var(--space-2);
   }
 

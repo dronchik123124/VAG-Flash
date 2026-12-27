@@ -5,8 +5,10 @@ use std::time::Duration;
 use crate::bundle::{Catalog, CatalogVersion};
 use crate::store::{self, CATALOG_FILE, LoadError, SIGNATURE_FILE};
 
+/// Each format has its own release, so publishing a new one never takes the
+/// updates away from an older app. Change it together with `FORMAT`.
 pub const DEFAULT_BASE_URL: &str =
-    "https://github.com/dronchik123124/VAG-Flash/releases/download/catalog/";
+    "https://github.com/dronchik123124/VAG-Flash/releases/download/catalog-3/";
 
 // The bundle is a few hundred kilobytes; anything far larger is not ours.
 const MAX_BYTES: usize = 32 * 1024 * 1024;
@@ -139,6 +141,11 @@ mod tests {
             }
         });
         format!("http://{addr}/catalog/")
+    }
+
+    #[test]
+    fn the_address_names_the_format() {
+        assert!(DEFAULT_BASE_URL.ends_with(&format!("/catalog-{}/", crate::bundle::FORMAT)));
     }
 
     fn version(s: &str) -> CatalogVersion {

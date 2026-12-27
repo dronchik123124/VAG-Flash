@@ -1,12 +1,23 @@
 <script lang="ts">
   import { updates } from '#lib/settings/updates.svelte.ts';
   import Button from '#lib/components/Button.svelte';
+  import ProgressBar from '#lib/components/ProgressBar.svelte';
+  import { catalog } from '#lib/catalog.svelte.ts';
+  import { formatBytes, formatDateTime } from '#lib/drives/bytes.ts';
   import Page from '#lib/components/Page.svelte';
   import SegmentedControl from '#lib/components/SegmentedControl.svelte';
   import Select from '#lib/components/Select.svelte';
   import Switch from '#lib/components/Switch.svelte';
   import { errorMessage, i18n } from '#lib/i18n.svelte.ts';
-  import { commands, inTauri, IpcError, unwrap, type Locale, type Theme } from '#lib/ipc/index.ts';
+  import {
+    commands,
+    inTauri,
+    IpcError,
+    unwrap,
+    type CatalogInfo,
+    type Locale,
+    type Theme
+  } from '#lib/ipc/index.ts';
   import { m } from '#lib/paraglide/messages.js';
   import AiSection from '#lib/ai/AiSection.svelte';
   import { ai } from '#lib/ai/ai.svelte.ts';
@@ -45,6 +56,22 @@
     document
       .querySelector<HTMLSelectElement>('section[aria-labelledby="language"] select')
       ?.focus();
+  }
+
+  function catalogState(info: CatalogInfo): string {
+    const time = info.checked_at ? formatDateTime(info.checked_at, i18n.current) : '';
+    switch (info.check) {
+      case 'pending':
+        return m['catalog.pending']();
+      case 'current':
+        return m['catalog.current']({ time });
+      case 'failed':
+        return m['catalog.failed']({ time });
+      case 'app_too_old':
+        return m['catalog.app_too_old']();
+      case 'off':
+        return m['catalog.off']();
+    }
   }
 
   const themes: { value: Theme; label: string }[] = [
@@ -107,6 +134,7 @@
 
   <AiSection
     status={ai.status}
+    failed={ai.error !== null}
     busy={ai.busy}
     test={ai.test}
     testError={ai.testError}
@@ -135,6 +163,20 @@
     <div aria-live="polite">
       {#if updates.error}
         <p class="hint">{errorMessage(updates.error)}</p>
+      {:else if updates.progress}
+        <ProgressBar
+          label={m['updates.downloading']()}
+          value={updates.progress.total ? updates.progress.done : undefined}
+          max={updates.progress.total ?? undefined}
+        />
+        <p class="hint">
+          {updates.progress.total
+            ? m['updates.downloaded_of']({
+                done: formatBytes(updates.progress.done, i18n.current),
+                total: formatBytes(updates.progress.total, i18n.current)
+              })
+            : formatBytes(updates.progress.done, i18n.current)}
+        </p>
       {:else if updates.installed}
         <p>{m['updates.restart']()}</p>
       {:else if updates.checked && !updates.version}
@@ -142,6 +184,22 @@
       {/if}
     </div>
   </section>
+
+  {#if catalog.info}
+    <section>
+      <h2>{m['catalog.title']()}</h2>
+      <p class="hint">{m['catalog.hint']()}</p>
+      <div class="row">
+        <Button loading={catalog.checking} onclick={() => void catalog.check()}>
+          {m['updates.check']()}
+        </Button>
+      </div>
+      <div aria-live="polite">
+        <p>{m['catalog.version']({ version: catalog.info.version })}</p>
+        <p class="hint">{catalogState(catalog.info)}</p>
+      </div>
+    </section>
+  {/if}
 
   <CacheSection
     info={cache.info}

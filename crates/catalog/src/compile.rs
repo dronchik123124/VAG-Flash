@@ -1,7 +1,8 @@
 //! Reads the YAML sources in `catalog/data/`.
 //!
-//! Layout: `sources.yaml`, `families.yaml`, `toolboxes.yaml`, `known_issues.yaml`
-//! (lists), `trains/<family>.yaml` (`trains` and `builds` lists),
+//! Layout: `sources.yaml`, `families.yaml`, `toolboxes.yaml`, `known_issues.yaml`,
+//! `map_releases.yaml`, `glossary.yaml`, `skins.yaml` (lists), `trains/<family>.yaml`
+//! (`trains` and `builds` lists),
 //! `packages/<kind>/<id>.yaml`, `procedures/<id>.yaml` (the id may contain `/`)
 //! and `notes/<id>.yaml` (one entity each). Every file is optional.
 //! `notes/drafts/` holds unreviewed drafts from `cargo xtask notes draft` and is
@@ -200,6 +201,18 @@ pub fn load(dir: &Path) -> Loaded {
             ["known_issues"] => {
                 let items = list(&mut loaded, &file, "", &value, Entity::KnownIssue);
                 loaded.content.known_issues.extend(items);
+            }
+            ["map_releases"] => {
+                let items = list(&mut loaded, &file, "", &value, Entity::MapRelease);
+                loaded.content.map_releases.extend(items);
+            }
+            ["glossary"] => {
+                let items = list(&mut loaded, &file, "", &value, Entity::Term);
+                loaded.content.glossary.extend(items);
+            }
+            ["skins"] => {
+                let items = list(&mut loaded, &file, "", &value, Entity::Skin);
+                loaded.content.skins.extend(items);
             }
             ["trains", family] => load_trains(&mut loaded, &file, family, &value),
             ["packages", kind, id] => {

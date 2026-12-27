@@ -14,8 +14,10 @@ use std::process::{Command, Stdio};
 use vagflash_media::{RawDevice, list_drives};
 
 use crate::diskutil::Diskutil;
-use crate::exfat;
-use crate::job::{Job, JobError, JobReport, Stage, check_mounted_backups, run_on_device, validate};
+use crate::exfat::{self, ExfatHost};
+use crate::job::{
+    Job, JobError, JobReport, Operation, Stage, check_mounted_backups, run_on_device, validate,
+};
 use crate::mount_guard::MountGuard;
 
 /// authopen shows the system password dialog itself and passes the opened
@@ -94,7 +96,20 @@ pub(crate) fn run_privileged(
 ) -> Result<JobReport, JobError> {
     progress(Stage::Prepare, 0, 1);
     let drives = list_drives()?;
-    check_mounted_backups(job, validate(job, &drives)?)?;
+    let drive = validate(job, &drives)?;
+    check_mounted_backups(job, drive)?;
+    if let (
+        true,
+        Operation::Format {
+            backup_markers,
+            saved_backup,
+            ..
+        },
+    ) = (drive.mount_points.is_empty(), &job.operation)
+    {
+        Diskutil::new(&job.target.id)
+            .check_unmounted_backup(backup_markers, saved_backup.as_deref())?;
+    }
     // Registered before the unmount and kept past the eject, so macOS never
     // gets a window to mount the card and write its own files to it.
     let guard = MountGuard::register(&job.target.id)?;

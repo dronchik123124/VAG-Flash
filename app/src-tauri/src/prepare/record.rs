@@ -198,13 +198,24 @@ impl JobRecord {
         if let Some(journey) = &self.journey {
             journey.validate(content, car)?;
         }
-        let map = self
+        // A newer map or toolbox release took the package's place. That is not
+        // the user's mistake, and only a new job can fetch the newer files.
+        if !self.plan.recipe.packages.iter().all(|p| {
+            content
+                .packages
+                .iter()
+                .any(|c| c.id == p.id && c.version == p.version)
+        }) {
+            return Err(CommandError::new("prepare_package_replaced"));
+        }
+        let picks: Vec<String> = self
             .plan
             .recipe
             .packages
             .iter()
-            .find(|p| p.kind == vagflash_core::compat::PackageKind::Maps)
-            .map(|p| p.id.as_str());
+            .filter(|p| p.kind == vagflash_core::compat::PackageKind::Maps)
+            .map(|p| p.id.clone())
+            .collect();
         if self.files.iter().any(|f| {
             self.catalog_digest(content, &f.package, &f.name)
                 .is_some_and(|digest| !digest.eq_ignore_ascii_case(&f.sha256))
@@ -213,11 +224,19 @@ impl JobRecord {
             // longer the one the catalog vouches for.
             return Err(stale());
         }
-        let fresh = super::plan::plan_selected(content, car, &self.goals, self.expert, map)?;
+        let fresh = super::plan::plan_selected(content, car, &self.goals, self.expert, &picks)?;
         if !same_plan(&self.plan, &fresh) {
             return Err(stale());
         }
         Ok(())
+    }
+
+    /// The cards are written and only the steps in the car are left. They come
+    /// from the saved plan, so a catalog update or an edit in Garage must not
+    /// lock the user out half way. Firmware stays strict: its next stage is
+    /// planned from what the unit runs now.
+    pub fn follows_saved_plan(&self) -> bool {
+        matches!(self.stage, PrepareStage::Steps | PrepareStage::Done) && !self.has_firmware()
     }
 
     /// The SHA-256 the catalog now states for a file of this job, if any.

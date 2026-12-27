@@ -16,7 +16,7 @@ steps:
     type: prepare
     text:
       en: "Use a separate FAT32 SD with the update files at its root. Remove other SD cards and insert {firmware_label} into SD1. Keep the original navigation card safe."
-      uk: "Використайте окрему SD FAT32 з файлами оновлення в корені. Вийміть інші SD та вставте {firmware_label} у SD1. Збережіть оригінальну карту навігації."
+      uk: "Використайте окрему SD FAT32 з файлами оновлення в корені. Вийміть інші SD та вставте {firmware_label} у SD1. Збережіть оригінальну картку навігації."
     sources:
       - https://www.clubseatleon.net/viewtopic.php?f=9&start=3045&t=118140
       - https://github.com/olli991/mib-std2-pq-zr-toolbox/blob/master/README.md
@@ -52,7 +52,7 @@ steps:
     type: wait
     text:
       en: Allow the unit to restart. Do not remove the card or interrupt power during installation.
-      uk: Дочекайтеся перезапусків магнітоли. Під час встановлення не виймайте карту та не вимикайте живлення.
+      uk: Дочекайтеся перезапусків магнітоли. Під час встановлення не виймайте картку та не вимикайте живлення.
     sources:
       - https://www.clubseatleon.net/viewtopic.php?f=9&start=3045&t=118140
   - id: close
